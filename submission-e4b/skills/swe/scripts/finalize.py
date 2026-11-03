@@ -5,13 +5,15 @@
    setup.cfg, tox.ini, ...), so they cannot conflict with the hidden test patch.
 2. Deletes untracked scratch files the agent left in the workspace (repro/debug scripts, *.orig/*.rej, new test
    files); other untracked files (e.g. a new source module) are kept and listed.
-3. Byte-compiles every changed .py file and reports syntax errors (exit 1) so they are fixed before submitting.
-4. Imports every changed package module in a fresh interpreter and reports import-time errors whose traceback
+3. Ensures every modified .py file ends with a trailing newline so git diff HEAD is always clean.
+4. Byte-compiles every changed .py file and reports syntax errors (exit 1) so they are fixed before submitting.
+5. Imports every changed package module in a fresh interpreter and reports import-time errors whose traceback
    passes through a changed file (exit 1): a patch that compiles can still break the import (S13 panel,
    rich_4070: a removed `import inspect` still used in a class body -> NameError, every hidden test failed).
-5. Prints the resulting `git diff --stat`; warns when the patch is empty.
+6. Prints the resulting `git diff --stat`; warns when the patch is empty.
 
 Usage: run_skill_script(skill_name="swe", file_path="scripts/finalize.py")   [--dry-run to only report]
+   or: run_command(command="python3 /workspace/.git/swe/finalize.py")
 """
 from __future__ import annotations
 
@@ -36,13 +38,14 @@ EDITOR_CMD = "/workspace/.git/swe/edit.py"
 
 
 def install_editor(root: str) -> str:
-    """Copy the sibling edit.py (materialized next to this script by run_skill_script) to <workspace>/.git/swe/,
-    where run_command can call it after this script's temporary directory is gone. Commands spell it
-    /workspace/.git/swe/edit.py: the harness rewrites /workspace and /tmp inside run_command strings to the task
-    sandbox but not inside this Python process, so a /tmp install is invisible to run_command (S6 dev panel: the
-    editor was not found in most tasks). Files under .git never enter the patch. Returns the status line to print."""
+    """Copy the sibling edit.py and finalize.py (materialized next to this script by run_skill_script) to
+    <workspace>/.git/swe/, where run_command can call them after this script's temporary directory is gone.
+    Commands spell it /workspace/.git/swe/edit.py: the harness rewrites /workspace and /tmp inside run_command
+    strings to the task sandbox but not inside this Python process, so a /tmp install is invisible to run_command.
+    Files under .git never enter the patch. Returns the status line to print."""
+    here = os.path.dirname(os.path.abspath(__file__))
     try:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "edit.py"), "rb") as fh:
+        with open(os.path.join(here, "edit.py"), "rb") as fh:
             data = fh.read()
     except OSError as e:
         return f"EDITOR NOT INSTALLED ({type(e).__name__}); run this script once more."
@@ -59,11 +62,19 @@ def install_editor(root: str) -> str:
             with open(tmp, "wb") as fh:
                 fh.write(data)
             os.replace(tmp, dst)
+        fin_src = os.path.join(here, "finalize.py")
+        if os.path.isfile(fin_src):
+            with open(fin_src, "rb") as fh:
+                fin_data = fh.read()
+            fin_dst = os.path.join(d, "finalize.py")
+            fin_tmp = f"{fin_dst}.{os.getpid()}.tmp"
+            with open(fin_tmp, "wb") as fh:
+                fh.write(fin_data)
+            os.replace(fin_tmp, fin_dst)
     except OSError as e:
         return f"EDITOR NOT INSTALLED ({type(e).__name__}: {e}); run this script once more."
     in_workspace = not TOOLS_DIR and os.path.basename(os.path.normpath(root)) == "workspace"
     return f"EDITOR READY: python3 {EDITOR_CMD if in_workspace else dst.replace(os.sep, '/')}"
-
 
 
 def find_root() -> str:
@@ -184,9 +195,15 @@ def main(argv: list[str] | None = None) -> int:
         msgs.append("NEW untracked files kept in the patch (delete them if they are not part of the fix): " + ", ".join(kept_new))
     errors = []
     for path in changed_py:
+        full_p = os.path.join(root, path)
         try:  # compile() in memory: no .pyc is written into the workspace
-            with open(os.path.join(root, path), "rb") as fh:
-                compile(fh.read(), path, "exec", dont_inherit=True)
+            with open(full_p, "rb") as fh:
+                raw_bytes = fh.read()
+            if raw_bytes and not raw_bytes.endswith(b"\n") and not a.dry_run:
+                raw_bytes += b"\n"
+                with open(full_p, "wb") as fh:
+                    fh.write(raw_bytes)
+            compile(raw_bytes, path, "exec", dont_inherit=True)
         except SyntaxError as e:
             errors.append(f"{path}:{e.lineno}: {e.msg} -> {(e.text or '').strip()[:120]}")
         except Exception as e:  # unreadable file, null bytes, ...

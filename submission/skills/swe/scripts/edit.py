@@ -280,6 +280,27 @@ def find(lines: list[str], search: list[str]) -> tuple[str, list[tuple[int, int,
                 shifted.append((i, i + m, f))
     if shifted:
         return "indentation", shifted
+    nb_core = [ln for ln in core if ln.strip()]
+    if len(nb_core) >= 2:
+        nb_first, nb_last = nb_core[0].strip(), nb_core[-1].strip()
+        blank_hits = []
+        min_w = len(nb_core)
+        max_w = min(len(lines), len(core) + 4)
+        for i in range(len(lines) - min_w + 1):
+            if lines[i].strip() != nb_first:
+                continue
+            for wlen in range(min_w, min(max_w, len(lines) - i) + 1):
+                win = lines[i:i + wlen]
+                if not win[-1].strip() or win[-1].strip() != nb_last:
+                    continue
+                nb_win = [ln for ln in win if ln.strip()]
+                if len(nb_win) == len(nb_core):
+                    f = _shift(nb_core, nb_win)
+                    if f:
+                        blank_hits.append((i, i + wlen, f))
+                        break
+        if blank_hits:
+            return "blank lines", blank_hits
     if not _bs_runs(core):
         return "none", []
     cs = [_bs_collapse(ln) for ln in core]
