@@ -180,6 +180,11 @@ def main() -> int:
     ap.add_argument("--gold-only", action="store_true")
     ap.add_argument("--force", action="store_true", help="replace panel.json before the previous panel was downloaded")
     a = ap.parse_args()
+    from harness import build_submission as bs
+    try:
+        bs.safe_tag(a.tag)
+    except bs.BundleError as e:
+        sys.exit(str(e))
     prev = json.loads((HERE / "panel.json").read_text(encoding="utf-8")) if (HERE / "panel.json").exists() else None
     if (prev and prev["tag"] != a.tag and not a.force
             and not (ROOT / "results" / f"kaggle_eval_{prev['tag']}" / "agent_eval" / "summary.json").exists()):

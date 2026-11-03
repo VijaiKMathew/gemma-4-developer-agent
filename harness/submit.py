@@ -48,7 +48,7 @@ def _finished(status: str) -> bool:
 
 
 def pending() -> list[str]:
-    out = kaggle("competitions", "submissions", COMP, "--csv")
+    out = kaggle("competitions", "submissions", COMP, "--csv", "--page-size", "200")
     lines = out.splitlines()
     start = next((i for i, ln in enumerate(lines) if ln.startswith("ref,")), None)
     if start is None:
@@ -157,7 +157,7 @@ def write_kernel(zip_bytes: bytes, sha: str, tag: str) -> None:
     (KERNEL_DIR / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
 
-def budget_gate(info: dict, summary_path: Path | None = None) -> tuple[bool, str]:
+def budget_gate(info: dict, summary_path: Path | None = None, expected_tag: str | None = None, expected_sha: str | None = None) -> tuple[bool, str]:
     """A proven 8-min budget may ship only with a measured panel that fits 12 h."""
     try:
         worst = float(info.get("worst_case_hours", 99))
@@ -166,6 +166,14 @@ def budget_gate(info: dict, summary_path: Path | None = None) -> tuple[bool, str
     if worst <= 11.5:
         return True, f"worst case {worst} h fits"
     if summary_path and summary_path.exists():
+        try:
+            summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            return False, f"measured summary {summary_path} unreadable: {e}"
+        if expected_tag and summary.get("tag") != expected_tag:
+            return False, f"measured summary tag {summary.get('tag')!r} != candidate {expected_tag!r}"
+        if expected_sha and summary.get("sha256") != expected_sha:
+            return False, f"measured summary sha256 {summary.get('sha256')!r} != candidate {expected_sha[:12]}"
         try:
             g = guard.from_summary(summary_path)
         except (OSError, ValueError) as e:
@@ -193,7 +201,7 @@ def submit(tag: str, hypothesis: str, dry_run: bool = False, measured_summary: P
         if info["zip_sha256"] != manifest["zip_sha256"]:
             raise SystemExit(f"rebuilt sha {info['zip_sha256'][:12]} != frozen {manifest['zip_sha256'][:12]}")
         summary = measured_summary or (ROOT / "build" / f"kernel_{tag}" / "agent_eval" / "summary.json")
-        ok, why = budget_gate(info, summary)
+        ok, why = budget_gate(info, summary, expected_tag=tag, expected_sha=info["zip_sha256"])
         print(f"budget gate for {tag}: {'OK' if ok else 'REFUSED'} - {why}")
         if not ok:
             raise SystemExit(f"{tag} fails the 12 h budget gate: {why}")
