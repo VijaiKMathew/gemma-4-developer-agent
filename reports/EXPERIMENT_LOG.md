@@ -1,0 +1,48 @@
+# EXPERIMENT LOG — gemma-4-developer-agent
+
+Ledger of experiments and submissions. **Promotion mechanics live in `docs/playbooks/EVAL_EXPERIMENTATION_AND_PROMOTION_PLAYBOOK.md`** (evidence ladder L0–L4, batching rule, promotion-card format). This file is the pointer-backed index: every row here is either an L2+ run, a submission, or a planned arm. Sources seeded: `runs.csv`, `CHAMPION.json`, build dirs (`build/kernel_gold_s1`, `build/kernel_eval_s1`, `build/mlx_eval`), `research/reports/2026-11-03-baseline.md`.
+
+Evidence levels: L1 = local MLX (filter only) · L2 = single 4xL4 panel run · L3 = 3+ runs identical env (promotion-grade) · L4 = LB submission.
+
+Conventions:
+- One row per run or submission; never merge reruns (byte-identical resubmits get their own rows with both refs).
+- Verdicts are single-word family: `evidence`, `pool-change`, `infrastructure`, `planned`, `rejected`.
+- A pool row (gold-only pass) invalidates prior L2/L3 comparisons — note it in the affected arm's verdict.
+- Rejected arms get a row in the `Rejected / explained` table, not silent deletion.
+
+---
+
+| Date | Tag / Arm | Level | Result | Verdict | Artifact |
+|---|---|---|---|---|---|
+| 2026-11-03 | kernel_gold_s1 (gold-only 40-task pass) | L2 | 21/40 gold-solvable (fastapi 9, rich 11, requests 1); zero agent signal (all patches = gold) | pool-change; `configs/panel_solvable.json` rewritten | `build/kernel_gold_s1` |
+| 2026-11-03 | kernel_eval_s1 (3-task smoke, S1 agent) | L2 | 0/3 resolved; gold also 0/3 (missing `inline_snapshot`); agent_phase_s_mean 263.2 s | infrastructure (environment failure, not agent evidence) | `build/kernel_eval_s1` |
+| 2026-11-03 | S1 (31B lean 5-min/20-call) submission | L4 | ref 57951601, sha 9445ab062e20, status PENDING, score null | evidence (pending — no attribution until scored; resubmit-identical rule if blank) | `runs.csv`, `candidates/S1` |
+| 2026-11-03 | mlx_eval E4B-4bit probe (rich_2725) | L1 | 0/1 resolved, 440 s elapsed | infrastructure (mechanics-only; no quality signal) | `build/mlx_eval` |
+
+## Planned arms (do not promote individually unless measured ≥2-task effect; otherwise batch)
+
+| Date | Tag / Arm | Level | Result | Verdict | Artifact |
+|---|---|---|---|---|---|
+| — | Arm 1a: S1 agent run on 21-task solvable pool (baseline establishment) | L2→L3 | PLANNED | planned; must exist before any delta claims | — |
+| 2026-11-03 | S6 frozen: S5 reference sampler (T0.2/topP1.0/8192/4096/thoughts-true) + S5-plus prompt/increments (STATE breadcrumbs, edit-by-call-10 plan, stagnation/rejected-call resend guard, no-backtick rule) | build | built, official compile OK, 41 tests pass; sha 52976c3c126f; worst 17.25 h → submit-gated pending measured panel | planned (awaiting L2 panel first run; gates P1-4) | `candidates/S6`, `docs/roadmaps/PENDING_TASKS.md` P1-1..P1-4 |
+| — | S2 vs S1 lean/proven-budget arm on pool (S2 = 8-min proven, thinking 4096) | L3 | PLANNED | planned; requires measured per-task time to satisfy the 12 h gate first | `candidates/S2` |
+| — | E1 kernel measurement (E4B 4-tool, 8-min) | L2 | PLANNED | planned; frozen candidate never run on kernel — also validates the 12 h gate concern (worst_case_hours 17.25 in manifest) | `candidates/E1` |
+| — | E2 kernel measurement (E4B native edit_file/write_file, 1.3k-char prompt) | L2 | PLANNED | planned; unmeasured | `candidates/E2` |
+| — | No-score handling row (template): identical-zip resubmit if S1 returns blank | L4 | TEMPLATE | planned-reserve; scorer-failure wave is established fact (thread 751339) | — |
+| — | Arm 1: early-edit structural checkpoint + edit-robustness (fuzzy match chain, failure reasons, resend guard) + `.traces/` write-through | L3 | PLANNED | planned; batched per playbook §3 (panel SD 1.5–2.2 tasks) | — |
+| — | Arm 2: hygiene levers (runtime hints, function-span reads, no-restatement rule, stagnation abort) | L3 | PLANNED | planned; batched | — |
+| — | Lever: top-p 1.0 (from 0.95) | L3 | PLANNED | planned; single-lever exception: monotonic local advantage 3/10 / 4/10 / 6/10 (thread 755066) | — |
+| — | Final-B: decorrelated 31B arm (T=1.0/top_k=64, S3 candidate) | L4 | PLANNED | planned; second finals slot against S-family variance | `candidates/S3` |
+| — | E4B editing-reliability LoRA (C9 wrong-file cohort; serving-and-lora-verification-kit data, leak-filtered) | L3 | PLANNED | planned; small-bonus lane; hero rule = beat own E4B baseline on panel | `docs/playbooks/SMALL_MODEL_BONUS_PLAYBOOK.md` |
+| — | Weekly gold-only pool refresh | L2 | PLANNED | planned; re-derive pool on any env/wheel/kernel change | — |
+
+## Rejected / explained (do not re-run — AGENTS.md disproven list, with reasons)
+
+| Arm | One-line reason |
+|---|---|
+| Multi-agent voting | Disproven: no measured panel gain; per-agent budgets unsupported in ADK 1.36 (thread 747519). |
+| Generic trajectory SFT | Disproven: distillation-with-short-CoT regressed 14→6/48 in published evidence (thread 750974). |
+| Disabling thinking | Disproven: 23/129 vs 48 with thinking on. |
+| Full-repo pytest | Disproven: time-cost kills the sequential budget; targeted verify only. |
+| Graph-only navigation | Disproven: ±0 to −5 tasks; graph tools returned empty in all 21 semantic searches. |
+| `ParallelAgent` | Broken upstream (adk-python#7324); host: "too risky" to migrate ADK v2. |

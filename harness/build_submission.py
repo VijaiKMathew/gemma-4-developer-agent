@@ -106,7 +106,7 @@ def _agents(cfg: dict, base: Path, bundle: Path):
 
 def validate_bundle(bundle: Path, allow_unproven: bool = False) -> dict:
     yaml, Loader = _yaml()
-    bundle = bundle.resolve()
+    bundle = Path(bundle).resolve()
     files = sorted(p for p in bundle.rglob("*") if p.is_file() or p.is_symlink())
     problems: list[str] = []
     roots = [n for n in ROOT_CONFIGS if (bundle / n).exists()]

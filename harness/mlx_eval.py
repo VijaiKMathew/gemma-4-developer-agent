@@ -124,7 +124,7 @@ class Workspace:
             return json.dumps({"status": "error", "error_type": "FileNotFound", "error_message": filepath})
         lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
         s = max(1, int(start_line or 1))
-        e = min(len(lines), int(end_line or s + 149), s + 149)
+        e = min(len(lines), int(end_line or s + 39), s + 39)
         chunk = "\n".join(lines[s - 1 : e])
         if len(chunk) > 10000:
             chunk = chunk[:10000]

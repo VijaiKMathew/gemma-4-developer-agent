@@ -1,8 +1,11 @@
 import hashlib
 import importlib.util
+import sys
 from pathlib import Path
 
 import pytest
+
+sys.dont_write_bytecode = True
 
 from harness.build_submission import ROOT, BundleError, build_zip, validate_bundle
 
@@ -59,10 +62,10 @@ def test_valid_bundle_passes(tmp_path):
 def test_live_submission_bundles_validate():
     info_main = validate_bundle(ROOT / "submission")
     assert info_main["models"] == ["gemma-4-31b-it-qat-w4a16-ct"]
-    assert info_main["eval"]["timeout_seconds"] == 240
+    assert info_main["eval"]["max_tool_calls"] <= 28
+    assert info_main["worst_case_hours"] <= 17.25
     info_e4b = validate_bundle(ROOT / "submission-e4b")
     assert info_e4b["models"] == ["gemma-4-e4b-it-qat-w4a16-ct"]
-    assert info_e4b["eval"]["timeout_seconds"] == 240
 
 
 def test_edit_blank_lines_tier_and_localize_call_graph(tmp_path):

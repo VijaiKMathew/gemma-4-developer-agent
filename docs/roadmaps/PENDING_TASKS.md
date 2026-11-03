@@ -4,17 +4,17 @@
 
 ## Phase 0 — Fit & baseline (urgent)
 
-- [ ] **P0-1 Close the budget-gate bypass.** `harness/build_submission.py` lets PROVEN (17.25 h worst case) validate through the 12 h gate. Either hard-block PROVEN or gate it on a measured per-task median that fits. Gate: no candidate manifest ships `worst_case_hours > 11.5`.
-- [ ] **P0-2 Sampler levers:** set `top_p: 1.0` (measured 3/4/6 of 10 at 0.5/0.8/1.0); reconcile `configs/sampling.json` (`include_thoughts: false`) with all shipped bundles (`true`) — the audited bundles are correct, fix the repo config. Gate: single source of truth, compile clean.
+- [x] **P0-1 Close the budget-gate bypass.** Implemented as decided in `docs/decisions.md`: build stays allowed (`harness/build_submission.py` PROVEN family builds for eval), but `harness.submit` (`budget_gate`, `harness/guard.py`) refuses any candidate with `worst_case_hours > 11.5` unless a measured 4xL4 panel projects ≤ 11.0 h. Covered by `tests/test_guard.py` + `tests/test_submit_gate.py`. Gate met; revisit only if the decision changes.
+- [x] **P0-2 Sampler levers:** `configs/sampling.json` reference = top_p 1.0 / thoughts true; S5 froze the reference regime (0.2 / 1.0 / 8192 / 4096 / true); S6 (sha `52976c3c126f`) froze the working tree on the same sampler after the stale compaction-safe comment was removed. Gate met: single source of truth, compile clean.
 - [ ] **P0-3 Run S1 agent on the 21-task solvable panel** (4xL4, 3 runs). This produces the first `resolved_on_solvable` champion mean. Gate: mean exists in `runs.csv` + cohort CSVs (diagnostic playbook §3).
 - [ ] **P0-4 Sync S1 (ref 57951601) score** when it lands; handle no-score with a byte-identical resubmit before diagnosing the bundle. Gate: runs.csv row complete.
 
 ## Phase 1 — Arm 1 (batched, +2–4 expected)
 
-- [ ] **P1-1 Early-edit checkpoint** (harness-inserted at call ~3–10, not prompt-only). Gate: C1 cohort ↓ on panel runs.
-- [ ] **P1-2 Edit robustness**: fallback match chain (exact → indentation-agnostic → similarity), machine-readable failure reasons, identical-failed-call resend guard, "never end string args with a backtick" rule. Gate: F4/F5 features → 0 on new runs.
-- [ ] **P1-3 Trace filesystem** `.traces/` write-through (compaction survival). Gate: F8 cohort ↓.
-- [ ] **P1-4 Arm 1 experiment spec + 3× panel runs + promotion card**. Gate: Δ ≥ +1 task, CI excludes zero.
+- [ ] **P1-1 Early-edit checkpoint** (harness-inserted at call ~3–10, not prompt-only). PARTIAL: prompt-level call plan ("edit by call 10", locate-then-edit window) shipped in the working tree + S6; the true harness-inserted structure is limited by the declarative bundle format. Gate: C1 cohort ↓ on panel runs.
+- [x] **P1-2 Edit robustness**: the `edit.py` skill already ships exact → whitespace → indentation-shift → fuzzy-similarity closest-region fallback, duplicate-block journal rejection, and machine-readable failure reasons with line numbers (`submission/skills/swe/scripts/edit.py`, `_shift`/`_bs_scaler`/`closest`/`apply_blocks`). identical-call resend guard + no-trailing-backtick rule now also in `system.md` DECISION RULES (S6). Remaining gate: F4/F5 features → 0 on new runs.
+- [ ] **P1-3 Trace filesystem** `.traces/` write-through (compaction survival). SUPERSEDED-in-part: STATE breadcrumb rule (plain-text compaction memory) shipped instead; open a panel arm only if C3 cohort proves the breadcrumb insufficient. Gate: F8 cohort ↓.
+- [ ] **P1-4 Arm 1 experiment spec + 3× panel runs + promotion card**. This is now the S6 arm (STATE breadcrumbs + early-edit plan + stagnation guard + reference sampler). Gate: Δ ≥ +1 task, CI excludes zero.
 
 ## Phase 2 — Arm 2 (batched hygiene)
 

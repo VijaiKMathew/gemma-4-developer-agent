@@ -8,6 +8,13 @@
 
 **Tech Stack:** Python 3.13, `uv`, PyYAML, pytest, Kaggle CLI 2.2.x, `adk-submission==0.2.13`, `adk-eval-core==0.1.0`, `swegemma==0.2.11`, `google-adk==1.36.1`, vLLM (Kaggle), MLX / `vllm-mlx` (local).
 
+## Execution status (2026-11-03)
+
+- Tasks 0–9: **complete** (scaffold, data, official compiler, S1 bundle, validator, panel/grader, local MLX loop, 4xL4 kernel, submit gate, first submission).
+- Task 10: **in progress** (S1 21-task panel running; S2 panel queued via `harness.pipeline`).
+- Task 11: **built** (E1–E3 E4B bundles frozen and documented; 4xL4 control queued after S2).
+- Task 12: **policy written**; execute the two-final selection by 2026-11-25.
+
 ## Global Constraints
 
 - Base model per submission: exactly one of `gemma-4-31b-it-qat-w4a16-ct`, `gemma-4-12b-it-qat-w4a16-ct`, `gemma-4-e4b-it-qat-w4a16-ct`, `gemma-4-e2b-it-qat-w4a16-ct`.

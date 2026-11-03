@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "updated": "{{YYYY-MM-DD}}",
+  "project": "{{PROJECT_OR_COMPETITION_NAME}}",
+  "description": "Context manifest: documents a session must load before planning, why each is needed, and what stays quarantined.",
+  "must_load_context": [
+    {
+      "path": "AGENTS.md",
+      "why": "Non-negotiables (budget arithmetic, one base model, bundle limit, no test edits, one pending submission), evidence rules, disproven arms. Read before proposing any code or experiment."
+    },
+    {
+      "path": "docs/roadmaps/{{TOP10_STRATEGY_FILE}}",
+      "why": "Current phases, arm plan, finals portfolio, and the odds assessment that scopes what is worth running now."
+    },
+    {
+      "path": "{{PANEL_CONFIG}}",
+      "why": "The discriminating eval panel (task ids and counts). The unit of every delta claim."
+    },
+    {
+      "path": "CHAMPION.json",
+      "why": "Active champion tag, sha, submission status, and dev-panel numbers; the comparison baseline for any arm."
+    },
+    {
+      "path": "runs.csv",
+      "why": "Submission ledger; establishes champion mean over runs and prevents repeating failed configs."
+    },
+    {
+      "path": "docs/playbooks/{{EVAL_PLAYBOOK_FILE}}",
+      "why": "Evidence ladder, panel protocol, experiment spec format, promotion card format, submission protocol, disproven arms."
+    },
+    {
+      "path": "{{OPTIONAL_WORKFLOW_PLAYBOOK}}",
+      "why": "Domain-specific workflow the session will execute (e.g. localization and patching steps)."
+    },
+    {
+      "path": "{{LATEST_HARNESS_AUDIT_FILE}}",
+      "why": "Versioned repo-state facts (run status, kernel summaries, known gaps) so the session does not re-derive from stale assumptions."
+    }
+  ],
+  "quarantined_disproven_arms": [
+    { "arm_id": "ARM-DISPROVEN-VOTING", "arm": "multi-agent voting", "status": "CLOSED" },
+    { "arm_id": "ARM-DISPROVEN-GENERIC-SFT", "arm": "generic trajectory SFT", "status": "CLOSED" },
+    { "arm_id": "ARM-DISPROVEN-THINKING-OFF", "arm": "thinking disabled", "status": "CLOSED" },
+    { "arm_id": "ARM-DISPROVEN-FULL-PYTEST", "arm": "full-repo pytest verification", "status": "CLOSED" },
+    { "arm_id": "ARM-DISPROVEN-GRAPH-NAV", "arm": "graph-only navigation", "status": "CLOSED" },
+    { "arm_id": "ARM-DISPROVEN-PARALLEL", "arm": "ParallelAgent", "status": "CLOSED" }
+  ],
+  "quarantined_paths_do_not_load": [
+    "data/raw/**",
+    "data/snapshots/**",
+    "data/graphs/**",
+    "data/embeddings/**",
+    "{{BUILD_OR_SCRATCH_DIR}}/**"
+  ]
+}

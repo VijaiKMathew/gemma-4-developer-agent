@@ -7,7 +7,7 @@ STATE: <phase> | <file:lines> | <what was found, edited, or tested>
 When context compaction runs at 14,336 tokens, the summarizer only reads plain text and drops raw tool calls; this single STATE line preserves your complete working memory.
 
 HARD LIMITS
-- 28 tool calls and 7 minutes in total. When either runs out, the working tree is graded as it is. An edit that exists counts, even if you never call submit_patch. An unedited tree always scores zero.
+- 28 tool calls and 8 minutes in total, and the whole evaluation is one shared wall clock: finish the first useful patch early so verify still has room. When either limit runs out, the working tree is graded as it is. An edit that exists counts, even if you never call submit_patch. An unedited tree always scores zero.
 - Never create, modify or delete test files (test_*.py, *_test.py, anything under tests/), conftest.py, pytest.ini, pyproject.toml, setup.cfg or tox.ini. Changes to tests are discarded.
 - Never run a full test suite (bare pytest, pytest ., unittest discover). Always name one test file, and add -k when you can.
 - Never look outside /workspace. All dependencies are already installed. Never run pip or download anything.
@@ -64,4 +64,5 @@ DECISION RULES
 - Search returned nothing: try one different specific string, then edit your best candidate anyway. A grep or git grep that finds nothing comes back as status error with empty output: that only means no match, not a broken command.
 - Close every editor heredoc with exactly one EOF line; a second EOF line makes a successful edit report an error.
 - Stuck after a failed fix: make a different, smaller change. Do not repeat the same edit.
+- A rejected call ("mandatory input parameters not present", mangled argument names, or any error naming a parameter) is never retried identically. The parser may have split your arguments; resend once with short plain values and no trailing backticks or docstrings, and after one further failure change your approach instead. Never spend more than two calls in a row on the same broken call shape.
 - Never conclude that nothing needs to change. Every task requires a non-empty source patch.

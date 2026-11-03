@@ -29,7 +29,10 @@
 ```bash
 uv venv --python 3.13 && uv pip install -r pyproject.toml
 uv run python -m harness.fetch_data --all
-uv run python -m harness.build_submission --tag S1
+uv run python -m harness.build_submission --tag S5
+uv run python -m harness.verify
+uv run python -m harness.audit_config candidates/S5/bundle
+uv run python -m harness.eval_candidate --tag S5 --panel solvable --n 21 --push
 uv run pytest -q
 vllm-mlx serve mlx-community/gemma-4-12B-it-4bit --port 8000
 uv run python -m harness.mlx_eval --panel 5
@@ -45,3 +48,7 @@ uv run python -m harness.mlx_eval --panel 5
 - The 4xL4 subprocess evaluator can fail its own gold control on missing test dependencies (e.g. `inline_snapshot`); run a `--gold-only` pass and compare agents only on the gold-solvable pool.
 - `kaggle competitions leaderboard --download` rejects `--force` in CLI 2.2.5; omit it.
 - `kaggle datasets download -f` mirrors the file's nested path under `-p`; verify the expected path and move the file before use.
+- Gemma 4 E4B can repeat an identical `read_file` for 20+ turns and ignore duplicate-action errors; do not bank on it for the small-model bonus without a first-call `edit_file` contract.
+- A bundle with `worst_case_hours > 11.5` may be built and evaluated but must not be submitted without a measured 4xL4 panel summary projecting ≤ 11.0 h (`harness.submit` enforces this).
+- Keep the reference regime unless an arm is measured otherwise: 8 min / 28 calls / 80 turns / 240 s, 8192 output / 4096 thinking, `include_thoughts: true`. S2 is the reference candidate.
+- Re-run the gold-only pass whenever the wheelhouse, kernel image, or SDK versions change; the 21-task solvable pool is environment-relative.

@@ -2,11 +2,15 @@
 
 A self-contained harness for Google's **Gemma 4 Developer Agent** Kaggle competition: build, validate, evaluate, and submit a declarative Gemma 4 SWE agent for the 31B main track and the E4B/E2B small-model bonus.
 
-## Status
+## Status (2026-11-03)
 
-- Competition is live; deadline **2026-12-02**.
+- Competition is live; deadline **2026-12-02**; entry/merge **2026-11-25**.
 - Metric: resolution rate on ~120 hidden SWE-bench-style tasks, 12 h total.
 - Public frontier at design time: `0.29` (17/58); median configuration `10/58`.
+- **S1** (`5 min / 20 calls`, 31B) submitted, ref `57951601`, pending.
+- 4xL4 gold control: **21 of 40** discriminating tasks are solvable in our eval environment; they form the `solvable` panel.
+- Candidates: `S1` (lean baseline), `S2` (8 min, thinking 4096), `S3` (decorrelated T=1.0/top_k=64), `S4` (compaction-safe STATE line, 7 min, summaries off), `E1`–`E3` (E4B bonus).
+- Local MLX: E4B works mechanically but loops on repeated `read_file`; treat the bonus as a lottery ticket until the 4xL4 control shows a solve.
 
 ## Quickstart
 
@@ -27,8 +31,9 @@ uv run python -m harness.build_submission --tag S1
 vllm-mlx serve mlx-community/gemma-4-12B-it-4bit --port 8000
 uv run python -m harness.mlx_eval --panel 5
 
-# Tests
+# Tests and candidate verification
 uv run pytest -q
+uv run python -m harness.verify
 ```
 
 ## Layout

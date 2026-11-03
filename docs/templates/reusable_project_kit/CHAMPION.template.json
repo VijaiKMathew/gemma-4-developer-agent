@@ -1,0 +1,14 @@
+{
+  "tag": "{{CHAMPION_TAG}}",
+  "sha256": "{{CHAMPION_SHA256}}",
+  "status": "{{pending | promoted-rejected-no-score | scored}}",
+  "submission_ref": "{{KAGGLE_SUBMISSION_REF_OR_NULL}}",
+  "public_score": null,
+  "private_score": null,
+  "dev_panel": {
+    "name": "{{panel_name_e_g_solvable}}",
+    "n": 21,
+    "resolved": null
+  },
+  "notes": "{{ONE_LINE_CONFIG_SUMMARY_e_g_31B_lean_5min_20calls_60turns_60s_T0p2_thinking2048_localizer_editor_finalizer}}"
+}

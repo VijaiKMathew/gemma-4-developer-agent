@@ -60,3 +60,26 @@
 3. Treat MLX as a mechanical filter only; the 4xL4 kernel is the fidelity gate.
 4. Gold-solvability must be measured in the exact eval environment before trusting any task's agent result.
 5. The small-model bonus is far less crowded (leader ~6/58) and can be a second final at low cost to the main track.
+
+## Reference regime (public config audit, 2026-11-03)
+
+Source: `xingling666/same-8-minutes-scores-from-0-05-to-0-20`.
+
+- The native resolved trajectories were collected under **28 calls, 8 minutes, 80 turns, 8192 max output / 4096 thinking**; deviating moves off the recorded regime.
+- `max_output_tokens` below ~2048 truncates heredoc edits and tool-call JSON; keep 8192.
+- `thinking_budget < max_output_tokens`; 4096 is the reference.
+- `max_tool_calls < 20` disables the harness `budget_warning`; keep >= 20.
+- `timeout_seconds` is a **single command**, not the task; keep it below `max_time_minutes * 60`.
+- Declaring graph tools injects a "use them for fast navigation" paragraph into the prompt; our 4-tool bundles avoid that.
+- Model size dominates: 31B scored 0.18–0.20 in the public cohort; E4B 0.05–0.06.
+- Thought summaries on: 51/129 vs off: 35/129 (public ablation). Keep `include_thoughts: true`.
+
+### Candidate ranking by evidence
+
+| Candidate | Budget | Output / thinking | Summaries | Verdict |
+|---|---|---|---|---|
+| **S2** | 8 / 28 / 80 / 240 | 8192 / 4096 | on | **Reference regime; primary candidate.** |
+| S1 | 5 / 20 / 60 / 60 | 8192 / 2048 | on | Lean probe; already pending. |
+| S3 | 8 / 28 / 80 / 240 | 8192 / 2048 | on | Decorrelated second final (T=1.0, top_k=64). |
+| S4 | 7 / 28 / 70 / 240 | 6144 / 2048 | off | Compaction-safe experiment; two off-regime changes. |
+| E1–E3 | 8 / 28 / 80 / 240 | 8192 / 2048 | on | E4B lottery; 0.05–0.06 public band. |

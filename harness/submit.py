@@ -19,7 +19,7 @@ import sys
 import time
 from pathlib import Path
 
-from harness import ledger
+from harness import guard, ledger
 
 ROOT = Path(__file__).resolve().parent.parent
 COMP = "gemma-4-developer-agent"
@@ -110,7 +110,18 @@ def write_kernel(zip_bytes: bytes, sha: str, tag: str) -> None:
     (KERNEL_DIR / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
 
-def submit(tag: str, hypothesis: str, dry_run: bool = False) -> int:
+def budget_gate(info: dict, summary_path: Path | None = None) -> tuple[bool, str]:
+    """A proven 8-min budget may ship only with a measured panel that fits 12 h."""
+    worst = float(info.get("worst_case_hours", 99))
+    if worst <= 11.5:
+        return True, f"worst case {worst} h fits"
+    if summary_path and summary_path.exists():
+        g = guard.from_summary(summary_path)
+        return bool(g["ok"]), f"projected {g['projected_hours']} h from {summary_path}"
+    return False, f"worst case {worst} h; no measured panel summary"
+
+
+def submit(tag: str, hypothesis: str, dry_run: bool = False, measured_summary: Path | None = None) -> int:
     cand = CANDIDATES / tag
     man = cand / "MANIFEST.json"
     if not man.exists():
@@ -123,6 +134,11 @@ def submit(tag: str, hypothesis: str, dry_run: bool = False) -> int:
     info = build_submission.build(bundle, ROOT / "build", "dev")
     if info["zip_sha256"] != manifest["zip_sha256"]:
         raise SystemExit(f"rebuilt sha {info['zip_sha256'][:12]} != frozen {manifest['zip_sha256'][:12]}")
+    summary = measured_summary or (ROOT / "build" / f"kernel_{tag}" / "agent_eval" / "summary.json")
+    ok, why = budget_gate(info, summary)
+    print(f"budget gate for {tag}: {'OK' if ok else 'REFUSED'} - {why}")
+    if not ok:
+        raise SystemExit(f"{tag} fails the 12 h budget gate: {why}")
     if tag in ledger.tags():
         raise SystemExit(f"tag {tag} already appears in runs.csv")
     pend = pending()
@@ -165,8 +181,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--tag", required=True)
     ap.add_argument("--hypothesis", required=True)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--measured-summary", type=Path)
     a = ap.parse_args(argv)
-    return submit(a.tag, a.hypothesis, a.dry_run)
+    return submit(a.tag, a.hypothesis, a.dry_run, a.measured_summary)
 
 
 if __name__ == "__main__":
