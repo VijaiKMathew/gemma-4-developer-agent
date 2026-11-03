@@ -23,10 +23,10 @@ Mechanism: fewer trajectories that localize but never edit (C1), fewer lost-cont
 
 | Config | Run | resolved/21 | mean agent s/task | Notes |
 |---|---|---|---|---|
-| S1 | 1 | | | in flight |
+| S1 | 1 | **16** | 201.9 | kernel 2026-11-03; 5 fails = 3 × session-timeout no-patch (fastapi_14873 all 20 lean calls burned, rich_3521 18 calls, rich_3506 5 calls), 2 × wrong-fix test fail (rich_3676 test_notes, rich_4077 test_isatty); resolved mean 177 s; projected 12 h total ≈ 7.7 h |
 | S1 | 2 | | | |
 | S1 | 3 | | | |
-| S6 | 1 | | | |
+| S6 | 1 | | | kernel generated (sha 52976c…); **push blocked: weekly GPU quota (30 h) exhausted** — push on reset |
 | S6 | 2 | | | |
 | S6 | 3 | | | |
 

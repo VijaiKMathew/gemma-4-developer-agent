@@ -6,7 +6,7 @@
 
 - [x] **P0-1 Close the budget-gate bypass.** Implemented as decided in `docs/decisions.md`: build stays allowed (`harness/build_submission.py` PROVEN family builds for eval), but `harness.submit` (`budget_gate`, `harness/guard.py`) refuses any candidate with `worst_case_hours > 11.5` unless a measured 4xL4 panel projects ≤ 11.0 h. Covered by `tests/test_guard.py` + `tests/test_submit_gate.py`. Gate met; revisit only if the decision changes.
 - [x] **P0-2 Sampler levers:** `configs/sampling.json` reference = top_p 1.0 / thoughts true; S5 froze the reference regime (0.2 / 1.0 / 8192 / 4096 / true); S6 (sha `52976c3c126f`) froze the working tree on the same sampler after the stale compaction-safe comment was removed. Gate met: single source of truth, compile clean.
-- [ ] **P0-3 Run S1 agent on the 21-task solvable panel** (4xL4, 3 runs). This produces the first `resolved_on_solvable` champion mean. Gate: mean exists in `runs.csv` + cohort CSVs (diagnostic playbook §3).
+- [ ] **P0-3 Run S1 agent on the 21-task solvable panel** (4xL4, 3 runs). RUN 1 DONE 2026-11-03: **16/21**, mean 201.9 s/task (projected # 7.7 h/120), catastrophic-failure mix = 3 × lean-starvation timeout (no patch), 2 × wrong-fix. Runs 2–3 pending — blocked **two ways**: weekly GPU quota exhausted (S6 push rejected) + one-pending S1 slot. Gate: mean over 3 runs in runs.csv + cohort tallies.
 - [ ] **P0-4 Sync S1 (ref 57951601) score** when it lands; handle no-score with a byte-identical resubmit before diagnosing the bundle. Gate: runs.csv row complete.
 
 ## Phase 1 — Arm 1 (batched, +2–4 expected)
@@ -25,7 +25,7 @@
 
 ## Phase 3 — Track & finals
 
-- [ ] **P3-1 Mini targeted editing LoRA for E4B/E2B** (C9 wrong-file is the target; E4B currently 0/31, wrong file 13/31). Data: `dmitriigluzdov/gemma-4-serving-and-lora-verification-kit` (103 resolved 31B trajectories + ~1,600 external), **filter at first read outside `/workspace`, exclude empty-patch-resolved tasks**. Gate: E-bundle ≥ some non-zero on panel; never generic trajectory SFT (disproven).
+- [ ] **P3-1 Mini targeted editing LoRA for E4B/E2B** (C9 wrong-file is the target; E4B currently 0/31, wrong file 13/31). Data: `dmitriigluzdov/gemma-4-serving-and-lora-verification-kit` (103 resolved 31B trajectories + ~1,600 external), **filter at first read outside `/workspace`, exclude empty-patch-resolved tasks**. GROUNDWORK DONE 2026-11-03: `harness/distill_filter.py` (+ `tests/test_distill_filter.py`, 46 tests green) implements the hygiene rules: bare-root/external-path leak-cut, empty-patch exclusion list, protected-file-only patch rejection, ≥3-identical-call loop drop. Remaining: download the verification kit, extract empty-resolves ids + trajectories, run the filter, then build the LoRA arm. Gate: E-bundle ≥ some non-zero on panel; never generic trajectory SFT (disproven).
 - [ ] **P3-2 Decide Final B** by ~Nov 12: decorrelated 31B (S3, T=1.0/top_k=64) vs small-track E4B. Gate: both finalists measured on panel; choose by mean + decorrelation argument.
 - [ ] **P3-3 Finals submitted & confirmed before 2026-11-25 entry close.** Gate: two selected finals on the LB; daily slots reserved thereafter for confirmation, not changes.
 - [ ] **P3-4 Endgame variance confirmation** (Nov 20+): resubmit identical finalist occasionally to measure own noise; keep a pending slot free for scorer-failure reruns. Gate: no arm work after this date.

@@ -18,6 +18,8 @@ Conventions:
 | 2026-11-03 | kernel_eval_s1 (3-task smoke, S1 agent) | L2 | 0/3 resolved; gold also 0/3 (missing `inline_snapshot`); agent_phase_s_mean 263.2 s | infrastructure (environment failure, not agent evidence) | `build/kernel_eval_s1` |
 | 2026-11-03 | S1 (31B lean 5-min/20-call) submission | L4 | ref 57951601, sha 9445ab062e20, status PENDING, score null | evidence (pending — no attribution until scored; resubmit-identical rule if blank) | `runs.csv`, `candidates/S1` |
 | 2026-11-03 | mlx_eval E4B-4bit probe (rich_2725) | L1 | 0/1 resolved, 440 s elapsed | infrastructure (mechanics-only; no quality signal) | `build/mlx_eval` |
+| 2026-11-03 | S1 agent panel run 1 (21-task solvable pool, seed 0, kernel) | L2 | **16/21 resolved**, agent mean 201.9 s, wall 4,735 s; 3 fails = session-timeout/no-patch (lean 5-min/20-call starvation), 2 fails = wrong-fix test fail (rich_3676, rich_4077); projected 12 h total ≈ 7.7 h — fits with margin | evidence (panel baseline established: champion mean 16/21) | `results/kaggle_eval_S1/agent_eval/summary.json` |
+| 2026-11-03 | S6 kernel generated (reference sampler + guards, sha 52976c3c126f) | — | push REJECTED: Kaggle weekly GPU quota 30 h exhausted | infrastructure (quota; push + run on weekly reset) | `kernels/agent_eval/run_agent_eval.py`, `candidates/S6` |
 
 ## Planned arms (do not promote individually unless measured ≥2-task effect; otherwise batch)
 

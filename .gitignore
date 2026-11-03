@@ -20,3 +20,4 @@ data/wheels/
 data/envs/
 kernels/agent_eval*/run_agent_eval.py
 kernels/agent_eval*/panel.json
+results/

@@ -1,6 +1,6 @@
 {
- "tag": "S1",
- "sha256": "9445ab062e20f5af51ceb1808c2e936a27e83470047da8d9c98e9cc814db40f2",
+ "tag": "S6",
+ "sha256": "52976c3c126f8003419fb9524f01aa54a6126431e9d935827e66696308222b89",
  "seed": 0,
  "repos": [
   "Textualize/rich",
