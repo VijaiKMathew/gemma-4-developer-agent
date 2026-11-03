@@ -32,7 +32,7 @@ def kaggle(*args: str, timeout: int = 600) -> str:
     exe = shutil.which("kaggle")
     if not exe:
         raise RuntimeError("kaggle CLI not found on PATH")
-    r = subprocess.run([exe, *args], capture_output=True, text=True, timeout=timeout)
+    r = subprocess.run([exe, *args], capture_output=True, text=True, timeout=timeout, check=False)
     if r.returncode != 0:
         raise RuntimeError(f"kaggle {' '.join(args)} failed: {(r.stderr or r.stdout).strip()[-1200:]}")
     return r.stdout
@@ -155,9 +155,9 @@ def submit(tag: str, hypothesis: str, dry_run: bool = False, measured_summary: P
     for _ in range(120):
         time.sleep(15)
         st = kaggle("kernels", "status", KERNEL_ID)
-        if re.search(r"complete", st, re.I):
+        if re.search(r"complete", st, re.IGNORECASE):
             break
-        if re.search(r"error|cancel", st, re.I):
+        if re.search(r"error|cancel", st, re.IGNORECASE):
             raise SystemExit(f"submit kernel failed: {st.strip()}")
     else:
         raise SystemExit("submit kernel did not finish in 30 min")

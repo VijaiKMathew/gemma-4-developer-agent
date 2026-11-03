@@ -159,7 +159,7 @@ def validate_bundle(bundle: Path, allow_unproven: bool = False) -> dict:
                 problems.append(f"skill {skill}: SKILL.md missing")
                 continue
             text = md.read_text(encoding="utf-8")
-            m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+            m = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
             fm = yaml.safe_load(m.group(1)) if m else None
             if not isinstance(fm, dict) or fm.get("name") != d.name or not fm.get("description"):
                 problems.append(f"skill {skill}: frontmatter needs name == '{d.name}' and a description")

@@ -210,12 +210,12 @@ def main() -> int:
         a.repos = sorted({known[i] for i in panel})
     elif a.mix:
         pools = json.loads(a.pools.read_text(encoding="utf-8")) if a.pools else {}
-        known = {t["instance_id"] for t in tasks}
+        known_ids = {t["instance_id"] for t in tasks}
         panel = []
         for spec in a.mix:
             repo, _, n = spec.rpartition("=")
             pool = sorted(pools[repo]) if repo in pools else sorted(t["instance_id"] for t in tasks if t["repo"] == repo)
-            if not repo or not n.isdigit() or not pool or not set(pool) <= known or int(n) > len(pool):
+            if not repo or not n.isdigit() or not pool or not set(pool) <= known_ids or int(n) > len(pool):
                 sys.exit(f"bad --mix entry {spec!r}: need REPO=N with N <= {len(pool)} known tasks")
             panel += random.Random(f"{a.seed}:{repo}").sample(pool, int(n))
         panel = sorted(panel)

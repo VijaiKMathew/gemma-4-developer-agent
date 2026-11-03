@@ -20,7 +20,7 @@ def main() -> int:
         with tempfile.TemporaryDirectory() as td:
             try:
                 info = build_submission.build(man_path.parent / "bundle", Path(td), "dev")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - one failing candidate must not abort the audit of the rest
                 print(f"{tag:>4}  FAIL  {type(e).__name__}: {e}")
                 failures += 1
                 continue

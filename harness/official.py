@@ -41,4 +41,4 @@ def env() -> dict[str, str]:
 
 
 def run(args: list[str], timeout: int = 600) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([str(base_python()), *args], capture_output=True, text=True, timeout=timeout, env=env())
+    return subprocess.run([str(base_python()), *args], capture_output=True, text=True, timeout=timeout, env=env(), check=False)

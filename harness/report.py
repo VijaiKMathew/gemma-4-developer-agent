@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -39,7 +40,7 @@ def result_rows(run: Path) -> list[dict]:
 
 
 def compare(runs: list[Path]) -> list[dict]:
-    table = {}
+    table: dict[str, dict[str, Any]] = {}
     for run in runs:
         for row in result_rows(run):
             table.setdefault(row["id"], {"id": row["id"], "repo": row["repo"]})[run.name] = row["agent"]

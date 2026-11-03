@@ -17,7 +17,7 @@ def kaggle(*args: str) -> str:
     exe = shutil.which("kaggle")
     if not exe:
         raise RuntimeError("kaggle CLI not found")
-    r = subprocess.run([exe, *args], capture_output=True, text=True, timeout=120)
+    r = subprocess.run([exe, *args], capture_output=True, text=True, timeout=120, check=False)
     if r.returncode != 0:
         raise RuntimeError((r.stderr or r.stdout)[-800:])
     return r.stdout
@@ -41,18 +41,18 @@ def update(ledger: Path, submissions: list[dict]) -> int:
         return 0
     rows = list(csv.DictReader(ledger.open(encoding="utf-8")))
     fields = list(rows[0]) if rows else ["date", "experiment_id", "config_hash", "public_score", "status", "notes"]
-    by_tag = {}
+    by_tag: dict[str, dict] = {}
     for sub in submissions:
         tag = tag_from_description(sub.get("description", ""))
         if tag:
             by_tag[tag] = sub
     changed = 0
     for row in rows:
-        sub = by_tag.get(row["experiment_id"])
-        if not sub:
+        hit = by_tag.get(row["experiment_id"])
+        if not hit:
             continue
-        status = str(sub.get("status", "")).replace("SubmissionStatus.", "")
-        score = str(sub.get("publicScore", "") or "")
+        status = str(hit.get("status", "")).replace("SubmissionStatus.", "")
+        score = str(hit.get("publicScore", "") or "")
         if row.get("status") != status or (score and row.get("public_score") != score):
             row["status"] = status
             if score:

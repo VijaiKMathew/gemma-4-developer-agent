@@ -41,7 +41,7 @@ SWEGEMMA_DEPS = [
 
 def _run(*cmd: str, timeout: int = 900) -> None:
     print("+", " ".join(cmd))
-    r = subprocess.run(cmd, timeout=timeout)
+    r = subprocess.run(cmd, timeout=timeout, check=False)
     if r.returncode != 0:
         raise SystemExit(r.returncode)
 

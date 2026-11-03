@@ -90,9 +90,9 @@ async def _tool_names(agent) -> list[str]:
     names: list[str] = []
     for tool in agent.tools:
         if hasattr(tool, "get_tools"):
-            names += [x.name for x in await tool.get_tools()]
+            names += [str(x.name) for x in await tool.get_tools()]
         else:
-            names.append(getattr(tool, "name", None) or getattr(tool, "__name__", str(tool)))
+            names.append(str(getattr(tool, "name", "") or getattr(tool, "__name__", "") or str(tool)))
     return names
 
 
@@ -140,7 +140,6 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if "--show-prompt" in argv:
         import yaml
-
         from swegemma.harness.agent_runner import _extract_declared_tools, build_agent_prompt
 
         ev = (yaml.safe_load((bundle / "eval_config.yaml").read_text()) or {}).get("evaluation", {})
