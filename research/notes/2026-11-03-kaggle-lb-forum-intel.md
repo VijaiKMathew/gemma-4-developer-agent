@@ -206,6 +206,20 @@ Author: Ryan Holbrook (STAFF), 2026-10-11, 38 comments.
 
 ---
 
+## Addendum — E-1 checker notebook decoded (xingling666, pulled 2026-11-03)
+
+`kaggle kernels pull xingling666/same-8-minutes-scores-from-0-05-to-0-20`. Findings quoted from the swegemma package by file:line in that notebook; verify against our own wheelhouse copy before hard-coding behavior.
+
+1. **The "3 settings that silently do nothing"** (all three cohort configs declaring 8192/4096/8min/240s scored 0.05–0.20):
+   - `max_tool_calls < 20`: `_attach_low_budget_warning` (tools/base.py:47-63) returns early → the budget warning **never fires**; prompts that say "stop when you see budget_warning" are dead code below 20. Ours: 28 ✓.
+   - `timeout_seconds` is ONE COMMAND (`HarnessLimits.command_timeout_seconds`, budget.py:28), vs `max_time_minutes` for the whole task (budget.py:17); `timeout_seconds >= max_time_minutes*60` lets a single hung command consume the session. Ours: 240 < 480 ✓. Slow things are wrapped `timeout 150 python -m pytest`.
+   - Declaring graph tools (`get_code_neighbors`, `search_similar_code`, `get_code_subgraph`) makes `agent_runner.py:448-476` inject a "use these for fast navigation" paragraph into the prompt — a competing harness instruction. Ours: not declared ✓.
+2. **Measured scorer economics** (competition verification kit, `serial_timing_calibration.csv`): MEAN_S = **143.8 s/task**, SETUP_S = **35 s** → 129 tasks ≈ **6.4 h** at the measured mean; "a cap is an upper bound, not a bill" — the worst-case arithmetic gate is conservative vs measured reality, which is why 8-min-capped 31B entries finished inside 12 h.
+3. **8192 output / 4096 thinking is the regime the native resolved trajectories were recorded under** (`lora_build_notes.md`: "28 calls, 8 minutes, 80 turns (8192 max output / 4096 thinking)"). Deviating moves you off the recorded regime; at `max_output_tokens = 800` the model emitted 45 s of repeated `<|channel>thought` and truncated tool-call JSON. Mechanically grounds our reference sampler.
+4. Cohort: t8-static 3-tool (run_command, read_file, submit_patch) = LB **0.20**; budget-aware-v2 9 tools = **0.18**; boristown E4B+LoRA table 0.01→0.03→0.05→0.03 across six versions vs adapter-less E4B cited at **0.06** → six fine-tuning attempts never left the small-model floor;.Adapter not the variable either.
+5. `read_file` window: <150 lines lets a 60-line function straddle → re-reads from line 1. `submit_patch` optional: the harness diffs the workspace either way (unedited tree = 0) — consistent with our "edit exists counts" line.
+6. **Open flag on S6**: our working-tree verify step wraps pytest with `timeout 45` (S5 used `timeout 150`); 45 s can truncate slower targeted suites — worth one panel look or revert to 150.
+
 ## Sources
 
 - Public leaderboard CSV: downloaded 2026-11-03T16:13:34 via Kaggle CLI (`kaggle competitions leaderboard -c gemma-4-developer-agent --download`), 4,495 rows.
