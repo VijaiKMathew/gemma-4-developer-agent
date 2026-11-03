@@ -277,7 +277,7 @@ def stage(src: Path, dst: Path) -> Path:
         if p.is_dir() or "__pycache__" in rel.parts or p.suffix == ".pyc" or any(x.startswith(".") for x in rel.parts):
             continue
         target = dst / rel
-        target.mkdir(parents=True, exist_ok=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(p, target)
     return dst
 

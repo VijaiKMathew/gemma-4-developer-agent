@@ -72,7 +72,7 @@ def loop_index(messages: list[dict], max_loop: int) -> int:
 
 
 def patch_files(patch: str) -> list[str]:
-    return re.findall(r"^\+\+\+ (?:b/)?(\S+)", patch, re.M)
+    return re.findall(r"^\+\+\+ (?:b/)?(\S+)", patch, re.MULTILINE)
 
 
 def filter_trajectory(t: dict, empty_ids: set[str], max_loop: int) -> tuple[bool, str]:

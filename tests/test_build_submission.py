@@ -7,7 +7,7 @@ import pytest
 
 sys.dont_write_bytecode = True
 
-from harness.build_submission import ROOT, BundleError, build_zip, validate_bundle
+from harness.build_submission import ROOT, BundleError, build_zip, stage, validate_bundle
 
 AGENT = """name: t
 model: gemma-4-31b-it-qat-w4a16-ct
@@ -103,6 +103,13 @@ def test_edit_blank_lines_tier_and_localize_call_graph(tmp_path):
     assert "EDITOR READY" in msg
     assert (ws / ".git" / "swe" / "edit.py").is_file()
     assert (ws / ".git" / "swe" / "finalize.py").is_file()
+
+
+def test_stage_copies_files_as_files(tmp_path):
+    staged = stage(make_bundle(tmp_path), tmp_path / "staged")
+    assert (staged / "agent.yaml").is_file()
+    assert (staged / "prompts" / "system.md").is_file()
+    assert (staged / "skills" / "swe" / "SKILL.md").is_file()
 
 
 def test_zip_is_deterministic(tmp_path):

@@ -19,7 +19,7 @@ def kaggle(*args: str) -> str:
     exe = shutil.which("kaggle")
     if not exe:
         raise RuntimeError("kaggle CLI not found")
-    r = subprocess.run([exe, *args], capture_output=True, text=True, timeout=120)
+    r = subprocess.run([exe, *args], capture_output=True, text=True, timeout=120, check=False)
     if r.returncode != 0:
         raise RuntimeError((r.stderr or r.stdout)[-800:])
     return r.stdout

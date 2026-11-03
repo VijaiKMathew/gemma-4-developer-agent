@@ -220,7 +220,7 @@ def parse_text_calls(content: str) -> list[dict]:
     return calls
 
 
-def chat(url: str, model: str, messages: list[dict], budget: dict, timeout: int = 300, max_tokens: int = 2048) -> dict:
+def chat(url: str, model: str, messages: list[dict], budget: dict, timeout: int = 900, max_tokens: int = 2048) -> dict:
     body = {
         "model": model,
         "messages": messages,

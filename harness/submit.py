@@ -36,7 +36,7 @@ def kaggle(*args: str, timeout: int = 600) -> str:
     exe = shutil.which("kaggle")
     if not exe:
         raise RuntimeError("kaggle CLI not found on PATH")
-    r = subprocess.run([exe, *args], capture_output=True, text=True, timeout=timeout)
+    r = subprocess.run([exe, *args], capture_output=True, text=True, timeout=timeout, check=False)
     if r.returncode != 0:
         raise RuntimeError(f"kaggle {' '.join(args)} failed: {(r.stderr or r.stdout).strip()[-1200:]}")
     return r.stdout
@@ -199,7 +199,7 @@ def submit(tag: str, hypothesis: str, dry_run: bool = False, measured_summary: P
             raise SystemExit(f"{tag} fails the 12 h budget gate: {why}")
         if tag in ledger.tags():
             raise SystemExit(f"tag {tag} already appears in runs.csv")
-        lock = acquire_lock()
+        acquire_lock()
         try:
             pend = pending()
             if pend:

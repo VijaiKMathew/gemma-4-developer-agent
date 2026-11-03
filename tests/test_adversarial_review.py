@@ -174,15 +174,15 @@ def test_guard_projection_includes_fixed_setup():
 def test_budget_gate_refuses_unmeasurable_summary(tmp_path):
     s = tmp_path / "summary.json"
     s.write_text(json.dumps({"n": 0}))
-    ok, why = submit.budget_gate({"worst_case_hours": 17.25}, s)
+    ok, _why = submit.budget_gate({"worst_case_hours": 17.25}, s)
     assert not ok
 
 
 def test_budget_gate_refuses_garbage_summary(tmp_path):
     s = tmp_path / "summary.json"
     s.write_text("not json at all")
-    ok, why = submit.budget_gate({"worst_case_hours": 17.25}, s)
-    assert not ok and "unreadable" in why
+    ok, _why = submit.budget_gate({"worst_case_hours": 17.25}, s)
+    assert not ok and "unreadable" in _why
 
 
 def test_budget_gate_measured_cap_is_11h(tmp_path):

@@ -46,7 +46,7 @@ def measured_within_limit(hours: float) -> bool:
 def from_summary(path: Path, tasks: int = TASKS) -> dict:
     s = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(s, dict):
-        raise ValueError(f"{path}: summary must be a JSON object")
+        raise ValueError(f"{path}: summary must be a JSON object")  # noqa: TRY004
     raw = s.get("agent_phase_s_mean")
     mean = None
     if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw > 0:
