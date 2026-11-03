@@ -32,12 +32,12 @@
 
 ## Environment & intel follow-ups
 
-- [ ] **E-1 Open xingling666's checker notebook** ("same 8-minutes, scores from 0.05 to 0.20") — identifies 3 config fields that silently do nothing; verify none of our five candidates ship dead keys. Gate: dead keys absent or justified.
+- [x] **E-1 Checker notebook decoded** 2026-11-03 (`research/notes/2026-11-03-kaggle-lb-forum-intel.md` addendum): the three silent no-op fields are `max_tool_calls < 20` (kills the budget warning), `timeout_seconds` confusion (per-command; ≥ task-cap×60 lets one hung command eat the session), and graph-tool declarations (inject a "use these" prompt paragraph). S5/S6 audit: calls 28 ≥ 20 ✓, timeout 240 < 480 ✓, no graph tools ✓. Open flag: S6 verify wraps `timeout 45` vs S5's 150 — one panel look. Bonus facts: kit-measured 143.8 s/task + 35 s setup ⇒ ~6.4 h for 129 tasks at the mean; 8192/4096 is the recorded trajectory regime (grounds the reference sampler).
 - [ ] **E-2 Watch the scorer-failure wave** (byte-identical zips scoring 0/blank; no confirmed slot refunds): log every no-score with both refs in runs.csv.
 - [ ] **E-3 Re-run `--gold-only`** if wheels/public env change; the 21-task pool is environment-relative. Gate: pool hash recorded with every promotion card.
 - [ ] **E-4 Track queue/slot mechanics** (one pending at a time; 14–61 h queue; ~1/day): keep ≤1 build-in-flight per day. Gate: runs.csv shows no queue-conflict days.
 - [ ] **E-5 Do NOT build on `wheels/rich-15.0.0`** (post-public upstream fixes, readable outside `/workspace`); if distilling trajectories, cut at the first out-of-workspace read. Gate: sft data audit line in the LoRA spec.
-- [ ] **E-6 MLX local filter loop** remains broken (12B `<|channel>thought` loops): either fix the template or timebox it dead — it must never be a promotion signal (playbook L1). Gate: explicit decision logged.
+- [x] **E-6 MLX local filter loop** decision logged 2026-11-03: root cause is a small output budget, not the chat template — at `max_output_tokens ≈ 800` the model floods 45 s of repeated `<|channel>thought` (checker notebook; same symptom we hit). `harness/mlx_eval` now defaults to the recorded regime (8192 max output) and break-guards on >5 flood markers instead of burning nudges. Status: L1-filter usable at the recorded regime; never a promotion signal.
 
 ## Explicitly closed (do not reopen)
 

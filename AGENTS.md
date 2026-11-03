@@ -44,7 +44,7 @@ uv run python -m harness.mlx_eval --panel 5
 - `read_file` truncates at 150 lines; never assume a full file was seen.
 - Context compaction drops tool calls/responses in ADK 1.36; keep trajectories short enough to avoid it.
 - `submit_patch` is free and ends the session; always call it last with a non-empty source patch.
-- `vllm-mlx` Gemma 4 12B/E4B MLX chat templates can loop on `<|channel>thought` with long prompts; use Qwen2.5-Coder only as a mechanical proxy and gate quality on the 4xL4 kernel.
+- `vllm-mlx` Gemma 4 12B/E4B MLX chat templates can loop on `<|channel>thought` with long prompts; use Qwen2.5-Coder only as a mechanical proxy and gate quality on the 4xL4 kernel. Root cause found 2026-11-03 (checker notebook): the flood is generated under small output budgets (45 s of repeated thought at `max_output_tokens = 800`) — run local MLX at the recorded regime, ≥ 8192 output tokens; `harness.mlx_eval` break-guards on >5 flood markers.
 - The 4xL4 subprocess evaluator can fail its own gold control on missing test dependencies (e.g. `inline_snapshot`); run a `--gold-only` pass and compare agents only on the gold-solvable pool.
 - `kaggle competitions leaderboard --download` rejects `--force` in CLI 2.2.5; omit it.
 - `kaggle datasets download -f` mirrors the file's nested path under `-p`; verify the expected path and move the file before use.

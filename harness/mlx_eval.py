@@ -278,6 +278,11 @@ def run_task(task: dict, bundle: Path, model: str, url: str, workroot: Path, gra
         if not calls:
             if ws.submitted:
                 break
+            # The recorded regime is 8192 output / 4096 thinking: below ~2k output tokens
+            # the template floods on repeated <|channel>thought markers until the cap.
+            if content.count("<|channel>") > 5:
+                errors.append("thought-flood: repeated <|channel>thought markers without a tool call (max_tokens too small or reasoning parser off)")
+                break
             # Nudge once, then end.
             if ws.turns >= 4:
                 break
@@ -326,7 +331,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=ROOT / "build" / "mlx_eval")
     ap.add_argument("--no-grade", action="store_true")
     ap.add_argument("--full-prompt", action="store_true")
-    ap.add_argument("--max-tokens", type=int, default=4096)
+    ap.add_argument("--max-tokens", type=int, default=8192)
     a = ap.parse_args(argv)
     ids = a.tasks or panel_mod.select(a.panel, n=a.n, seed=a.seed)
     tasks = panel_mod.load_tasks()
