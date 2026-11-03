@@ -192,7 +192,7 @@ def validate_bundle(bundle: Path, allow_unproven: bool = False) -> dict:
             if not md.is_file():
                 problems.append(f"skill {skill}: SKILL.md missing")
                 continue
-            m = re.match(r"^---\n(.*?)\n---\n", _read_text(md, f"{skill}/SKILL.md"), re.S)
+            m = re.match(r"^---\n(.*?)\n---\n", _read_text(md, f"{skill}/SKILL.md"), re.DOTALL)
             try:
                 fm = yaml.safe_load(m.group(1)) if m else None
             except yaml.YAMLError:

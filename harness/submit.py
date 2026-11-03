@@ -217,9 +217,9 @@ def submit(tag: str, hypothesis: str, dry_run: bool = False, measured_summary: P
             for _ in range(120):
                 time.sleep(15)
                 st = kaggle("kernels", "status", KERNEL_ID)
-                if re.search(r"complete", st, re.I):
+                if re.search(r"complete", st, re.IGNORECASE):
                     break
-                if re.search(r"error|cancel", st, re.I):
+                if re.search(r"error|cancel", st, re.IGNORECASE):
                     raise SystemExit(f"submit kernel failed: {st.strip()}")
             else:
                 raise SystemExit("submit kernel did not finish in 30 min")

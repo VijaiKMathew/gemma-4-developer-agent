@@ -46,7 +46,10 @@ def _header(ledger: Path) -> list[str]:
 def update(ledger: Path, submissions: list[dict]) -> int:
     if not ledger.exists():
         return 0
-    fields = _header(ledger)
+    try:
+        fields = _header(ledger)
+    except StopIteration:
+        return 0
     with ledger.open(encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
     by_tag: dict[str, dict] = {}
@@ -62,11 +65,11 @@ def update(ledger: Path, submissions: list[dict]) -> int:
             by_tag[tag] = sub
     changed = 0
     for row in rows:
-        sub = by_tag.get(row.get("experiment_id") or "")
-        if not sub:
+        hit = by_tag.get(row.get("experiment_id") or "")
+        if not hit:
             continue
-        status = str(sub.get("status", "")).replace("SubmissionStatus.", "")
-        score = str(sub.get("publicScore", "") or "")
+        status = str(hit.get("status", "")).replace("SubmissionStatus.", "")
+        score = str(hit.get("publicScore", "") or "")
         if row.get("status") != status or (score and row.get("public_score") != score):
             row["status"] = status
             if score:

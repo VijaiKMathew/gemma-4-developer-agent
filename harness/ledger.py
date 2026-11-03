@@ -19,7 +19,7 @@ def append(tag: str, sha: str, status: str, notes: str, public_score: str = "") 
             w.writeheader()
         w.writerow(
             {
-                "date": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M"),
+                "date": dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M"),
                 "experiment_id": tag,
                 "config_hash": sha[:12],
                 "public_score": public_score,

@@ -1,4 +1,4 @@
-from harness.fetch_data import WHEEL_NAMES, COMPETITION_FILES, REFERENCE_FILES
+from harness.fetch_data import COMPETITION_FILES, REFERENCE_FILES, WHEEL_NAMES
 
 
 def test_wheel_names_are_pinned():

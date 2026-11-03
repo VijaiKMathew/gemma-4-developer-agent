@@ -52,3 +52,4 @@ uv run python -m harness.mlx_eval --panel 5
 - A bundle with `worst_case_hours > 11.5` may be built and evaluated but must not be submitted without a measured 4xL4 panel summary projecting ≤ 11.0 h (`harness.submit` enforces this).
 - Keep the reference regime unless an arm is measured otherwise: 8 min / 28 calls / 80 turns / 240 s, 8192 output / 4096 thinking, `include_thoughts: true`. S2 is the reference candidate.
 - Re-run the gold-only pass whenever the wheelhouse, kernel image, or SDK versions change; the 21-task solvable pool is environment-relative.
+- Never run bare `python3 -m compileall` over `submission/` (or any scanned source tree): the written `__pycache__` breaks `test_live_submission_bundles_validate` and can poison a bundle; syntax-check with `ast.parse` or a venv python with `PYTHONDONTWRITEBYTECODE=1`.

@@ -20,8 +20,10 @@ def render_promotion_card(card: dict) -> str:
         raise ValueError(f"promotion card missing fields: {missing}")
     lines = [
         f"# PROMOTION — {card['old_tag']} -> {card['new_tag']}",
-        f"Effect: {card['delta']} (CI: {card['ci']}), "
-        f"wall-clock delta not worse ({card['old_mean_s']} -> {card['new_mean_s']} s)",
+        (
+            f"Effect: {card['delta']} (CI: {card['ci']}), "
+            f"wall-clock delta not worse ({card['old_mean_s']} -> {card['new_mean_s']} s)"
+        ),
         f"Runs: {card['runs']}; Panel: {card.get('panel', 'configs/panel_solvable.json')}",
         f"Arm content: {card['levers']}",
         (f"CHAMPION.json update: tag={card['new_tag']}, sha256={card.get('sha256')}, "

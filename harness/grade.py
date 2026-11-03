@@ -52,7 +52,7 @@ def strip_protected(patch: str) -> str:
         header = parts[0]
         parts = parts[1:]
     for part in parts:
-        m = re.search(r"^\+\+\+ b/(.+)$", part, re.M)
+        m = re.search(r"^\+\+\+ b/(.+)$", part, re.MULTILINE)
         target = m.group(1) if m else ""
         if not is_protected(target):
             kept.append("diff --git " + part)
@@ -132,7 +132,7 @@ def apply_patch(workspace: Path, patch: str) -> tuple[bool, str]:
         if r.returncode == 0:
             return True, "git apply"
         last = r.stderr
-    r = subprocess.run(["patch", "-p1", "--batch", "--forward", "-i", str(pf)], cwd=workspace, capture_output=True, text=True)
+    r = subprocess.run(["patch", "-p1", "--batch", "--forward", "-i", str(pf)], cwd=workspace, capture_output=True, text=True, check=False)
     if r.returncode == 0:
         return True, "patch"
     return False, (last + r.stderr)[-2000:]
@@ -159,9 +159,9 @@ def ensure_env(repo: str, workspace: Path, timeout: int = 900) -> Path:
     ]
     if "rich" in repo.lower():
         test_deps.append("pygments==2.13.0")
-    subprocess.run(["uv", "pip", "install", "--python", str(py), *test_deps], capture_output=True, text=True, timeout=timeout)
+    subprocess.run(["uv", "pip", "install", "--python", str(py), *test_deps], capture_output=True, text=True, timeout=timeout, check=False)
     for args in (["-e", f"{workspace}[all]"], ["-e", f"{workspace}[dev]"], ["-e", str(workspace)]):
-        r = subprocess.run(["uv", "pip", "install", "--python", str(py), *args], capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(["uv", "pip", "install", "--python", str(py), *args], capture_output=True, text=True, timeout=timeout, check=False)
         if r.returncode == 0:
             break
     marker.write_text("ok")
@@ -185,12 +185,12 @@ def run_tests(workspace: Path, test_patch: str, python: Path, timeout: int = 300
     pf.write_text(test_patch, encoding="utf-8")
     r = git(workspace, "apply", "--unsafe-paths", "-p1", str(pf))
     if r.returncode != 0:
-        r = subprocess.run(["patch", "-p1", "--batch", "--forward", "-i", str(pf)], cwd=workspace, capture_output=True, text=True)
+        r = subprocess.run(["patch", "-p1", "--batch", "--forward", "-i", str(pf)], cwd=workspace, capture_output=True, text=True, check=False)
         if r.returncode != 0:
             return GradeResult(False, r.returncode, (r.stdout + r.stderr)[-4000:], paths, "test patch failed")
     env = {**os.environ, "PYTHONPATH": workspace_pythonpath(workspace), "PYTHONNOUSERSITE": "1"}
     cmd = [str(python), "-m", "pytest", *paths, "-x", "-q", "-p", "no:cacheprovider", "-o", "addopts=", "-o", "asyncio_default_fixture_loop_scope=function", "-W", "ignore::DeprecationWarning", "-W", "ignore::PendingDeprecationWarning"]
-    r = subprocess.run(cmd, cwd=workspace, capture_output=True, text=True, timeout=timeout, env=env)
+    r = subprocess.run(cmd, cwd=workspace, capture_output=True, text=True, timeout=timeout, env=env, check=False)
     out = (r.stdout + r.stderr)[-8000:]
     return GradeResult(r.returncode == 0, r.returncode, out, paths)
 

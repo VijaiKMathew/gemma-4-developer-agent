@@ -11,3 +11,17 @@ pythonpath = ["."]
 [tool.ruff]
 line-length = 120
 target-version = "py313"
+# generated/immutable trees: candidate bundles are build artifacts, never lint targets
+extend-exclude = ["archive", "candidates", "data", "third_party", "submission-*"]
+
+[tool.ruff.lint.per-file-ignores]
+# frozen candidate agent source: only behavior-measured changes are allowed, so cosmetic
+# rules stay unenforced here to avoid churning bundle bytes
+"submission/skills/**/*.py" = ["BLE001", "EXE001", "FURB", "ISC", "PLW", "RUF", "S", "SIM"]
+# templates are copied into new repos and executed via python3, not chmod +x in place
+"docs/templates/**/*.py" = ["EXE001"]
+
+[tool.mypy]
+python_version = "3.13"
+files = ["harness"]
+ignore_missing_imports = true

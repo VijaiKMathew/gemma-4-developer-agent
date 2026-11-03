@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -23,8 +22,10 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import Any
 
-from harness import grade, panel as panel_mod
+from harness import grade
+from harness import panel as panel_mod
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILL_SCRIPTS = ROOT / "submission" / "skills" / "swe" / "scripts"
@@ -106,7 +107,7 @@ class Workspace:
     def _run_command(self, command: str) -> str:
         command = command.replace("/workspace", str(self.root))
         try:
-            r = subprocess.run(["/bin/bash", "-c", command], cwd=self.root, capture_output=True, text=True, timeout=min(self.budget["timeout_seconds"], max(5, int(self.budget["max_time_minutes"] * 60 - (time.time() - self.start)))))
+            r = subprocess.run(["/bin/bash", "-c", command], cwd=self.root, capture_output=True, text=True, timeout=min(self.budget["timeout_seconds"], max(5, int(self.budget["max_time_minutes"] * 60 - (time.time() - self.start)))), check=False)
         except subprocess.TimeoutExpired:
             return json.dumps({"status": "error", "error_type": "TimeoutExceeded", "error_message": "command timed out"})
         out = (r.stdout or "")[:5000]
@@ -141,7 +142,7 @@ class Workspace:
             if isinstance(v, dict):
                 v = json.dumps(v)
             cmd += [f"--{k}", str(v)]
-        r = subprocess.run(cmd, cwd=self.root, capture_output=True, text=True, timeout=self.budget["timeout_seconds"])
+        r = subprocess.run(cmd, cwd=self.root, capture_output=True, text=True, timeout=self.budget["timeout_seconds"], check=False)
         out = ((r.stdout or "") + (r.stderr or ""))[:5000]
         if r.returncode == 0:
             return json.dumps({"status": "ok", "stdout": out, "exit_code": 0})
@@ -168,9 +169,9 @@ def prelocalize(workspace: Path, task: dict) -> str:
         return ""
     query = " ".join((task.get("problem_statement") or "").split())[:800]
     try:
-        r = subprocess.run([sys.executable, str(script), "--query", query, "--root", str(workspace), "--k", "25"], cwd=workspace, capture_output=True, text=True, timeout=60)
+        r = subprocess.run([sys.executable, str(script), "--query", query, "--root", str(workspace), "--k", "25"], cwd=workspace, capture_output=True, text=True, timeout=60, check=False)
         return ((r.stdout or "") + (r.stderr or ""))[:4000]
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - localizer is best-effort; report failure inline instead of aborting the eval
         return f"localizer failed: {type(e).__name__}: {e}"
 
 
@@ -204,12 +205,12 @@ Problem Statement:
 
 def parse_text_calls(content: str) -> list[dict]:
     """Fallback for local models that emit XML/JSON tool calls as text."""
-    calls = []
-    for m in re.finditer(r"<(run_command|read_file|get_status|submit_patch|run_skill_script)>\s*(\{.*?\})\s*</\1>", content, re.S):
+    calls: list[dict] = []
+    for m in re.finditer(r"<(run_command|read_file|get_status|submit_patch|run_skill_script)>\s*(\{.*?\})\s*</\1>", content, re.DOTALL):
         calls.append({"id": f"text_{len(calls)}", "function": {"name": m.group(1), "arguments": m.group(2)}})
     if calls:
         return calls
-    for m in re.finditer(r"```(?:json)?\s*(\{.*?\})\s*```", content, re.S):
+    for m in re.finditer(r"```(?:json)?\s*(\{.*?\})\s*```", content, re.DOTALL):
         try:
             obj = json.loads(m.group(1))
         except json.JSONDecodeError:
@@ -259,7 +260,7 @@ def run_task(task: dict, bundle: Path, model: str, url: str, workroot: Path, gra
                   "Never repeat an identical tool call. After reading one candidate, edit it immediately. "
                   "Call submit_patch once with a non-empty source patch.")
     localized = prelocalize(workspace, task)
-    messages = [{"role": "system", "content": system}, {"role": "user", "content": initial_prompt(task, budget, workspace, localized)}]
+    messages: list[dict[str, Any]] = [{"role": "system", "content": system}, {"role": "user", "content": initial_prompt(task, budget, workspace, localized)}]
     ws = Workspace(workspace, budget)
     t0 = time.time()
     errors: list[str] = []
@@ -306,17 +307,17 @@ def run_task(task: dict, bundle: Path, model: str, url: str, workroot: Path, gra
     if not ws.submitted:
         ws.patch = grade.capture_patch(workspace)
     elapsed = round(time.time() - t0, 1)
-    result = {"id": task["instance_id"], "repo": task.get("repo"), "calls": ws.calls, "turns": ws.turns, "elapsed_s": elapsed, "patch_chars": len(ws.patch), "files_changed": len(grade.diff_paths(ws.patch)), "submitted": ws.submitted, "errors": errors, "patch": ws.patch}
+    outcome = {"id": task["instance_id"], "repo": task.get("repo"), "calls": ws.calls, "turns": ws.turns, "elapsed_s": elapsed, "patch_chars": len(ws.patch), "files_changed": len(grade.diff_paths(ws.patch)), "submitted": ws.submitted, "errors": errors, "patch": ws.patch}
     if grade_it:
         try:
             g = grade.grade(task, ws.patch, workroot / "grade", snapshots=SNAPSHOTS)
-            result.update({"resolved": g.resolved, "test_exit": g.exit_code, "test_error": g.error, "test_output": g.output[-2000:]})
-        except Exception as e:
-            result.update({"resolved": False, "test_error": f"grade exception: {type(e).__name__}: {e}"})
+            outcome.update({"resolved": g.resolved, "test_exit": g.exit_code, "test_error": g.error, "test_output": g.output[-2000:]})
+        except Exception as e:  # noqa: BLE001 - missing test deps must not lose the recorded agent result
+            outcome.update({"resolved": False, "test_error": f"grade exception: {type(e).__name__}: {e}"})
     (task_dir / "messages.json").write_text(json.dumps(messages, indent=1), encoding="utf-8")
-    (task_dir / "result.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+    (task_dir / "result.json").write_text(json.dumps(outcome, indent=1), encoding="utf-8")
     (task_dir / "patch.diff").write_text(ws.patch, encoding="utf-8")
-    return result
+    return outcome
 
 
 def main(argv: list[str] | None = None) -> int:
