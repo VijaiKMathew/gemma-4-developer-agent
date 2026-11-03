@@ -27,6 +27,7 @@ Conventions:
 | 2026-11-03 | Repository/test integrity review | merged: clean worktree skips when gitignored data is absent, candidate-manifest integrity tests, worktree symlink docs, `.gitignore` corrected for tracked `data/wheels` | infrastructure | branch `review/test-hardening`, commit `4fc375b` |
 | 2026-11-03 | Remaining security findings review | merged: zip-slip guard, kernel-build tag validation, pending page-size, panel/worktree fallback, budget summary tag/sha provenance; discovered old pipeline had written stale S1 summary into S2/S5/E1 dirs — stale local outputs removed and S1 recovered | infrastructure | branch `review/remaining-findings`, commit `cd6402d` |
 | 2026-11-03 | S7/S8/E4/E5 candidate freeze | S7 telemetry localization; S8 finalize parity; E4/E5 small-model bundles aligned to reference sampler; 154 tests and all candidate verifies pass | evidence | `candidates/{S7,S8,E4,E5}` |
+| 2026-11-03 | S9/E6/E8/E9 candidate freeze + final audit | atomic submit lock, owner-checked release, one-read provenance, scoped worktree fallback, 8,192 MLX default, dry-run no kernel rewrite; generated kernel payloads untracked; 192 tests and all 18 candidate verifies pass | infrastructure | `candidates/{S9,E6,E8,E9}`, branch `review/final-audit`, commit `7d9ff47` |
 
 ## Planned arms (do not promote individually unless measured ≥2-task effect; otherwise batch)
 
