@@ -1,0 +1,17 @@
+{
+  "proven": {
+    "max_time_minutes": 8.0,
+    "max_tool_calls": 28,
+    "max_turns": 80,
+    "timeout_seconds": 240
+  },
+  "lean": {
+    "max_time_minutes": 5.0,
+    "max_tool_calls": 20,
+    "max_turns": 60,
+    "timeout_seconds": 60
+  },
+  "margin_hours": 0.5,
+  "setup_minutes_per_task": 0.5,
+  "fixed_setup_minutes": 15
+}

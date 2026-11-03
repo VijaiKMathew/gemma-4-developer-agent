@@ -1,0 +1,11 @@
+This project adapts, with modification, the Apache-2.0 licensed entry
+"gemma4-swe-agent" by Emanuele Miranda:
+https://github.com/emamira02/gemma4-swe-agent
+Original license: Apache License 2.0.
+
+The task soundness and local validation measurements are by Dmitrii Gluzdov,
+licensed CC BY 4.0:
+https://www.kaggle.com/datasets/dmitriigluzdov/gemma-4-task-soundness-and-local-results
+Derived from SWE-rebench-V2 (CC BY 4.0) and SWE-rebench-v2 clean Python tasks.
+
+Competition data is not included in this repository and is not redistributed.

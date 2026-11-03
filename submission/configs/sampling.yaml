@@ -1,0 +1,9 @@
+# Lean-panel default: temperature 0.2, top_p 0.95, 8,192 output tokens,
+# thinking enabled with a 2,048-token budget. No thinking_level (maps to
+# reasoning_effort on vLLM) and no top_k (dropped for OpenAI-compatible endpoints).
+temperature: 0.2
+top_p: 0.95
+max_output_tokens: 8192
+thinking_config:
+  thinking_budget: 2048
+  include_thoughts: true

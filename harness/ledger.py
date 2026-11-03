@@ -1,0 +1,36 @@
+"""Append-only submission ledger."""
+
+from __future__ import annotations
+
+import csv
+import datetime as dt
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RUNS = ROOT / "runs.csv"
+FIELDS = ["date", "experiment_id", "config_hash", "public_score", "status", "notes"]
+
+
+def append(tag: str, sha: str, status: str, notes: str, public_score: str = "") -> None:
+    new = not RUNS.exists() or RUNS.stat().st_size == 0
+    with RUNS.open("a", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=FIELDS)
+        if new:
+            w.writeheader()
+        w.writerow(
+            {
+                "date": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M"),
+                "experiment_id": tag,
+                "config_hash": sha[:12],
+                "public_score": public_score,
+                "status": status,
+                "notes": notes,
+            }
+        )
+
+
+def tags() -> set[str]:
+    if not RUNS.exists():
+        return set()
+    with RUNS.open(encoding="utf-8") as fh:
+        return {r["experiment_id"] for r in csv.DictReader(fh)}

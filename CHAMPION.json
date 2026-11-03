@@ -1,0 +1,14 @@
+{
+  "tag": "S1",
+  "sha256": "9445ab062e20f5af51ceb1808c2e936a27e83470047da8d9c98e9cc814db40f2",
+  "status": "pending",
+  "submission_ref": "57951601",
+  "public_score": null,
+  "private_score": null,
+  "dev_panel": {
+    "name": "solvable",
+    "n": 21,
+    "resolved": null
+  },
+  "notes": "Audited four-tool baseline: 31B, lean 5 min / 20 calls / 60 turns / 60 s, T=0.2, thinking 2048, AST+BM25 localizer, heredoc editor, finalizer."
+}

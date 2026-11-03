@@ -1,0 +1,36 @@
+{
+ "tag": "S1",
+ "sha256": "9445ab062e20f5af51ceb1808c2e936a27e83470047da8d9c98e9cc814db40f2",
+ "seed": 0,
+ "repos": [
+  "Textualize/rich",
+  "fastapi/fastapi",
+  "psf/requests"
+ ],
+ "mix": null,
+ "tasks": null,
+ "pools": null,
+ "panel": [
+  "fastapi_11194",
+  "fastapi_13537",
+  "fastapi_14463",
+  "fastapi_14492",
+  "fastapi_14616",
+  "fastapi_14873",
+  "fastapi_5077",
+  "fastapi_9425",
+  "fastapi_9555",
+  "requests_6644",
+  "rich_2725",
+  "rich_2943",
+  "rich_3043",
+  "rich_3067",
+  "rich_3454",
+  "rich_3506",
+  "rich_3521",
+  "rich_3676",
+  "rich_3718",
+  "rich_3882",
+  "rich_4077"
+ ]
+}

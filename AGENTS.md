@@ -1,0 +1,47 @@
+# Agent Rules — Gemma 4 Developer Agent
+
+**Competition:** `gemma-4-developer-agent` (Featured, $75k, final deadline 2026-12-02)
+**Repo purpose:** a self-contained main-track (31B) and small-model (E4B/E2B) SWE-agent harness.
+
+## Non-negotiables
+
+- One base model per submission, chosen from `configs/competition.json`.
+- Unpacked bundle `< 3 GiB`; only `.yaml .yml .md .txt .py .json .safetensors`.
+- No symlinks, path traversal, cache files, or hidden files in a bundle.
+- `eval_config.yaml` accepts only `timeout_seconds`, `max_tool_calls`, `max_time_minutes`, `max_turns`.
+- Budget must fit 120 sequential tasks in 12 h. Do not exceed the proven budget
+  (`8 min / 28 calls / 80 turns / 240 s`) without a measured 4xL4 panel.
+- Never edit tests, `conftest.py`, `pytest.ini`, `pyproject.toml`, `tox.ini`, or `setup.cfg` in the agent patch.
+- Every candidate must pass `harness/build_submission.py` and the official compile before submission.
+- One pending submission at a time. Log every submission in `runs.csv`.
+- Do not redistribute competition data. Keep `data/raw`, `data/snapshots`, `data/graphs`, `data/embeddings` out of git.
+- Attribute Apache-2.0 and CC BY 4.0 sources in `NOTICE`.
+
+## Evidence rules
+
+- Promote a change only if it improves the 52-task discriminating panel by at least one task on average over 3+ runs, with a confidence interval excluding zero.
+- Never promote on a single LB draw: public scores are best-of-many and have run-to-run SD of ~1.5–2.2 tasks.
+- Prefer MLX for fast filtering and 4xL4 for finalist decisions.
+- Do not repeat disproven arms: multi-agent voting, generic trajectory SFT, disabling thinking, full-repo pytest, graph-only navigation, `ParallelAgent`.
+
+## Commands
+
+```bash
+uv venv --python 3.13 && uv pip install -r pyproject.toml
+uv run python -m harness.fetch_data --all
+uv run python -m harness.build_submission --tag S1
+uv run pytest -q
+vllm-mlx serve mlx-community/gemma-4-12B-it-4bit --port 8000
+uv run python -m harness.mlx_eval --panel 5
+```
+
+## Failure log / learned rules
+
+- The scorer runs tasks sequentially, so per-task wall-clock is the binding constraint; always gate on `120 × (cap + 0.5 min) + 15 min ≤ 11.5 h`.
+- `read_file` truncates at 150 lines; never assume a full file was seen.
+- Context compaction drops tool calls/responses in ADK 1.36; keep trajectories short enough to avoid it.
+- `submit_patch` is free and ends the session; always call it last with a non-empty source patch.
+- `vllm-mlx` Gemma 4 12B/E4B MLX chat templates can loop on `<|channel>thought` with long prompts; use Qwen2.5-Coder only as a mechanical proxy and gate quality on the 4xL4 kernel.
+- The 4xL4 subprocess evaluator can fail its own gold control on missing test dependencies (e.g. `inline_snapshot`); run a `--gold-only` pass and compare agents only on the gold-solvable pool.
+- `kaggle competitions leaderboard --download` rejects `--force` in CLI 2.2.5; omit it.
+- `kaggle datasets download -f` mirrors the file's nested path under `-p`; verify the expected path and move the file before use.
