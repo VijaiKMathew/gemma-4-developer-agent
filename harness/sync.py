@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import csv
+import io
+import os
 import re
 import shutil
 import subprocess
@@ -32,23 +34,35 @@ def parse_submissions(text: str) -> list[dict]:
 
 
 def tag_from_description(desc: str) -> str | None:
-    m = re.match(r"^\s*(\w+)\s+sha=", desc or "")
+    m = re.match(r"^\s*([A-Za-z0-9._-]+)\s+sha=", desc or "")
     return m.group(1) if m else None
+
+
+def _header(ledger: Path) -> list[str]:
+    with ledger.open(encoding="utf-8", newline="") as fh:
+        return next(csv.reader(fh))
 
 
 def update(ledger: Path, submissions: list[dict]) -> int:
     if not ledger.exists():
         return 0
-    rows = list(csv.DictReader(ledger.open(encoding="utf-8")))
-    fields = list(rows[0]) if rows else ["date", "experiment_id", "config_hash", "public_score", "status", "notes"]
-    by_tag = {}
+    fields = _header(ledger)
+    with ledger.open(encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    by_tag: dict[str, dict] = {}
     for sub in submissions:
         tag = tag_from_description(sub.get("description", ""))
-        if tag:
+        if not tag:
+            continue
+        prev = by_tag.get(tag)
+        # The Kaggle list is newest-first, but never trust ordering over scores:
+        # keep the newest, yet prefer a row that actually carries a score so a
+        # resubmitted-but-unscored entry cannot wipe a known public score.
+        if prev is None or (not str(prev.get("publicScore") or "") and str(sub.get("publicScore") or "")):
             by_tag[tag] = sub
     changed = 0
     for row in rows:
-        sub = by_tag.get(row["experiment_id"])
+        sub = by_tag.get(row.get("experiment_id") or "")
         if not sub:
             continue
         status = str(sub.get("status", "")).replace("SubmissionStatus.", "")
@@ -58,10 +72,15 @@ def update(ledger: Path, submissions: list[dict]) -> int:
             if score:
                 row["public_score"] = score
             changed += 1
-    with ledger.open("w", encoding="utf-8", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=fields)
-        w.writeheader()
-        w.writerows(rows)
+    # Render fully before touching the ledger: a mid-write failure (extra
+    # columns, bad row) must never leave runs.csv truncated.
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=fields, extrasaction="raise", restval="")
+    w.writeheader()
+    w.writerows(rows)
+    tmp = ledger.with_name(ledger.name + ".tmp")
+    tmp.write_text(buf.getvalue(), encoding="utf-8", newline="")
+    os.replace(tmp, ledger)
     return changed
 
 

@@ -24,13 +24,22 @@ def append(tag: str, sha: str, status: str, notes: str, public_score: str = "") 
                 "config_hash": sha[:12],
                 "public_score": public_score,
                 "status": status,
-                "notes": notes,
+                "notes": notes.replace("\n", " ").replace("\r", " "),
             }
         )
 
 
 def tags() -> set[str]:
+    """Tags already recorded; tolerates ragged rows, refuses a header-less ledger."""
     if not RUNS.exists():
         return set()
-    with RUNS.open(encoding="utf-8") as fh:
-        return {r["experiment_id"] for r in csv.DictReader(fh)}
+    with RUNS.open(encoding="utf-8", newline="") as fh:
+        reader = csv.DictReader(fh)
+        fields = reader.fieldnames or []
+        if "experiment_id" not in fields:
+            raise RuntimeError(f"{RUNS} has no experiment_id column; repair before submitting")
+        return {
+            str(t).strip()
+            for t in (r.get("experiment_id") for r in reader)
+            if t
+        }
