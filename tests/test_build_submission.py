@@ -1,5 +1,6 @@
 import hashlib
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -155,3 +156,35 @@ def test_multiple_root_configs_rejected(tmp_path):
     (b / "root_agent.yaml").write_text(AGENT)
     with pytest.raises(BundleError, match="exactly one root config"):
         validate_bundle(b)
+
+
+def test_audit_config_zero_warnings():
+    from harness.audit_config import audit
+    r_main = audit(ROOT / "submission")
+    assert not r_main["warnings"], f"submission warnings: {r_main['warnings']}"
+    r_e4b = audit(ROOT / "submission-e4b")
+    assert not r_e4b["warnings"], f"submission-e4b warnings: {r_e4b['warnings']}"
+
+
+def test_empty_patch_task_exclusion():
+    from harness.panel import EMPTY_PATCH_TASKS, select, task_ids
+    filtered = task_ids("discriminating", exclude_empty_patch=True)
+    assert not (set(filtered) & EMPTY_PATCH_TASKS)
+    sel = select("discriminating", n=10, seed=0, exclude_empty_patch=True)
+    assert not (set(sel) & EMPTY_PATCH_TASKS)
+
+
+def test_script_install_and_protected_parity():
+    loc_src = (ROOT / "submission" / "skills" / "swe" / "scripts" / "localize.py").read_text()
+    fin_src = (ROOT / "submission" / "skills" / "swe" / "scripts" / "finalize.py").read_text()
+    edit_src = (ROOT / "submission" / "skills" / "swe" / "scripts" / "edit.py").read_text()
+
+    loc_m = re.search(r"def install_editor\(root: str\) -> str:.*?(?=\n# ----|\ndef |\Z)", loc_src, re.DOTALL)
+    fin_m = re.search(r"def install_editor\(root: str\) -> str:.*?(?=\ndef |\Z)", fin_src, re.DOTALL)
+    assert loc_m and fin_m
+    assert loc_m.group(0).strip() == fin_m.group(0).strip(), "install_editor mismatch between localize.py and finalize.py"
+
+    edit_m = re.search(r"PROTECTED\s*=\s*re\.compile\(.*?\)", edit_src, re.DOTALL)
+    fin_m_p = re.search(r"PROTECTED\s*=\s*re\.compile\(.*?\)", fin_src, re.DOTALL)
+    assert edit_m and fin_m_p
+    assert edit_m.group(0) == fin_m_p.group(0), "PROTECTED regex mismatch between edit.py and finalize.py"

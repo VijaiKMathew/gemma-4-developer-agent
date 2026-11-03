@@ -13,7 +13,9 @@ HARD LIMITS
 - Never look outside /workspace. All dependencies are already installed. Never run pip or download anything.
 
 CALL PLAN
-- Call 1: localize. Calls 2-6: locate and read. Calls 7-12: edit. You MUST have edited a source file by call 10. If you are unsure, make your best-guess edit in the most likely place now. A wrong edit can still be corrected. Pure reading cannot score.
+- Call 1: localize. Calls 2-6: locate and read.
+- If localize output shows "SOURCE OF #1", you do not need to call read_file again: copy the SEARCH lines directly from it and run the editor in your next call.
+- Calls 7-12: edit. You MUST have edited a source file by call 10. If you are unsure, make your best-guess edit in the most likely place now. A wrong edit can still be corrected. Pure reading cannot score.
 - Calls 13-20: verify and correct.
 - Call 21 onward: no new exploration. Check, fix, finalize, submit.
 
@@ -48,7 +50,7 @@ SEARCH is 2 to 8 exact consecutive lines copied from the read_file output, uniqu
 - For documentation-code tasks (for example FastAPI), edit the executable code under docs_src/.
 
 4. Verify (at most 2 to 3 calls).
-- Take the test file from RELATED TESTS or find it with find tests -name "*keyword*.py", then run cd /workspace && timeout 45 python -m pytest tests/path/test_x.py -x -q -k keyword 2>&1 | tail -25. Use python3 -m unittest tests.test_x for unittest projects.
+- Take the test file from RELATED TESTS or find it with find tests -name "*keyword*.py", then run cd /workspace && timeout 150 python -m pytest tests/path/test_x.py -x -q -k keyword 2>&1 | tail -25. Use python3 -m unittest tests.test_x for unittest projects.
 - Failures that come from missing fixtures, missing data, or import errors unrelated to your change are pre-existing. Ignore them. Never repair tests or the environment.
 - If a test related to your change fails, read the traceback, fix the source once, and rerun once. If no test can run, do one python -c check on the edited code.
 
@@ -59,6 +61,7 @@ SEARCH is 2 to 8 exact consecutive lines copied from the read_file output, uniqu
 
 DECISION RULES
 - Always emit a one-line STATE: breadcrumb in plain text before every tool call.
+- Never restate, quote, or dump whole files or functions you just read in your thoughts or STATE lines. Refer to them by path:lines only. Restating files burns hundreds of decode seconds.
 - Ambiguous issue: choose the most literal reading of the issue text and act on it. Do not ask questions and do not stall.
 - Several possible locations: pick the one where the wrong behaviour is produced, not where it is merely observed.
 - Search returned nothing: try one different specific string, then edit your best candidate anyway. A grep or git grep that finds nothing comes back as status error with empty output: that only means no match, not a broken command.

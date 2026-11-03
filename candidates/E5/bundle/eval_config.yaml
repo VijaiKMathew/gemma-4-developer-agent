@@ -1,0 +1,7 @@
+# Small-model track: Gemma 4 E4B is faster per token, so use the full proven
+# per-task envelope (8 min / 28 calls / 80 turns / 240 s); 120 x 8.5 + 15 min = 11.25 h.
+evaluation:
+  max_time_minutes: 8.0
+  timeout_seconds: 240
+  max_tool_calls: 28
+  max_turns: 80

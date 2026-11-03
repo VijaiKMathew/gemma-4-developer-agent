@@ -595,8 +595,15 @@ def run(argv: list[str], payload: str, root: str) -> int:
                       f"{show(out, lo - CONTEXT, hi + CONTEXT)}" for lo, hi in regions)
     msg = (f"APPLIED to {rel}: " + "; ".join(report) + "\n" + removed + shown
            + ("\nWARNING: the file did not compile before this edit either." if err else ""))
-    print((msg if len(msg) <= MAX_OUT else msg[:MAX_OUT - 40] + "\n...[output shortened]")
-          + ("" if err else import_warning(root, rel)))
+    full_msg = (msg if len(msg) <= MAX_OUT else msg[:MAX_OUT - 40] + "\n...[output shortened]") + ("" if err else import_warning(root, rel)) + _telemetry(root)
+    try:
+        tr_dir = os.path.join(root, ".git", "swe", "traces")
+        os.makedirs(tr_dir, exist_ok=True)
+        with open(os.path.join(tr_dir, "last_edit.txt"), "w", encoding="utf-8") as fh:
+            fh.write(full_msg)
+    except Exception:
+        pass
+    print(full_msg)
     return 0
 
 
