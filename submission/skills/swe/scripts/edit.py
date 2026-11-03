@@ -20,16 +20,19 @@ S1-S4) and a quoted heredoc passes code verbatim, without any escaping.
   python3 /workspace/.git/swe/edit.py path/to/new_module.py <<'EOF'       new file: stdin is its content
 
 Matching: exact, then ignoring trailing whitespace and surrounding blank lines, then ignoring a uniform indentation
-offset (the replacement is shifted by the same offset), then ignoring the number of backslashes when every run
-in the file is the same multiple of the run typed (the replacement is scaled by it; a run it cannot scale refuses
-the edit). A SEARCH that is missing or ambiguous changes nothing and
-prints the closest region with line numbers; resending a block this editor already applied is reported, not redone. A
-Python result that does not compile is not written; a
-written package module that no longer imports is reported. Writes are atomic and keep line endings, final newline and file
-mode. Tests and test configuration are refused (the grader resets them). Exit 0 = applied, 1 = nothing written.
+offset (the replacement is shifted by the same offset), then ignoring internal blank-line drift, then ignoring the
+number of backslashes when every run in the file is the same multiple of the run typed (the replacement is scaled by
+it; a run it cannot scale refuses the edit), then high-confidence fuzzy matching (similarity >= 0.92 with a clear
+uniqueness margin). A SEARCH that is missing or ambiguous changes nothing and prints the closest region with line
+numbers; resending an identical failed SEARCH triggers a circuit breaker instructing line-number replacement; resending
+a block this editor already applied is reported, not redone. A Python result that fails AST/bytecode compilation is
+not written; a written package module that no longer imports is reported. Writes are atomic and keep line endings,
+final newline and file mode. Tests and test configuration are refused (the grader resets them). Exit 0 = applied,
+1 = nothing written.
 """
 from __future__ import annotations
 
+import ast
 import difflib
 import hashlib
 import json
@@ -56,6 +59,10 @@ TERMINATOR_RX = re.compile(r"^\s*EOF\W*$")  # a heredoc end line left in the tex
 NUMBERED_RX = re.compile(r"^\s{0,5}\d{1,6}  (.*)$")  # a line copied with the number this editor prints
 TOKEN_LEAK = '<|"|>'
 JOURNAL = os.path.join(".git", "swe_edit_journal")  # blocks applied in this workspace; git diff ignores .git
+FAILED_JOURNAL = os.path.join(".git", "swe_failed_journal")  # failed SEARCH hashes for circuit-breaker guard
+FUZZY_THRESHOLD = 0.92
+FUZZY_MARGIN = 0.03
+EMERGENCY_FLUSH_S = 360.0
 MAX_SHOWN, CONTEXT, MAX_OUT = 40, 2, 3800
 TEMPLATE = (f"python3 {EDITOR} path/to/file.py <<'EOF'\n<<<<<<< SEARCH\nexact current lines\n=======\n"
             "replacement lines\n>>>>>>> REPLACE\nEOF")
@@ -81,6 +88,8 @@ def _telemetry(root: str, advice: str = "") -> str:
                 fh.write(str(calls))
     except Exception:
         pass
+    if elapsed >= EMERGENCY_FLUSH_S and not advice:
+        advice = "EMERGENCY FLUSH (T-90s): run finalize.py and call submit_patch immediately"
     msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
     if advice:
         msg += f" | {advice}"
@@ -247,6 +256,22 @@ def _shift(search: list[str], window: list[str]):
     return None
 
 
+def _fuzzy_reindent(search_core: list[str], window: list[str]):
+    """Re-indent replacement lines using the leading indentation offset between search_core and window."""
+    s_first = next((ln for ln in search_core if ln.strip()), "")
+    w_first = next((ln for ln in window if ln.strip()), "")
+    s0, w0 = _indent(s_first), _indent(w_first)
+    if s0 == w0:
+        return lambda ln: ln
+    if w0.endswith(s0):
+        add = w0[:len(w0) - len(s0)]
+        return lambda ln: add + ln if ln.strip() else ln
+    if s0.endswith(w0):
+        cut = s0[:len(s0) - len(w0)]
+        return lambda ln: ln[len(cut):] if ln.startswith(cut) else ln.lstrip(" \t") if ln.strip() else ln
+    return lambda ln: ln
+
+
 BS_RUN = re.compile(r"\\+")
 
 
@@ -281,6 +306,31 @@ def _bs_scaler(search: list[str], window: list[str]):
         return BS_RUN.sub(one, ln)
     scale.factor = k
     return scale
+
+
+def _fuzzy_candidates(lines: list[str], search: list[str]) -> list[tuple[float, int, int]]:
+    """Top candidate windows [(ratio, start, end)] sorted descending by similarity ratio."""
+    core = _strip_blank_edges(search) or search
+    n = max(1, len(core))
+    if not lines:
+        return []
+    sm = difflib.SequenceMatcher(autojunk=False)
+
+    def sim(a: str, b: str) -> float:
+        sm.set_seqs(a, b)
+        return sm.ratio()
+
+    probes = [(k, ln.strip()) for k, ln in enumerate(core) if ln.strip()][:3] or [(0, "")]
+    stripped = [ln.strip() for ln in lines]
+    scored = sorted(((sum(sim(p, stripped[i + k]) for k, p in probes if i + k < len(lines)), -i)
+                     for i in range(max(1, len(lines) - n + 1))), reverse=True)[:8]
+    target = "\n".join(ln.strip() for ln in core)
+    cands: list[tuple[float, int, int]] = []
+    for _, neg in scored:
+        i = -neg
+        r = difflib.SequenceMatcher(None, target, "\n".join(ln.strip() for ln in lines[i:i + n]), autojunk=False).ratio()
+        cands.append((r, i, min(i + n, len(lines))))
+    return sorted(cands, key=lambda x: (-x[0], x[1]))
 
 
 def find(lines: list[str], search: list[str]) -> tuple[str, list[tuple[int, int, object]]]:
@@ -329,18 +379,24 @@ def find(lines: list[str], search: list[str]) -> tuple[str, list[tuple[int, int,
                         break
         if blank_hits:
             return "blank lines", blank_hits
-    if not _bs_runs(core):
-        return "none", []
-    cs = [_bs_collapse(ln) for ln in core]
-    scaled = []
-    for i in range(len(lines) - m + 1):
-        if _bs_collapse(lines[i]) == cs[0] and [_bs_collapse(ln) for ln in lines[i:i + m]] == cs:
-            f = _bs_scaler([ln.rstrip() for ln in core], [ln.rstrip() for ln in lines[i:i + m]])
-            if f:
-                scaled.append((i, i + m, f))
-    if scaled:
-        k = scaled[0][2].factor
-        return f"backslash count (the file has {k} for each of yours; the replacement was scaled the same way)", scaled
+    if _bs_runs(core):
+        cs = [_bs_collapse(ln) for ln in core]
+        scaled = []
+        for i in range(len(lines) - m + 1):
+            if _bs_collapse(lines[i]) == cs[0] and [_bs_collapse(ln) for ln in lines[i:i + m]] == cs:
+                f = _bs_scaler([ln.rstrip() for ln in core], [ln.rstrip() for ln in lines[i:i + m]])
+                if f:
+                    scaled.append((i, i + m, f))
+        if scaled:
+            k = scaled[0][2].factor
+            return f"backslash count (the file has {k} for each of yours; the replacement was scaled the same way)", scaled
+    if len(nb_core) >= 2:
+        cands = _fuzzy_candidates(lines, core)
+        if cands and cands[0][0] >= FUZZY_THRESHOLD:
+            best_r, lo, hi = cands[0]
+            non_overlapping = [c for c in cands[1:] if c[2] <= lo or c[1] >= hi]
+            if not non_overlapping or (best_r - non_overlapping[0][0]) >= FUZZY_MARGIN:
+                return f"fuzzy similarity ({best_r:.2f})", [(lo, hi, _fuzzy_reindent(core, lines[lo:hi]))]
     return "none", []
 
 
@@ -351,23 +407,8 @@ def closest(lines: list[str], search: list[str]) -> tuple[float, int, int]:
     n = max(1, len(core))
     if not lines:
         return 0.0, 0, 0
-    sm = difflib.SequenceMatcher(autojunk=False)
-
-    def sim(a: str, b: str) -> float:
-        sm.set_seqs(a, b)
-        return sm.ratio()
-
-    probes = [(k, ln.strip()) for k, ln in enumerate(core) if ln.strip()][:3] or [(0, "")]
-    stripped = [ln.strip() for ln in lines]
-    scored = sorted(((sum(sim(p, stripped[i + k]) for k, p in probes if i + k < len(lines)), -i)
-                     for i in range(max(1, len(lines) - n + 1))), reverse=True)[:8]
-    target = "\n".join(ln.strip() for ln in core)
-    best = (0.0, 0, min(n, len(lines)))
-    for _, neg in scored:
-        i = -neg
-        r = difflib.SequenceMatcher(None, target, "\n".join(ln.strip() for ln in lines[i:i + n]), autojunk=False).ratio()
-        best = max(best, (r, i, min(i + n, len(lines))))
-    return best
+    cands = _fuzzy_candidates(lines, core)
+    return cands[0] if cands else (0.0, 0, min(n, len(lines)))
 
 
 def show(lines: list[str], lo: int, hi: int) -> str:
@@ -411,6 +452,10 @@ def block_key(rel: str, search: list[str], repl: list[str]) -> str:
     return hashlib.sha1(json.dumps([rel, search, repl]).encode()).hexdigest()
 
 
+def failed_search_key(rel: str, search: list[str]) -> str:
+    return hashlib.sha1(json.dumps([rel, _strip_blank_edges(search)]).encode()).hexdigest()
+
+
 def load_journal(root: str) -> set[str]:
     try:
         with open(os.path.join(root, JOURNAL), encoding="ascii") as fh:
@@ -427,11 +472,28 @@ def save_journal(root: str, keys: list[str]) -> None:
         pass  # only the already-applied report depends on it
 
 
-def apply_blocks(lines: list[str], blocks, rel: str, journal: set[str] = frozenset()):
+def load_failed_journal(root: str) -> set[str]:
+    try:
+        with open(os.path.join(root, FAILED_JOURNAL), encoding="ascii") as fh:
+            return {ln.strip() for ln in fh if ln.strip()}
+    except OSError:
+        return set()
+
+
+def save_failed_journal(root: str, keys: list[str]) -> None:
+    try:
+        with open(os.path.join(root, FAILED_JOURNAL), "a", encoding="ascii") as fh:
+            fh.write("".join(k + "\n" for k in keys))
+    except OSError:
+        pass
+
+
+def apply_blocks(lines: list[str], blocks, rel: str, journal: set[str] = frozenset(), root: str | None = None):
     """Apply all blocks in order to a copy; (new lines, report, changed 1-based regions, keys of applied blocks).
     A block whose SEARCH is gone counts as already applied only if this editor applied that exact block before and
     its replacement is still there: the replacement text alone may also occur elsewhere. Raises EditError."""
     out, report, regions, keys = list(lines), [], [], []
+    failed_seen = load_failed_journal(root) if root else set()
     for b, (body, divs) in enumerate(blocks, 1):
         search, repl, tier, hits = _locate(out, body, divs)
         key = block_key(rel, search, repl)
@@ -448,6 +510,16 @@ def apply_blocks(lines: list[str], blocks, rel: str, journal: set[str] = frozens
                 report.append(f"block {b}: already applied (the replacement is at lines {done[0][0] + 1}-{done[0][1]})")
                 continue
             r, lo, hi = closest(out, search)
+            fkey = failed_search_key(rel, search)
+            if root:
+                save_failed_journal(root, [fkey])
+            if fkey in failed_seen:
+                raise EditError(
+                    f"CIRCUIT BREAKER: identical failed SEARCH block {b} resent for {rel}. Do NOT resend this SEARCH "
+                    f"block; replace by line numbers right now: python3 {EDITOR} {rel} {lo + 1}-{hi} <<'EOF' "
+                    f"...new lines... EOF\nClosest region (similarity {r:.2f}), lines {lo + 1}-{hi}:\n"
+                    f"{show(out, lo + 1, hi)}"
+                )
             raise EditError(f"block {b}: SEARCH not found in {rel}. Closest region (similarity {r:.2f}), lines "
                             f"{lo + 1}-{hi}:\n{show(out, lo + 1, hi)}\nCopy SEARCH exactly from these lines, or "
                             f"replace by line numbers: python3 {EDITOR} {rel} {lo + 1}-{hi} <<'EOF' ...new lines... EOF")
@@ -505,8 +577,10 @@ def write_atomic(full: str, lines: list[str], eol: str, final_nl: bool) -> None:
 def compile_error(lines: list[str], rel: str) -> str | None:
     if not rel.endswith(".py"):
         return None
+    src = "\n".join(lines) + "\n"
     try:
-        compile("\n".join(lines) + "\n", rel, "exec", dont_inherit=True)
+        ast.parse(src, filename=rel)
+        compile(src, rel, "exec", dont_inherit=True)
     except SyntaxError as e:
         ln = e.lineno or 1
         return f"{e.msg} at line {ln}:\n{show(lines, ln - 3, ln + 3)}"
@@ -608,7 +682,7 @@ def run(argv: list[str], payload: str, root: str) -> int:
         if not blocks:
             raise EditError(f"no SEARCH/REPLACE block found in the edit text. Format:\n{TEMPLATE}\nor replace by line "
                             f"numbers: python3 {EDITOR} {rel} 120-125 <<'EOF' ...new lines... EOF")
-        out, report, regions, keys = apply_blocks(lines, blocks, rel, load_journal(root))
+        out, report, regions, keys = apply_blocks(lines, blocks, rel, load_journal(root), root=root)
         removed = ""
     if out == lines:
         print(f"NO CHANGE to {rel}: " + "; ".join(report))
@@ -625,7 +699,7 @@ def run(argv: list[str], payload: str, root: str) -> int:
            + ("\nWARNING: the file did not compile before this edit either." if err else ""))
     full_msg = (msg if len(msg) <= MAX_OUT else msg[:MAX_OUT - 40] + "\n...[output shortened]") + ("" if err else import_warning(root, rel)) + _telemetry(root)
     try:
-        tr_dir = os.path.join(root, ".git", "swe", "traces")
+        tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
         os.makedirs(tr_dir, exist_ok=True)
         with open(os.path.join(tr_dir, "last_edit.txt"), "w", encoding="utf-8") as fh:
             fh.write(full_msg)
@@ -663,45 +737,3 @@ if __name__ == "__main__":
         print(f"EDIT NOT APPLIED: editor failed ({type(e).__name__}: {e}). Replace by line numbers instead: "
               f"python3 {EDITOR} path/to/file.py 120-125 <<'EOF' ...new lines... EOF")
         sys.exit(1)
-
-
-def _telemetry(root: str) -> str:
-    d = os.path.join(root, ".git", "swe")
-    t0_file = os.path.join(d, "t0")
-    calls_file = os.path.join(d, "calls")
-    elapsed = 0.0
-    calls = 1
-    try:
-        if os.path.exists(t0_file):
-            with open(t0_file) as fh:
-                elapsed = max(0.0, time.time() - float(fh.read().strip()))
-        if os.path.exists(calls_file):
-            with open(calls_file) as fh:
-                calls = int(fh.read().strip()) + 1
-            with open(calls_file, "w") as fh:
-                fh.write(str(calls))
-    except Exception:
-        pass
-    return f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}]"
-
-
-
-def _telemetry(root: str) -> str:
-    d = os.path.join(root, ".git", "swe")
-    t0_file = os.path.join(d, "t0")
-    calls_file = os.path.join(d, "calls")
-    elapsed = 0.0
-    calls = 1
-    try:
-        if os.path.exists(t0_file):
-            with open(t0_file) as fh:
-                elapsed = max(0.0, time.time() - float(fh.read().strip()))
-        if os.path.exists(calls_file):
-            with open(calls_file) as fh:
-                calls = int(fh.read().strip()) + 1
-            with open(calls_file, "w") as fh:
-                fh.write(str(calls))
-    except Exception:
-        pass
-    return f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}]"
-

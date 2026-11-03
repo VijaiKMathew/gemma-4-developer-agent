@@ -13,8 +13,8 @@
     "mean_agent_s": 201.9,
     "projected_hours": 7.98
   },
-  "primary_next_candidate": "S2",
-  "arm_candidates": ["S3", "S4", "S5", "S6", "S7", "S8", "S9"],
-  "small_model_candidates": ["E1", "E2", "E3", "E4", "E5", "E6", "E8", "E9"],
-  "notes": "S1 (lean 5 min / 20 calls) has L2 evidence 16/21 on the gold-solvable 21-task panel and fits 12 h. S2 is the reference-regime 31B candidate pending L2. S6-S9 are unmeasured arms. E4B remains a bonus lottery until a 4xL4 control solves. Only two finals can be selected; default path is best measured 31B plus a decorrelated second final unless E4B earns the slot."
+  "primary_next_candidate": "S10",
+  "arm_candidates": ["S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10"],
+  "small_model_candidates": ["E1", "E2", "E3", "E4", "E5", "E6", "E8", "E9", "E10"],
+  "notes": "S1 (lean 5 min / 20 calls) has L2 evidence 16/21 on the gold-solvable 21-task panel and fits 12 h. S10 and E10 synthesize the ARGON & FABLE breakthrough upgrades (6-tier fuzzy >=0.92 editor, AST pre-commit gate, failed-edit circuit breaker, body-span & lexical SOURCE OF #1 localization, anti-echo concise thoughts, T-90s emergency flush). Only two finals can be selected; default path is best measured 31B plus a decorrelated second final unless E4B earns the slot."
 }
