@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PANEL = ROOT / "configs" / "panel.json"
 TASKS = ROOT / "data" / "raw" / "tasks.jsonl"
 
+EMPTY_PATCH_TASKS = frozenset({"requests_7309", "requests_7315", "requests_7427", "rich_3468"})
+
 
 def load_panel(path: Path | None = None) -> dict:
     return json.loads((path or PANEL).read_text(encoding="utf-8"))
@@ -30,15 +32,18 @@ def tasks_available() -> bool:
     return TASKS.is_file()
 
 
-def task_ids(name: str = "discriminating", panel: dict | None = None) -> list[str]:
+def task_ids(name: str = "discriminating", panel: dict | None = None, exclude_empty_patch: bool = False) -> list[str]:
     panel = panel or load_panel()
     if name not in panel:
         raise KeyError(f"unknown panel {name!r}; available: {sorted(k for k in panel if isinstance(panel[k], list))}")
-    return list(panel[name])
+    ids = list(panel[name])
+    if exclude_empty_patch:
+        ids = [i for i in ids if i not in EMPTY_PATCH_TASKS]
+    return ids
 
 
-def select(name: str = "discriminating", n: int | None = None, seed: int = 0, repos: list[str] | None = None) -> list[str]:
-    ids = task_ids(name)
+def select(name: str = "discriminating", n: int | None = None, seed: int = 0, repos: list[str] | None = None, exclude_empty_patch: bool = False) -> list[str]:
+    ids = task_ids(name, exclude_empty_patch=exclude_empty_patch)
     if repos:
         tasks = load_tasks()
         keep = set(repos)
