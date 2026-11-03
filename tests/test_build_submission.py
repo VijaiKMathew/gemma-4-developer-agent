@@ -1,9 +1,10 @@
 import hashlib
+import importlib.util
 from pathlib import Path
 
 import pytest
 
-from harness.build_submission import BundleError, build_zip, validate_bundle
+from harness.build_submission import ROOT, BundleError, build_zip, validate_bundle
 
 AGENT = """name: t
 model: gemma-4-31b-it-qat-w4a16-ct
@@ -27,6 +28,15 @@ EVAL = """evaluation:
 """
 
 
+def _load_script(name: str):
+    path = ROOT / "submission" / "skills" / "swe" / "scripts" / name
+    spec = importlib.util.spec_from_file_location(name[:-3], path)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def make_bundle(root: Path) -> Path:
     b = root / "bundle"
     (b / "prompts").mkdir(parents=True)
@@ -44,6 +54,52 @@ def test_valid_bundle_passes(tmp_path):
     info = validate_bundle(make_bundle(tmp_path))
     assert info["models"] == ["gemma-4-31b-it-qat-w4a16-ct"]
     assert info["worst_case_hours"] == 11.25
+
+
+def test_live_submission_bundles_validate():
+    info_main = validate_bundle(ROOT / "submission")
+    assert info_main["models"] == ["gemma-4-31b-it-qat-w4a16-ct"]
+    assert info_main["eval"]["timeout_seconds"] == 240
+    info_e4b = validate_bundle(ROOT / "submission-e4b")
+    assert info_e4b["models"] == ["gemma-4-e4b-it-qat-w4a16-ct"]
+    assert info_e4b["eval"]["timeout_seconds"] == 240
+
+
+def test_edit_blank_lines_tier_and_localize_call_graph(tmp_path):
+    edit = _load_script("edit.py")
+    localize = _load_script("localize.py")
+
+    file_lines = [
+        "def compute(x):\n",
+        "    if x is None:\n",
+        "\n",
+        "        return 0\n",
+        "    return x + 1\n",
+    ]
+    search = [
+        "    if x is None:\n",
+        "        return 0\n",
+    ]
+    tier, hits = edit.find(file_lines, search)
+    assert tier == "blank lines"
+    assert len(hits) == 1
+    assert hits[0][0] == 1 and hits[0][1] == 4
+
+    # Verify 1-hop call graph boost in localize.py
+    src = "def entry_point(a):\n    return _helper_calc(a)\n\ndef _helper_calc(v):\n    return v * 2\n"
+    syms = localize.symbols_of("pkg/mod.py", src)
+    idx = localize.Index(syms)
+    ident, _ = localize.rank_ident(idx, "entry_point")
+    calls = localize.rank_call_graph(idx, ident)
+    assert "pkg.mod._helper_calc" in calls
+
+    # Verify install_editor copies both edit.py and finalize.py
+    ws = tmp_path / "workspace"
+    (ws / ".git").mkdir(parents=True)
+    msg = localize.install_editor(str(ws))
+    assert "EDITOR READY" in msg
+    assert (ws / ".git" / "swe" / "edit.py").is_file()
+    assert (ws / ".git" / "swe" / "finalize.py").is_file()
 
 
 def test_zip_is_deterministic(tmp_path):

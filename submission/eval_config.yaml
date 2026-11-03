@@ -1,8 +1,7 @@
-# Lean four-tool budget from the public ablation family (best measured dev/held-out
-# result): 5 minutes, 20 counted calls, 60 turns, 60 s per command.
-# 120 tasks x (5 + 0.5) min + 15 min = 11.25 h, inside the 12 h scorer limit.
+# Top-10 proven budget envelope: 7 minutes, 28 counted calls, 70 turns, 240 s per command.
+# timeout_seconds=240 prevents Phase 2 grading pytest timeouts on psf/requests (~100 s suite).
 evaluation:
-  max_time_minutes: 5.0
-  timeout_seconds: 60
-  max_tool_calls: 20
-  max_turns: 60
+  max_time_minutes: 7.0
+  timeout_seconds: 240
+  max_tool_calls: 28
+  max_turns: 70

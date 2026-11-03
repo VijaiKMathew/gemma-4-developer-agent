@@ -1,4 +1,10 @@
-from harness.grade import diff_paths, paths_from_test_patch, strip_protected
+from harness.grade import (
+    diff_paths,
+    normalize_patch_newline,
+    paths_from_test_patch,
+    strip_protected,
+    workspace_pythonpath,
+)
 
 PATCH = """diff --git a/src/mod.py b/src/mod.py
 --- a/src/mod.py
@@ -34,3 +40,12 @@ def test_strip_protected_keeps_only_source():
 
 def test_test_paths_extracts_test_module():
     assert paths_from_test_patch(PATCH) == ["tests/test_mod.py"]
+
+
+def test_normalize_patch_newline_and_workspace_pythonpath(tmp_path):
+    assert normalize_patch_newline("diff --git a/x.py b/x.py\n+a") == "diff --git a/x.py b/x.py\n+a\n"
+    assert normalize_patch_newline("   ") == ""
+    ws = tmp_path / "repo"
+    (ws / "src").mkdir(parents=True)
+    pypath = workspace_pythonpath(ws)
+    assert pypath.startswith(str(ws / "src"))

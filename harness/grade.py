@@ -109,8 +109,16 @@ def capture_patch(workspace: Path) -> str:
     return strip_protected(r.stdout)
 
 
+def normalize_patch_newline(patch: str) -> str:
+    """Ensure non-empty unified diffs end with a trailing newline (tasks.jsonl strips trailing newlines)."""
+    if not patch or not patch.strip():
+        return ""
+    return patch.rstrip("\n") + "\n"
+
+
 def apply_patch(workspace: Path, patch: str) -> tuple[bool, str]:
-    if not patch.strip():
+    patch = normalize_patch_newline(patch)
+    if not patch:
         return False, "empty patch"
     pf = workspace.parent / "_candidate.patch"
     pf.write_text(patch, encoding="utf-8")
@@ -141,13 +149,16 @@ def ensure_env(repo: str, workspace: Path, timeout: int = 900) -> Path:
     env.parent.mkdir(parents=True, exist_ok=True)
     if not py.exists():
         subprocess.run(["uv", "venv", "--python", "3.13", str(env)], check=True, timeout=timeout)
-    # Common test dependencies observed in the four competition repos. Best effort:
-    # a package that cannot build on this Mac must not stop the whole grading run.
+    # Common test dependencies observed in the four competition repos (including typing-inspection,
+    # pytest-httpbin for psf/requests, and pygments==2.13.0 for Textualize/rich ANSI snapshots).
     test_deps = [
-        "pytest", "pytest-asyncio", "pytest-mock", "pytest-timeout", "httpx", "anyio", "trio",
-        "dirty-equals", "inline-snapshot", "python-multipart", "typer", "sqlmodel", "passlib",
-        "pyjwt", "email-validator", "ujson", "orjson", "flask", "requests", "trustme",
+        "pytest", "pytest-asyncio", "pytest-mock", "pytest-timeout", "pytest-httpbin", "httpx", "anyio", "trio",
+        "dirty-equals", "inline-snapshot", "typing-inspection", "python-multipart", "typer", "sqlmodel",
+        "sqlalchemy", "aiosqlite", "passlib", "pyjwt", "email-validator", "ujson", "orjson", "flask", "requests",
+        "trustme",
     ]
+    if "rich" in repo.lower():
+        test_deps.append("pygments==2.13.0")
     subprocess.run(["uv", "pip", "install", "--python", str(py), *test_deps], capture_output=True, text=True, timeout=timeout)
     for args in (["-e", f"{workspace}[all]"], ["-e", f"{workspace}[dev]"], ["-e", str(workspace)]):
         r = subprocess.run(["uv", "pip", "install", "--python", str(py), *args], capture_output=True, text=True, timeout=timeout)
@@ -157,7 +168,16 @@ def ensure_env(repo: str, workspace: Path, timeout: int = 900) -> Path:
     return py
 
 
+def workspace_pythonpath(workspace: Path) -> str:
+    """Include workspace/src before workspace when a src/ layout exists (e.g. psf/requests)."""
+    src = workspace / "src"
+    if src.is_dir():
+        return f"{src}{os.pathsep}{workspace}"
+    return str(workspace)
+
+
 def run_tests(workspace: Path, test_patch: str, python: Path, timeout: int = 300) -> GradeResult:
+    test_patch = normalize_patch_newline(test_patch)
     paths = paths_from_test_patch(test_patch)
     if not paths:
         return GradeResult(False, -1, "", [], "no test paths in test_patch")
@@ -168,7 +188,7 @@ def run_tests(workspace: Path, test_patch: str, python: Path, timeout: int = 300
         r = subprocess.run(["patch", "-p1", "--batch", "--forward", "-i", str(pf)], cwd=workspace, capture_output=True, text=True)
         if r.returncode != 0:
             return GradeResult(False, r.returncode, (r.stdout + r.stderr)[-4000:], paths, "test patch failed")
-    env = {**os.environ, "PYTHONPATH": str(workspace), "PYTHONNOUSERSITE": "1"}
+    env = {**os.environ, "PYTHONPATH": workspace_pythonpath(workspace), "PYTHONNOUSERSITE": "1"}
     cmd = [str(python), "-m", "pytest", *paths, "-x", "-q", "-p", "no:cacheprovider", "-o", "addopts=", "-o", "asyncio_default_fixture_loop_scope=function", "-W", "ignore::DeprecationWarning", "-W", "ignore::PendingDeprecationWarning"]
     r = subprocess.run(cmd, cwd=workspace, capture_output=True, text=True, timeout=timeout, env=env)
     out = (r.stdout + r.stderr)[-8000:]
