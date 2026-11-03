@@ -16,10 +16,19 @@
 
 ## 2. Panel protocol
 
-- Panel = `configs/panel_solvable.json` (21 gold-solvable tasks: fastapi 9, rich 11, requests 1). Established by `build/kernel_gold_s1` gold-only pass.
-- Re-run the `--gold-only` pass whenever wheels/env change; the pool is environment-relative, not fixed.
+- Two-step evaluation surfaces (no classic CV exists — the "learner" is a prompt/budget config and the real test is the hidden ~120-task set; a per-fold refit is impossible and the scorer forbids offline eval):
+  - **Dev panel** = 16 tasks (`configs/panel_split.json:dev`). All arm measurement, cohort analysis, and prompt iteration happen here, 3+ runs.
+  - **Holdout panel** = 5 tasks (`configs/panel_split.json:holdout`). **Confirmation-only**: a config may appear here only *after* its dev evidence is complete. Never used for cohort analysis, prompt iteration, or arm design. Touched at most once or twice per promoted finalist (holdout gorilla rule: an over-refreshed holdout is a second dev panel).
+  - Promotion gate becomes: 3× dev runs Δ ≥ +1 task with CI excluding zero **and** holdout run(s) not worse than the dev delta by more than 1 task.
+- The full 21-task pool (`configs/panel_solvable.json`) remains the union used for pool bookkeeping and the single pre-split S1 measurement (recorded, marked exploratory).
+- Re-run the `--gold-only` pass whenever wheels/env change; **regenerating the pool invalidates the split** — re-split with the same seed BEFORE loading any new arm, and log the pool hash in the promotion card.
 - Report both: `resolved_on_solvable` and mean wall-clock per task (`agent_phase_s_mean`). A config that resolves more but blows the cap is a **regression** (12 h overrun errors the whole run).
 - Snapshots: only 5/40 tasks have local tgz — local `harness/grade.py` runs are smoke-only; grading authority is the 4xL4 kernel.
+
+## 2b. Training-data hygiene (LoRA lane)
+
+- The distillation corpus (`data/distill/*_clean.jsonl`) is repo-disjoint from the panel by construction (verified 2026-11-03: 0 task-id collisions, no panel-family repos among 398 corpus repos). Keep it that way: any future external corpus must be re-checked against `configs/panel_solvable.json` repos before training, and any trajectory touching a dev/holdout repo's tasks is training on the test.
+- Mixture split follows the kit recipe: split tiers by repository (bundle `lora_data.iter_steps` with repo-level grouping), never task-level shuffles across tiers.
 
 ## 3. Experiment spec format (one per arm)
 

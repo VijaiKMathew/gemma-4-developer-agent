@@ -4,6 +4,7 @@
 Signals (validated on the 114 dev tasks, see paper/PAPER.md):
   ident    identifiers / dotted names / file paths from the query resolved against symbol names
            (exact -> dotted suffix -> case-insensitive -> substring, like the harness tools)
+  calls    1-hop intra-repository callees invoked inside top anchored symbols
   bm25     Okapi BM25 over symbol name tokens (x2) + source tokens
   literal  exact quoted strings / error messages from the query found in source lines
 Fusion is mode-dependent: with resolved identifiers (anchored) all lists are fused by reciprocal rank;
@@ -11,7 +12,7 @@ without them only the lexical lists are used, because fusing weak anchors dilute
 
 Usage: run_skill_script(skill_name="swe", file_path="scripts/localize.py",
                         args={"query": "<identifiers, paths, error text, key words from the issue>"})
-Optional: --k N (default 30), --root DIR (default: auto-detect the git workspace).
+Optional: --k N (default 25), --root DIR (default: auto-detect the git workspace).
 """
 from __future__ import annotations
 
@@ -29,8 +30,8 @@ T0 = time.monotonic()
 TIME_BUDGET_S = 30.0         # stop indexing new files after this; ranking still runs on what was indexed
 MAX_FILES = 6000
 MAX_FILE_BYTES = 800_000
-MAX_OUT_CHARS = 6500          # ranked list, files, literals, tests
-SOURCE_MAX_LINES, SOURCE_MAX_CHARS = 80, 4500  # rank-1 source shown in anchored mode
+MAX_OUT_CHARS = 4200          # ranked list, files, literals, tests (compaction-safe cap)
+SOURCE_MAX_LINES, SOURCE_MAX_CHARS = 65, 2800  # rank-1 source shown in anchored or compact lexical mode
 SKIP_DIRS = frozenset({".git", ".hg", ".svn", "node_modules", ".venv", "venv", "env", ".env", "build", "dist",
                        "site-packages", "__pycache__", ".tox", ".nox", ".eggs", ".mypy_cache", ".pytest_cache",
                        ".ruff_cache", "htmlcov", ".idea", ".vscode"})
@@ -42,13 +43,14 @@ EDITOR_CMD = "/workspace/.git/swe/edit.py"
 
 
 def install_editor(root: str) -> str:
-    """Copy the sibling edit.py (materialized next to this script by run_skill_script) to <workspace>/.git/swe/,
-    where run_command can call it after this script's temporary directory is gone. Commands spell it
-    /workspace/.git/swe/edit.py: the harness rewrites /workspace and /tmp inside run_command strings to the task
-    sandbox but not inside this Python process, so a /tmp install is invisible to run_command (S6 dev panel: the
-    editor was not found in most tasks). Files under .git never enter the patch. Returns the status line to print."""
+    """Copy the sibling edit.py and finalize.py (materialized next to this script by run_skill_script) to
+    <workspace>/.git/swe/, where run_command can call them after this script's temporary directory is gone.
+    Commands spell it /workspace/.git/swe/edit.py: the harness rewrites /workspace and /tmp inside run_command
+    strings to the task sandbox but not inside this Python process, so a /tmp install is invisible to run_command.
+    Files under .git never enter the patch. Returns the status line to print."""
+    here = os.path.dirname(os.path.abspath(__file__))
     try:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "edit.py"), "rb") as fh:
+        with open(os.path.join(here, "edit.py"), "rb") as fh:
             data = fh.read()
     except OSError as e:
         return f"EDITOR NOT INSTALLED ({type(e).__name__}); run this script once more."
@@ -56,6 +58,15 @@ def install_editor(root: str) -> str:
     dst = os.path.join(d, "edit.py")
     try:
         os.makedirs(d, exist_ok=True)
+        os.makedirs(os.path.join(d, "traces"), exist_ok=True)
+        t0_file = os.path.join(d, "t0")
+        if not os.path.exists(t0_file):
+            with open(t0_file, "w") as fh:
+                fh.write(str(time.time()))
+        calls_file = os.path.join(d, "calls")
+        if not os.path.exists(calls_file):
+            with open(calls_file, "w") as fh:
+                fh.write("0")
         old = None
         if os.path.isfile(dst):
             with open(dst, "rb") as fh:
@@ -65,10 +76,45 @@ def install_editor(root: str) -> str:
             with open(tmp, "wb") as fh:
                 fh.write(data)
             os.replace(tmp, dst)
+        fin_src = os.path.join(here, "finalize.py")
+        if os.path.isfile(fin_src):
+            with open(fin_src, "rb") as fh:
+                fin_data = fh.read()
+            fin_dst = os.path.join(d, "finalize.py")
+            fin_tmp = f"{fin_dst}.{os.getpid()}.tmp"
+            with open(fin_tmp, "wb") as fh:
+                fh.write(fin_data)
+            os.replace(fin_tmp, fin_dst)
     except OSError as e:
         return f"EDITOR NOT INSTALLED ({type(e).__name__}: {e}); run this script once more."
     in_workspace = not TOOLS_DIR and os.path.basename(os.path.normpath(root)) == "workspace"
     return f"EDITOR READY: python3 {EDITOR_CMD if in_workspace else dst.replace(os.sep, '/')}"
+
+
+def telemetry_footer(root: str, advice: str = "") -> str:
+    d = TOOLS_DIR or os.path.join(root, ".git", "swe")
+    t0_file = os.path.join(d, "t0")
+    calls_file = os.path.join(d, "calls")
+    elapsed = 0.0
+    calls = 1
+    try:
+        if os.path.exists(t0_file):
+            with open(t0_file) as fh:
+                elapsed = max(0.0, time.time() - float(fh.read().strip()))
+        if os.path.exists(calls_file):
+            with open(calls_file) as fh:
+                calls = int(fh.read().strip()) + 1
+            with open(calls_file, "w") as fh:
+                fh.write(str(calls))
+    except Exception:
+        pass
+    if elapsed >= 360.0:
+        advice = "EMERGENCY FLUSH (T-90s): run finalize.py and call submit_patch immediately"
+    msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
+    if advice:
+        msg += f" | {advice}"
+    msg += "]"
+    return msg
 
 
 # ---- shared with locstudy.signals (kept identical; tests/test_agent.py checks parity) ----
@@ -179,11 +225,12 @@ def module_name(path: str) -> str:
 
 # ---- symbol table ----
 class Sym:
-    __slots__ = ("qual", "short", "path", "start", "end", "sig", "doc", "text", "aux")
+    __slots__ = ("qual", "short", "path", "start", "end", "sig", "doc", "text", "aux", "calls", "body_start")
 
-    def __init__(self, qual, short, path, start, end, sig, doc, text, aux):
+    def __init__(self, qual, short, path, start, end, sig, doc, text, aux, calls=(), body_start=None):
         self.qual, self.short, self.path, self.start, self.end = qual, short, path, start, end
-        self.sig, self.doc, self.text, self.aux = sig, doc, text, aux
+        self.sig, self.doc, self.text, self.aux, self.calls = sig, doc, text, aux, tuple(calls)
+        self.body_start = body_start if body_start is not None else start
 
 
 def _signature(lines: list[str], node) -> str:
@@ -198,6 +245,28 @@ def _signature(lines: list[str], node) -> str:
         i += 1
     sig = " ".join(out)
     return sig if len(sig) <= 140 else sig[:137] + "..."
+
+
+def _extract_calls(node: ast.AST) -> list[str]:
+    calls: list[str] = []
+    for sub in ast.walk(node):
+        if isinstance(sub, ast.Call):
+            fn = sub.func
+            name = fn.id if isinstance(fn, ast.Name) else fn.attr if isinstance(fn, ast.Attribute) else ""
+            if len(name) >= 3 and name.lower() not in STOP and name not in calls:
+                calls.append(name)
+    return calls[:24]
+
+
+def _body_start_lineno(node: ast.AST, default_start: int) -> int:
+    body = getattr(node, "body", None) or []
+    if (len(body) > 1 and isinstance(body[0], ast.Expr)
+            and isinstance(getattr(body[0], "value", None), ast.Constant)
+            and isinstance(body[0].value.value, str)):
+        return getattr(body[1], "lineno", default_start)
+    if body:
+        return getattr(body[0], "lineno", default_start)
+    return default_start
 
 
 def symbols_of(path: str, src: str) -> list[Sym]:
@@ -228,10 +297,14 @@ def symbols_of(path: str, src: str) -> list[Sym]:
                 members = [n for n in node.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
                 head_end = (min(n.lineno for n in members) - 1) if members else end
                 text = "\n".join(lines[start - 1:max(start, head_end)]) + "\n" + " ".join(n.name for n in members)
+                calls = [n.name for n in members]
+                bstart = start
             else:
                 text = "\n".join(lines[start - 1:end])
+                calls = _extract_calls(node)
+                bstart = _body_start_lineno(node, start)
             out.append(Sym(mod + "." + ".".join(names), ".".join(names), path, start, end,
-                           _signature(lines, node), doc1, text, aux))
+                           _signature(lines, node), doc1, text, aux, calls, body_start=bstart))
             if isinstance(node, ast.ClassDef):
                 visit(node.body, names)
 
@@ -319,6 +392,26 @@ def rank_ident(idx: Index, query: str) -> tuple[list[str], list[str]]:
     return ranked, anchors[:8]
 
 
+def rank_call_graph(idx: Index, ident_ranked: list[str]) -> list[str]:
+    """Propagate score along 1-hop intra-repository calls from top anchored symbols."""
+    score: dict[str, float] = defaultdict(float)
+    for rank, q in enumerate(ident_ranked[:8]):
+        sym = idx.by_qual.get(q)
+        if not sym or not sym.calls:
+            continue
+        base_w = 0.65 / (1 + 0.25 * rank)
+        for cname in sym.calls:
+            targets = idx.by_tail.get(cname, ())
+            if 1 <= len(targets) <= 12:
+                w = base_w / (1 + math.log1p(len(targets)))
+                for tq in targets:
+                    if tq != q:
+                        tsym = idx.by_qual[tq]
+                        same_file = 1.35 if tsym.path == sym.path else 1.0
+                        score[tq] += w * same_file
+    return [q for q, _ in sorted(score.items(), key=lambda x: (-x[1], x[0]))]
+
+
 def rank_literal(idx: Index, lits: list[str], texts: dict[str, list[str]]) -> tuple[list[str], list[str]]:
     hits: dict[str, float] = defaultdict(float)
     found = []
@@ -339,13 +432,20 @@ def rank_literal(idx: Index, lits: list[str], texts: dict[str, list[str]]) -> tu
 
 def related_tests(top: list[Sym], test_texts: dict[str, str]) -> list[str]:
     names = []
+    stems = set()
     for s in top[:6]:
         tail = s.short.rsplit(".", 1)[-1]
         if tail != "<module>" and len(tail) >= 4 and tail not in names:
             names.append(tail)
+        stem = os.path.splitext(os.path.basename(s.path))[0]
+        if stem and stem != "__init__" and len(stem) >= 3:
+            stems.add(stem.lower())
     scored = []
     for path, text in test_texts.items():
         c = sum(len(re.findall(r"\b" + re.escape(n) + r"\b", text)) for n in names)
+        base = os.path.basename(path).lower()
+        if any(f"test_{st}" in base or f"{st}_test" in base for st in stems):
+            c += 3
         if c:
             scored.append((-c, path))
     return [f"{p} ({-c} refs)" for c, p in sorted(scored)[:5]]
@@ -354,7 +454,7 @@ def related_tests(top: list[Sym], test_texts: dict[str, str]) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--query", default="")
-    ap.add_argument("--k", type=int, default=30)
+    ap.add_argument("--k", type=int, default=24)
     ap.add_argument("--root", default=None)
     a, rest = ap.parse_known_args(argv)
     query = " ".join([a.query, *[r for r in rest if r != "--"]]).strip()
@@ -400,10 +500,12 @@ def localize(query: str, k: int, root: str) -> int:
     sc = bm.scores(qtok)
     bm25 = [syms[i].qual for i, _ in sorted(sc.items(), key=lambda x: (-x[1], syms[x[0]].qual))][:300]
     ident, anchors = rank_ident(idx, query)
+    calls = rank_call_graph(idx, ident) if ident else []
     lits = literals(query)
     literal, lit_found = rank_literal(idx, lits, src_texts) if lits else ([], [])
     mode = "anchored" if ident else "lexical"
-    fused = rrf([ident, bm25, literal] if ident else [bm25, literal] if literal else [bm25])
+    lists = ([ident, calls, bm25, literal] if calls else [ident, bm25, literal]) if ident else ([bm25, literal] if literal else [bm25])
+    fused = rrf(lists)
     for q in fused:  # docs/examples/benchmarks rank after library code at equal evidence
         if idx.by_qual[q].aux:
             fused[q] *= 0.5
@@ -420,7 +522,8 @@ def localize(query: str, k: int, root: str) -> int:
            "TOP SYMBOLS (path:first-last line, symbol, signature  # doc). Re-rank them with the issue in mind, "
            "then read_file the best 1-3 ranges:"]
     for r, s in enumerate(top, 1):
-        line = f"{r:2d}. {s.path}:{s.start}-{s.end}  {s.short}  {s.sig}" + (f"  # {s.doc}" if s.doc else "")
+        span_note = f" [body:{s.body_start}-{s.end}]" if (s.body_start - s.start) >= 25 else ""
+        line = f"{r:2d}. {s.path}:{s.start}-{s.end}{span_note}  {s.short}  {s.sig}" + (f"  # {s.doc}" if s.doc else "")
         out.append(line if len(line) <= 220 else line[:217] + "...")
     files_rank = Counter()
     for r, s in enumerate(top):
@@ -430,28 +533,42 @@ def localize(query: str, k: int, root: str) -> int:
         out.append("LITERAL MATCHES: " + "; ".join(lit_found))
     rt = related_tests(top, test_texts)
     if rt:
-        out.append("RELATED TESTS (check one with: cd /workspace && timeout 100 python -m pytest -x -q FILE -k NAME 2>&1 | tail -25): "
+        out.append("RELATED TESTS (check one with: cd /workspace && timeout 60 python3 -m pytest -x -q FILE -k NAME 2>&1 | tail -25): "
                    + ", ".join(rt))
     text = "\n".join(out)
     if len(text) > MAX_OUT_CHARS:
         text = text[:MAX_OUT_CHARS - 20] + "\n...[truncated]"
-    print(text + source_block(top, mode, src_texts))
+    full_out = text + source_block(top, mode, src_texts, lit_found) + telemetry_footer(
+        root, advice="MANDATORY EDIT CHECKPOINT: edit by call 8; if >360s elapsed, finalize and submit"
+    )
+    try:
+        tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
+        os.makedirs(tr_dir, exist_ok=True)
+        with open(os.path.join(tr_dir, "localize.txt"), "w", encoding="utf-8") as fh:
+            fh.write(full_out)
+    except Exception:
+        pass
+    print(full_out)
     return 0
 
 
-def source_block(top: list[Sym], mode: str, src_texts: dict[str, list[str]]) -> str:
-    """When the issue names a symbol (anchored mode, where rank 1 is most precise), show rank 1's source so the
-    model can edit without a read_file round trip. Raw lines, no numbers: the editor's SEARCH text is copied from it."""
-    if mode != "anchored" or not top:
+def source_block(top: list[Sym], mode: str, src_texts: dict[str, list[str]], lit_found: list[str] | None = None) -> str:
+    """Show rank 1's source (or executable body when signature/docstring is long) so the model can edit on Call 2
+    without a read_file round trip. Emits in both anchored and lexical modes when rank 1 is compact."""
+    if not top:
         return ""
     s = top[0]
-    n = s.end - s.start + 1
-    if s.short == "<module>" or n > SOURCE_MAX_LINES:
+    if s.short == "<module>":
         return ""
-    body = "\n".join(src_texts.get(s.path, [])[s.start - 1:s.end])
+    lo, hi = s.start, s.end
+    if (hi - lo + 1) > SOURCE_MAX_LINES and s.body_start > s.start and (hi - s.body_start + 1) <= SOURCE_MAX_LINES:
+        lo = s.body_start
+    if (hi - lo + 1) > SOURCE_MAX_LINES:
+        return ""
+    body = "\n".join(src_texts.get(s.path, [])[lo - 1:hi])
     if not body.strip() or len(body) > SOURCE_MAX_CHARS:
         return ""
-    return (f"\nSOURCE OF #1 {s.path} lines {s.start}-{s.end} (exact text; if this is the place to fix, copy the SEARCH "
+    return (f"\nSOURCE OF #1 {s.path} lines {lo}-{hi} (exact text; if this is the place to fix, copy the SEARCH "
             f"lines from it and edit without reading the file again):\n----- begin -----\n{body}\n----- end -----")
 
 

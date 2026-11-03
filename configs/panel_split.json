@@ -1,0 +1,30 @@
+{
+ "created": "2026-11-03",
+ "rule": "repo-stratified deterministic split of configs/panel_solvable.json; holdout is confirmation-only",
+ "seed": 0,
+ "dev": [
+  "fastapi_11194",
+  "fastapi_13537",
+  "fastapi_14463",
+  "fastapi_14492",
+  "fastapi_14616",
+  "fastapi_5077",
+  "fastapi_9425",
+  "requests_6644",
+  "rich_2725",
+  "rich_2943",
+  "rich_3043",
+  "rich_3454",
+  "rich_3521",
+  "rich_3676",
+  "rich_3718",
+  "rich_4077"
+ ],
+ "holdout": [
+  "fastapi_14873",
+  "fastapi_9555",
+  "rich_3067",
+  "rich_3506",
+  "rich_3882"
+ ]
+}

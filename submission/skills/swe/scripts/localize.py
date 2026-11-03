@@ -31,7 +31,7 @@ TIME_BUDGET_S = 30.0         # stop indexing new files after this; ranking still
 MAX_FILES = 6000
 MAX_FILE_BYTES = 800_000
 MAX_OUT_CHARS = 4200          # ranked list, files, literals, tests (compaction-safe cap)
-SOURCE_MAX_LINES, SOURCE_MAX_CHARS = 65, 2800  # rank-1 source shown in anchored mode
+SOURCE_MAX_LINES, SOURCE_MAX_CHARS = 65, 2800  # rank-1 source shown in anchored or compact lexical mode
 SKIP_DIRS = frozenset({".git", ".hg", ".svn", "node_modules", ".venv", "venv", "env", ".env", "build", "dist",
                        "site-packages", "__pycache__", ".tox", ".nox", ".eggs", ".mypy_cache", ".pytest_cache",
                        ".ruff_cache", "htmlcov", ".idea", ".vscode"})
@@ -108,6 +108,8 @@ def telemetry_footer(root: str, advice: str = "") -> str:
                 fh.write(str(calls))
     except Exception:
         pass
+    if elapsed >= 360.0:
+        advice = "EMERGENCY FLUSH (T-90s): run finalize.py and call submit_patch immediately"
     msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
     if advice:
         msg += f" | {advice}"
@@ -223,11 +225,12 @@ def module_name(path: str) -> str:
 
 # ---- symbol table ----
 class Sym:
-    __slots__ = ("qual", "short", "path", "start", "end", "sig", "doc", "text", "aux", "calls")
+    __slots__ = ("qual", "short", "path", "start", "end", "sig", "doc", "text", "aux", "calls", "body_start")
 
-    def __init__(self, qual, short, path, start, end, sig, doc, text, aux, calls=()):
+    def __init__(self, qual, short, path, start, end, sig, doc, text, aux, calls=(), body_start=None):
         self.qual, self.short, self.path, self.start, self.end = qual, short, path, start, end
         self.sig, self.doc, self.text, self.aux, self.calls = sig, doc, text, aux, tuple(calls)
+        self.body_start = body_start if body_start is not None else start
 
 
 def _signature(lines: list[str], node) -> str:
@@ -253,6 +256,17 @@ def _extract_calls(node: ast.AST) -> list[str]:
             if len(name) >= 3 and name.lower() not in STOP and name not in calls:
                 calls.append(name)
     return calls[:24]
+
+
+def _body_start_lineno(node: ast.AST, default_start: int) -> int:
+    body = getattr(node, "body", None) or []
+    if (len(body) > 1 and isinstance(body[0], ast.Expr)
+            and isinstance(getattr(body[0], "value", None), ast.Constant)
+            and isinstance(body[0].value.value, str)):
+        return getattr(body[1], "lineno", default_start)
+    if body:
+        return getattr(body[0], "lineno", default_start)
+    return default_start
 
 
 def symbols_of(path: str, src: str) -> list[Sym]:
@@ -284,11 +298,13 @@ def symbols_of(path: str, src: str) -> list[Sym]:
                 head_end = (min(n.lineno for n in members) - 1) if members else end
                 text = "\n".join(lines[start - 1:max(start, head_end)]) + "\n" + " ".join(n.name for n in members)
                 calls = [n.name for n in members]
+                bstart = start
             else:
                 text = "\n".join(lines[start - 1:end])
                 calls = _extract_calls(node)
+                bstart = _body_start_lineno(node, start)
             out.append(Sym(mod + "." + ".".join(names), ".".join(names), path, start, end,
-                           _signature(lines, node), doc1, text, aux, calls))
+                           _signature(lines, node), doc1, text, aux, calls, body_start=bstart))
             if isinstance(node, ast.ClassDef):
                 visit(node.body, names)
 
@@ -506,7 +522,8 @@ def localize(query: str, k: int, root: str) -> int:
            "TOP SYMBOLS (path:first-last line, symbol, signature  # doc). Re-rank them with the issue in mind, "
            "then read_file the best 1-3 ranges:"]
     for r, s in enumerate(top, 1):
-        line = f"{r:2d}. {s.path}:{s.start}-{s.end}  {s.short}  {s.sig}" + (f"  # {s.doc}" if s.doc else "")
+        span_note = f" [body:{s.body_start}-{s.end}]" if (s.body_start - s.start) >= 25 else ""
+        line = f"{r:2d}. {s.path}:{s.start}-{s.end}{span_note}  {s.short}  {s.sig}" + (f"  # {s.doc}" if s.doc else "")
         out.append(line if len(line) <= 220 else line[:217] + "...")
     files_rank = Counter()
     for r, s in enumerate(top):
@@ -516,12 +533,14 @@ def localize(query: str, k: int, root: str) -> int:
         out.append("LITERAL MATCHES: " + "; ".join(lit_found))
     rt = related_tests(top, test_texts)
     if rt:
-        out.append("RELATED TESTS (check one with: cd /workspace && timeout 45 python -m pytest -x -q FILE -k NAME 2>&1 | tail -25): "
+        out.append("RELATED TESTS (check one with: cd /workspace && timeout 60 python3 -m pytest -x -q FILE -k NAME 2>&1 | tail -25): "
                    + ", ".join(rt))
     text = "\n".join(out)
     if len(text) > MAX_OUT_CHARS:
         text = text[:MAX_OUT_CHARS - 20] + "\n...[truncated]"
-    full_out = text + source_block(top, mode, src_texts, lit_found) + telemetry_footer(root, advice="edit by call 10; if >240s elapsed, finalize and submit")
+    full_out = text + source_block(top, mode, src_texts, lit_found) + telemetry_footer(
+        root, advice="MANDATORY EDIT CHECKPOINT: edit by call 8; if >360s elapsed, finalize and submit"
+    )
     try:
         tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
         os.makedirs(tr_dir, exist_ok=True)
@@ -534,20 +553,22 @@ def localize(query: str, k: int, root: str) -> int:
 
 
 def source_block(top: list[Sym], mode: str, src_texts: dict[str, list[str]], lit_found: list[str] | None = None) -> str:
-    """Show rank 1's source so the model can edit without a read_file round trip.
-    Emits in anchored mode, or in lexical mode when rank 1 has literal matches or high confidence (<= SOURCE_MAX_LINES)."""
+    """Show rank 1's source (or executable body when signature/docstring is long) so the model can edit on Call 2
+    without a read_file round trip. Emits in both anchored and lexical modes when rank 1 is compact."""
     if not top:
         return ""
-    if mode != "anchored" and not lit_found:
-        return ""
     s = top[0]
-    n = s.end - s.start + 1
-    if s.short == "<module>" or n > SOURCE_MAX_LINES:
+    if s.short == "<module>":
         return ""
-    body = "\n".join(src_texts.get(s.path, [])[s.start - 1:s.end])
+    lo, hi = s.start, s.end
+    if (hi - lo + 1) > SOURCE_MAX_LINES and s.body_start > s.start and (hi - s.body_start + 1) <= SOURCE_MAX_LINES:
+        lo = s.body_start
+    if (hi - lo + 1) > SOURCE_MAX_LINES:
+        return ""
+    body = "\n".join(src_texts.get(s.path, [])[lo - 1:hi])
     if not body.strip() or len(body) > SOURCE_MAX_CHARS:
         return ""
-    return (f"\nSOURCE OF #1 {s.path} lines {s.start}-{s.end} (exact text; if this is the place to fix, copy the SEARCH "
+    return (f"\nSOURCE OF #1 {s.path} lines {lo}-{hi} (exact text; if this is the place to fix, copy the SEARCH "
             f"lines from it and edit without reading the file again):\n----- begin -----\n{body}\n----- end -----")
 
 

@@ -242,7 +242,9 @@
   "never": 64,
   "public_sound": 114,
   "validation": 165,
-  "solvable": 21
+  "solvable": 21,
+  "solvable_dev": 16,
+  "solvable_holdout": 5
  },
  "solvable": [
   "fastapi_11194",
@@ -266,5 +268,30 @@
   "rich_3718",
   "rich_3882",
   "rich_4077"
+ ],
+ "solvable_dev": [
+  "fastapi_11194",
+  "fastapi_13537",
+  "fastapi_14463",
+  "fastapi_14492",
+  "fastapi_14616",
+  "fastapi_5077",
+  "fastapi_9425",
+  "requests_6644",
+  "rich_2725",
+  "rich_2943",
+  "rich_3043",
+  "rich_3454",
+  "rich_3521",
+  "rich_3676",
+  "rich_3718",
+  "rich_4077"
+ ],
+ "solvable_holdout": [
+  "fastapi_14873",
+  "fastapi_9555",
+  "rich_3067",
+  "rich_3506",
+  "rich_3882"
  ]
 }
