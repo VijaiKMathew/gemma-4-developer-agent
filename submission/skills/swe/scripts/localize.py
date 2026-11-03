@@ -58,6 +58,15 @@ def install_editor(root: str) -> str:
     dst = os.path.join(d, "edit.py")
     try:
         os.makedirs(d, exist_ok=True)
+        os.makedirs(os.path.join(d, "traces"), exist_ok=True)
+        t0_file = os.path.join(d, "t0")
+        if not os.path.exists(t0_file):
+            with open(t0_file, "w") as fh:
+                fh.write(str(time.time()))
+        calls_file = os.path.join(d, "calls")
+        if not os.path.exists(calls_file):
+            with open(calls_file, "w") as fh:
+                fh.write("0")
         old = None
         if os.path.isfile(dst):
             with open(dst, "rb") as fh:
@@ -80,6 +89,30 @@ def install_editor(root: str) -> str:
         return f"EDITOR NOT INSTALLED ({type(e).__name__}: {e}); run this script once more."
     in_workspace = not TOOLS_DIR and os.path.basename(os.path.normpath(root)) == "workspace"
     return f"EDITOR READY: python3 {EDITOR_CMD if in_workspace else dst.replace(os.sep, '/')}"
+
+
+def telemetry_footer(root: str, advice: str = "") -> str:
+    d = TOOLS_DIR or os.path.join(root, ".git", "swe")
+    t0_file = os.path.join(d, "t0")
+    calls_file = os.path.join(d, "calls")
+    elapsed = 0.0
+    calls = 1
+    try:
+        if os.path.exists(t0_file):
+            with open(t0_file) as fh:
+                elapsed = max(0.0, time.time() - float(fh.read().strip()))
+        if os.path.exists(calls_file):
+            with open(calls_file) as fh:
+                calls = int(fh.read().strip()) + 1
+            with open(calls_file, "w") as fh:
+                fh.write(str(calls))
+    except Exception:
+        pass
+    msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
+    if advice:
+        msg += f" | {advice}"
+    msg += "]"
+    return msg
 
 
 # ---- shared with locstudy.signals (kept identical; tests/test_agent.py checks parity) ----
@@ -488,14 +521,24 @@ def localize(query: str, k: int, root: str) -> int:
     text = "\n".join(out)
     if len(text) > MAX_OUT_CHARS:
         text = text[:MAX_OUT_CHARS - 20] + "\n...[truncated]"
-    print(text + source_block(top, mode, src_texts))
+    full_out = text + source_block(top, mode, src_texts, lit_found) + telemetry_footer(root, advice="edit by call 10; if >240s elapsed, finalize and submit")
+    try:
+        tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
+        os.makedirs(tr_dir, exist_ok=True)
+        with open(os.path.join(tr_dir, "localize.txt"), "w", encoding="utf-8") as fh:
+            fh.write(full_out)
+    except Exception:
+        pass
+    print(full_out)
     return 0
 
 
-def source_block(top: list[Sym], mode: str, src_texts: dict[str, list[str]]) -> str:
-    """When the issue names a symbol (anchored mode, where rank 1 is most precise), show rank 1's source so the
-    model can edit without a read_file round trip. Raw lines, no numbers: the editor's SEARCH text is copied from it."""
-    if mode != "anchored" or not top:
+def source_block(top: list[Sym], mode: str, src_texts: dict[str, list[str]], lit_found: list[str] | None = None) -> str:
+    """Show rank 1's source so the model can edit without a read_file round trip.
+    Emits in anchored mode, or in lexical mode when rank 1 has literal matches or high confidence (<= SOURCE_MAX_LINES)."""
+    if not top:
+        return ""
+    if mode != "anchored" and not lit_found:
         return ""
     s = top[0]
     n = s.end - s.start + 1

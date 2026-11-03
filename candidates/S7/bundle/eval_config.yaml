@@ -1,0 +1,9 @@
+# Reference regime (AGENTS.md): 8 min / 28 counted calls / 80 turns / 240 s per command.
+# timeout_seconds=240 prevents Phase 2 grading pytest timeouts on psf/requests (~100 s suite).
+# A cap that makes worst case exceed 11.5 h may be built but harness.submit requires a
+# measured 4xL4 panel summary projecting <= 11.0 h before it will ship.
+evaluation:
+  max_time_minutes: 8.0
+  timeout_seconds: 240
+  max_tool_calls: 28
+  max_turns: 80
