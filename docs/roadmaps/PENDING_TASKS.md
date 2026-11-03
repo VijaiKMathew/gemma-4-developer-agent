@@ -37,7 +37,7 @@
 - [ ] **E-3 Re-run `--gold-only`** if wheels/public env change; the 21-task pool is environment-relative. Gate: pool hash recorded with every promotion card.
 - [ ] **E-4 Track queue/slot mechanics** (one pending at a time; 14–61 h queue; ~1/day): keep ≤1 build-in-flight per day. Gate: runs.csv shows no queue-conflict days.
 - [ ] **E-5 Do NOT build on `wheels/rich-15.0.0`** (post-public upstream fixes, readable outside `/workspace`); if distilling trajectories, cut at the first out-of-workspace read. Gate: sft data audit line in the LoRA spec.
-- [x] **E-6 MLX local filter loop** decision logged 2026-11-03: root cause is a small output budget, not the chat template — at `max_output_tokens ≈ 800` the model floods 45 s of repeated `<|channel>thought` (checker notebook; same symptom we hit). `harness/mlx_eval` now defaults to the recorded regime (8192 max output) and break-guards on >5 flood markers instead of burning nudges. Status: L1-filter usable at the recorded regime; never a promotion signal.
+- [x] **E-6 MLX local filter loop** decision CLOSED 2026-11-03: root cause of the `<|channel>thought` flood is a small output budget, not the chat template (checker notebook) — `harness/mlx_eval` now defaults to 8192 and break-guards on >5 flood markers. Second finding the same day: this Mac sustains only ~8.6 tok/s (12B) / ~15 tok/s (Qwen proxy) ⇒ a single turn (4.6k tokens) exceeds the entire task budget — **the local lane cannot execute the recorded regime at all, and TPU offers no vLLM/gemma4 mirror**. Both are options only after faster silicon or new wheels; until then all quality evidence is 4xL4-kernel-only. See AGENTS.md failure log.
 
 ## Explicitly closed (do not reopen)
 

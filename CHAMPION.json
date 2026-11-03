@@ -1,16 +1,20 @@
 {
-  "tag": "S2",
-  "sha256": "e682542d1a753ffe98809d7d22701ca991688d4c36bd8118ec3709c5bd0bc2c1",
-  "status": "evidence_backed_candidate",
-  "submitted_tag": "S1",
-  "submitted_sha256": "9445ab062e20f5af51ceb1808c2e936a27e83470047da8d9c98e9cc814db40f2",
+  "tag": "S1",
+  "sha256": "9445ab062e20f5af51ceb1808c2e936a27e83470047da8d9c98e9cc814db40f2",
+  "status": "measured_baseline_pending_lb",
   "submitted_ref": "57951601",
   "public_score": null,
   "private_score": null,
   "dev_panel": {
     "name": "solvable",
     "n": 21,
-    "resolved": null
+    "runs": 1,
+    "resolved": 16,
+    "mean_agent_s": 201.9,
+    "projected_hours": 7.73
   },
-  "notes": "S1 (lean 5 min/20 calls) is pending. S2 is the reference regime (8 min / 28 calls / 80 turns / 240 s, 8192 output / 4096 thinking, summaries on) and the primary final candidate. S3 is the decorrelated second final."
+  "primary_next_candidate": "S2",
+  "arm_candidates": ["S3", "S4", "S5", "S6", "S7", "S8"],
+  "small_model_candidates": ["E1", "E2", "E3", "E4", "E5"],
+  "notes": "S1 (lean 5 min / 20 calls) has L2 evidence 16/21 on the gold-solvable 21-task panel and fits 12 h. S2 is the reference-regime 31B candidate pending L2. S6-S8 are unmeasured Arms. E4B remains a bonus lottery until a 4xL4 control solves. Only two finals can be selected; default path is best measured 31B plus a decorrelated second final unless E4B earns the slot."
 }

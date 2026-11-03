@@ -38,6 +38,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from fractions import Fraction
 
 _HERE = os.path.abspath(__file__).replace(os.sep, "/")
@@ -58,6 +59,33 @@ JOURNAL = os.path.join(".git", "swe_edit_journal")  # blocks applied in this wor
 MAX_SHOWN, CONTEXT, MAX_OUT = 40, 2, 3800
 TEMPLATE = (f"python3 {EDITOR} path/to/file.py <<'EOF'\n<<<<<<< SEARCH\nexact current lines\n=======\n"
             "replacement lines\n>>>>>>> REPLACE\nEOF")
+
+
+TOOLS_DIR = os.environ.get("SWE_TOOLS_DIR")
+
+
+def _telemetry(root: str, advice: str = "") -> str:
+    d = TOOLS_DIR or os.path.join(root, ".git", "swe")
+    t0_file = os.path.join(d, "t0")
+    calls_file = os.path.join(d, "calls")
+    elapsed = 0.0
+    calls = 1
+    try:
+        if os.path.exists(t0_file):
+            with open(t0_file) as fh:
+                elapsed = max(0.0, time.time() - float(fh.read().strip()))
+        if os.path.exists(calls_file):
+            with open(calls_file) as fh:
+                calls = int(fh.read().strip()) + 1
+            with open(calls_file, "w") as fh:
+                fh.write(str(calls))
+    except Exception:
+        pass
+    msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
+    if advice:
+        msg += f" | {advice}"
+    msg += "]"
+    return msg
 
 
 class EditError(Exception):
@@ -635,3 +663,45 @@ if __name__ == "__main__":
         print(f"EDIT NOT APPLIED: editor failed ({type(e).__name__}: {e}). Replace by line numbers instead: "
               f"python3 {EDITOR} path/to/file.py 120-125 <<'EOF' ...new lines... EOF")
         sys.exit(1)
+
+
+def _telemetry(root: str) -> str:
+    d = os.path.join(root, ".git", "swe")
+    t0_file = os.path.join(d, "t0")
+    calls_file = os.path.join(d, "calls")
+    elapsed = 0.0
+    calls = 1
+    try:
+        if os.path.exists(t0_file):
+            with open(t0_file) as fh:
+                elapsed = max(0.0, time.time() - float(fh.read().strip()))
+        if os.path.exists(calls_file):
+            with open(calls_file) as fh:
+                calls = int(fh.read().strip()) + 1
+            with open(calls_file, "w") as fh:
+                fh.write(str(calls))
+    except Exception:
+        pass
+    return f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}]"
+
+
+
+def _telemetry(root: str) -> str:
+    d = os.path.join(root, ".git", "swe")
+    t0_file = os.path.join(d, "t0")
+    calls_file = os.path.join(d, "calls")
+    elapsed = 0.0
+    calls = 1
+    try:
+        if os.path.exists(t0_file):
+            with open(t0_file) as fh:
+                elapsed = max(0.0, time.time() - float(fh.read().strip()))
+        if os.path.exists(calls_file):
+            with open(calls_file) as fh:
+                calls = int(fh.read().strip()) + 1
+            with open(calls_file, "w") as fh:
+                fh.write(str(calls))
+    except Exception:
+        pass
+    return f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}]"
+
