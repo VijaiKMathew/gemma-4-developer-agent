@@ -12,20 +12,24 @@ import base64
 import csv
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
-from harness import guard, ledger
+from harness import build_submission, guard, ledger
 
 ROOT = Path(__file__).resolve().parent.parent
 COMP = "gemma-4-developer-agent"
 KERNEL_DIR = ROOT / "kernels" / "submit"
 KERNEL_ID = "vijaikm/g4-agent-submit"
 CANDIDATES = ROOT / "candidates"
+LOCK = ROOT / "build" / "submit.lock"
+PENDING_DONE = ("COMPLETE", "ERROR")
 
 
 def kaggle(*args: str, timeout: int = 600) -> str:
@@ -36,6 +40,11 @@ def kaggle(*args: str, timeout: int = 600) -> str:
     if r.returncode != 0:
         raise RuntimeError(f"kaggle {' '.join(args)} failed: {(r.stderr or r.stdout).strip()[-1200:]}")
     return r.stdout
+
+
+def _finished(status: str) -> bool:
+    s = str(status or "").upper().removeprefix("SUBMISSIONSTATUS.")
+    return s in PENDING_DONE
 
 
 def pending() -> list[str]:
@@ -50,8 +59,46 @@ def pending() -> list[str]:
     return [
         f"{r.get('fileName')} {r.get('date')}"
         for r in rows
-        if str(r.get("status", "")).upper() not in ("COMPLETE", "SUBMISSIONSTATUS.COMPLETE", "ERROR", "SUBMISSIONSTATUS.ERROR")
+        if str(r.get("ref") or "").strip().isdigit() and not _finished(r.get("status", ""))
     ]
+
+
+def acquire_lock(timeout_min: float = 0.0) -> Path:
+    """Create build/submit.lock exclusively so two submits cannot interleave."""
+    LOCK.parent.mkdir(parents=True, exist_ok=True)
+    deadline = time.time() + timeout_min * 60
+    while True:
+        try:
+            fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            if _lock_stale():
+                LOCK.unlink(missing_ok=True)
+                continue
+            if time.time() >= deadline:
+                raise SystemExit(f"another submit holds {LOCK}; one submission at a time")
+            time.sleep(5)
+            continue
+        with os.fdopen(fd, "w") as fh:
+            fh.write(str(os.getpid()))
+        return LOCK
+
+
+def _lock_stale() -> bool:
+    try:
+        pid = int(LOCK.read_text().strip())
+    except (OSError, ValueError):
+        return True
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    except PermissionError:
+        return False
+    return False
+
+
+def release_lock() -> None:
+    LOCK.unlink(missing_ok=True)
 
 
 def notebook(zip_bytes: bytes, sha: str, tag: str) -> dict:
@@ -112,67 +159,85 @@ def write_kernel(zip_bytes: bytes, sha: str, tag: str) -> None:
 
 def budget_gate(info: dict, summary_path: Path | None = None) -> tuple[bool, str]:
     """A proven 8-min budget may ship only with a measured panel that fits 12 h."""
-    worst = float(info.get("worst_case_hours", 99))
+    try:
+        worst = float(info.get("worst_case_hours", 99))
+    except (TypeError, ValueError):
+        return False, f"unusable worst_case_hours in manifest: {info.get('worst_case_hours')!r}"
     if worst <= 11.5:
         return True, f"worst case {worst} h fits"
     if summary_path and summary_path.exists():
-        g = guard.from_summary(summary_path)
+        try:
+            g = guard.from_summary(summary_path)
+        except (OSError, ValueError) as e:
+            return False, f"measured summary {summary_path} unreadable: {e}"
         return bool(g["ok"]), f"projected {g['projected_hours']} h from {summary_path}"
     return False, f"worst case {worst} h; no measured panel summary"
 
 
 def submit(tag: str, hypothesis: str, dry_run: bool = False, measured_summary: Path | None = None) -> int:
+    try:
+        build_submission.safe_tag(tag)
+    except build_submission.BundleError as e:
+        raise SystemExit(str(e)) from None
     cand = CANDIDATES / tag
     man = cand / "MANIFEST.json"
     if not man.exists():
         raise SystemExit(f"no frozen candidate {tag}; run harness.build_submission --tag {tag} first")
     manifest = json.loads(man.read_text(encoding="utf-8"))
     bundle = cand / "bundle"
-    from harness import build_submission
 
-    # Rebuild from the frozen bundle and require the recorded sha.
-    info = build_submission.build(bundle, ROOT / "build", "dev")
-    if info["zip_sha256"] != manifest["zip_sha256"]:
-        raise SystemExit(f"rebuilt sha {info['zip_sha256'][:12]} != frozen {manifest['zip_sha256'][:12]}")
-    summary = measured_summary or (ROOT / "build" / f"kernel_{tag}" / "agent_eval" / "summary.json")
-    ok, why = budget_gate(info, summary)
-    print(f"budget gate for {tag}: {'OK' if ok else 'REFUSED'} - {why}")
-    if not ok:
-        raise SystemExit(f"{tag} fails the 12 h budget gate: {why}")
-    if tag in ledger.tags():
-        raise SystemExit(f"tag {tag} already appears in runs.csv")
-    pend = pending()
-    if pend:
-        raise SystemExit(f"a submission is still pending: {pend}")
-    zip_bytes = (ROOT / "build" / "submission.zip").read_bytes()
-    write_kernel(zip_bytes, info["zip_sha256"], tag)
-    if dry_run:
-        print(f"dry run ok: {tag} sha {info['zip_sha256'][:12]}")
-        return 0
-    out = kaggle("kernels", "push", "-p", str(KERNEL_DIR))
-    m = re.search(r"version (\d+)", out)
-    version = m.group(1) if m else None
-    for _ in range(120):
-        time.sleep(15)
-        st = kaggle("kernels", "status", KERNEL_ID)
-        if re.search(r"complete", st, re.I):
-            break
-        if re.search(r"error|cancel", st, re.I):
-            raise SystemExit(f"submit kernel failed: {st.strip()}")
-    else:
-        raise SystemExit("submit kernel did not finish in 30 min")
-    dl = ROOT / "build" / "kernel_out"
-    dl.mkdir(parents=True, exist_ok=True)
-    kaggle("kernels", "output", KERNEL_ID, "-p", str(dl), "--force")
-    got = hashlib.sha256((dl / "submission.zip").read_bytes()).hexdigest()
-    if got != info["zip_sha256"]:
-        raise SystemExit(f"kernel output sha {got[:12]} != local {info['zip_sha256'][:12]}")
-    args = ["competitions", "submit", COMP, "-k", KERNEL_ID, "-f", "submission.zip", "-m", f"{tag} sha={info['zip_sha256'][:12]} | {hypothesis[:200]}"]
-    if version:
-        args += ["-v", version]
-    print(kaggle(*args).strip())
-    ledger.append(tag, info["zip_sha256"], "PENDING", f"kernel v{version}; {hypothesis}")
-    print(f"submitted {tag} ({info['zip_sha256'][:12]}), kernel version {version}")
+    # Rebuild from the frozen bundle into an isolated dir (never the shared
+    # build/ tree) and require the recorded sha.
+    with tempfile.TemporaryDirectory(prefix="g4-submit-") as td:
+        info = build_submission.build(bundle, Path(td), "dev")
+        if info["zip_sha256"] != manifest["zip_sha256"]:
+            raise SystemExit(f"rebuilt sha {info['zip_sha256'][:12]} != frozen {manifest['zip_sha256'][:12]}")
+        summary = measured_summary or (ROOT / "build" / f"kernel_{tag}" / "agent_eval" / "summary.json")
+        ok, why = budget_gate(info, summary)
+        print(f"budget gate for {tag}: {'OK' if ok else 'REFUSED'} - {why}")
+        if not ok:
+            raise SystemExit(f"{tag} fails the 12 h budget gate: {why}")
+        if tag in ledger.tags():
+            raise SystemExit(f"tag {tag} already appears in runs.csv")
+        lock = acquire_lock()
+        try:
+            pend = pending()
+            if pend:
+                raise SystemExit(f"a submission is still pending: {pend}")
+            zip_bytes = (Path(td) / "submission.zip").read_bytes()
+            write_kernel(zip_bytes, info["zip_sha256"], tag)
+            if dry_run:
+                print(f"dry run ok: {tag} sha {info['zip_sha256'][:12]}")
+                return 0
+            out = kaggle("kernels", "push", "-p", str(KERNEL_DIR))
+            m = re.search(r"version (\d+)", out)
+            if not m:
+                raise SystemExit(f"could not parse pushed kernel version from: {out.strip()[-500:]}")
+            version = m.group(1)
+            for _ in range(120):
+                time.sleep(15)
+                st = kaggle("kernels", "status", KERNEL_ID)
+                if re.search(r"complete", st, re.I):
+                    break
+                if re.search(r"error|cancel", st, re.I):
+                    raise SystemExit(f"submit kernel failed: {st.strip()}")
+            else:
+                raise SystemExit("submit kernel did not finish in 30 min")
+            dl = ROOT / "build" / "kernel_out"
+            dl.mkdir(parents=True, exist_ok=True)
+            kaggle("kernels", "output", KERNEL_ID, "-p", str(dl), "--force")
+            got = hashlib.sha256((dl / "submission.zip").read_bytes()).hexdigest()
+            if got != info["zip_sha256"]:
+                raise SystemExit(f"kernel output sha {got[:12]} != local {info['zip_sha256'][:12]}")
+            args = [
+                "competitions", "submit", COMP, "-k", KERNEL_ID, "-f", "submission.zip",
+                "-v", version, "-m", f"{tag} sha={info['zip_sha256'][:12]} | {hypothesis[:200]}",
+            ]
+            print(kaggle(*args).strip())
+            ledger.append(tag, info["zip_sha256"], "PENDING", f"kernel v{version}; {hypothesis}")
+            print(f"submitted {tag} ({info['zip_sha256'][:12]}), kernel version {version}")
+        finally:
+            release_lock()
     return 0
 
 

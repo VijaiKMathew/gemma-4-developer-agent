@@ -19,6 +19,7 @@ SETUP_MIN_PER_TASK = 0.5
 FIXED_SETUP_MIN = 15
 LIMIT_H = 12.0
 MARGIN_H = 0.5
+MEASURED_LIMIT_H = 11.0  # AGENTS.md: measured panels must project <= 11.0 h to ship
 
 
 def worst_case_hours(cap_minutes: float, tasks: int = TASKS) -> float:
@@ -29,18 +30,33 @@ def projected_hours(mean_agent_s: float, tasks: int = TASKS, setup_s: float = 30
     return tasks * (mean_agent_s + setup_s) / 3600
 
 
+def measured_hours(mean_agent_s: float, tasks: int = TASKS, setup_s: float = 30.0) -> float:
+    """Projection including the fixed setup block the scorer charges once per run."""
+    return projected_hours(mean_agent_s, tasks, setup_s) + FIXED_SETUP_MIN / 60
+
+
 def within_limit(hours: float) -> bool:
     return hours <= LIMIT_H - MARGIN_H
 
 
+def measured_within_limit(hours: float) -> bool:
+    return hours <= MEASURED_LIMIT_H
+
+
 def from_summary(path: Path, tasks: int = TASKS) -> dict:
     s = json.loads(path.read_text(encoding="utf-8"))
-    mean = float(s.get("agent_phase_s_mean") or 0.0)
+    if not isinstance(s, dict):
+        raise ValueError(f"{path}: summary must be a JSON object")
+    raw = s.get("agent_phase_s_mean")
+    mean = None
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw > 0:
+        mean = float(raw)
+    hours = round(measured_hours(mean, tasks), 2) if mean is not None else 0.0
     return {
         "panel": path.name,
         "mean_agent_s": mean,
-        "projected_hours": round(projected_hours(mean, tasks), 2),
-        "ok": within_limit(projected_hours(mean, tasks)),
+        "projected_hours": hours,
+        "ok": mean is not None and measured_within_limit(measured_hours(mean, tasks)),
     }
 
 

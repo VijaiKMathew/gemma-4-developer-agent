@@ -15,6 +15,7 @@ import io
 import json
 import re
 import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -48,10 +49,37 @@ ZIP_TIME = (2026, 1, 1, 0, 0, 0)
 PROVEN = {"max_time_minutes": 8.0, "max_tool_calls": 28, "max_turns": 80, "timeout_seconds": 240}
 HIDDEN_TASKS, SETUP_MIN, FIXED_SETUP_MIN, LIMIT_H = 120, 0.5, 15, 12.0
 CANDIDATES = ROOT / "candidates"
+TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
+EVAL_RANGES = {"max_time_minutes": (0.0, 600.0), "timeout_seconds": (0, 3600), "max_tool_calls": (1, 10000), "max_turns": (1, 10000)}
 
 
 class BundleError(ValueError):
     pass
+
+
+def safe_tag(tag: str) -> str:
+    """Reject tags that could escape candidates/ when joined as a path."""
+    if tag != "dev" and not TAG_RE.match(tag):
+        raise BundleError(f"invalid tag {tag!r}: must match {TAG_RE.pattern}")
+    return tag
+
+
+def _cfg_num(value, field: str, name, problems: list[str]):
+    if isinstance(value, bool):
+        problems.append(f"{name}: {field} must be a number, got boolean {value!r}")
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        problems.append(f"{name}: {field} must be a number, got {value!r}")
+        return None
+
+
+def _read_text(path: Path, rel: str) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError) as e:
+        raise BundleError(f"{rel}: unreadable as UTF-8 text ({e})") from None
 
 
 def _yaml():
@@ -75,9 +103,9 @@ def _resolve_includes(obj, base: Path, bundle: Path, depth: int = 0):
         if not target.is_file():
             raise BundleError(f"!include {obj['__include__']} does not exist")
         if target.suffix in (".yaml", ".yml"):
-            loaded = yaml.load(target.read_text(encoding="utf-8"), Loader=Loader)
+            loaded = yaml.load(_read_text(target, obj["__include__"]), Loader=Loader)
             return _resolve_includes(loaded, target.parent, bundle, depth + 1)
-        return target.read_text(encoding="utf-8")
+        return _read_text(target, obj["__include__"])
     if isinstance(obj, dict):
         return {k: _resolve_includes(v, base, bundle, depth) for k, v in obj.items()}
     if isinstance(obj, list):
@@ -100,7 +128,7 @@ def _agents(cfg: dict, base: Path, bundle: Path):
             raise BundleError(f"config_path {ref} escapes the bundle")
         if not p.is_file():
             raise BundleError(f"config_path {ref} does not exist")
-        sub = _resolve_includes(yaml.load(p.read_text(encoding="utf-8"), Loader=Loader), p.parent, bundle)
+        sub = _resolve_includes(yaml.load(_read_text(p, ref), Loader=Loader), p.parent, bundle)
         yield from _agents(sub, p.parent, bundle)
 
 
@@ -116,6 +144,7 @@ def validate_bundle(bundle: Path, allow_unproven: bool = False) -> dict:
         rel = p.relative_to(bundle).as_posix()
         if p.is_symlink():
             problems.append(f"symlink not allowed: {rel}")
+            continue
         if p.suffix.lower() not in ALLOWED_EXT:
             problems.append(f"disallowed extension: {rel}")
         if "__pycache__" in rel or rel.endswith(".pyc") or "/." in "/" + rel:
@@ -125,12 +154,17 @@ def validate_bundle(bundle: Path, allow_unproven: bool = False) -> dict:
                 compile(p.read_bytes(), rel, "exec", dont_inherit=True)
             except SyntaxError as e:
                 problems.append(f"{rel}:{e.lineno}: {e.msg}")
-    total = sum(p.stat().st_size for p in files)
+    total = sum(p.lstat().st_size for p in files)
     if total >= MAX_BYTES:
         problems.append(f"bundle {total} bytes >= 3 GiB")
     if problems:
         raise BundleError("; ".join(problems))
-    root_cfg = _resolve_includes(yaml.load((bundle / roots[0]).read_text(encoding="utf-8"), Loader=Loader), bundle, bundle)
+    try:
+        root_cfg = _resolve_includes(
+            yaml.load(_read_text(bundle / roots[0], roots[0]), Loader=Loader), bundle, bundle
+        )
+    except yaml.YAMLError as e:
+        raise BundleError(f"root config {roots[0]} is not valid YAML: {e}") from None
     agents = list(_agents(root_cfg, bundle, bundle))
     models = {re.sub(r"^(openai|google|hosted_vllm|custom)/", "", a["model"]) for a in agents if a.get("model")}
     if len(models) != 1 or not models <= ALLOWED_MODELS:
@@ -141,11 +175,11 @@ def validate_bundle(bundle: Path, allow_unproven: bool = False) -> dict:
             problems.append(f"agent {a.get('name')}: disallowed sampling keys {sorted(set(gc) - SAMPLING_KEYS)}")
         if "thinking_level" in (gc.get("thinking_config") or {}):
             problems.append(f"agent {a.get('name')}: thinking_level is not forwarded correctly on vLLM")
-        mot = int(gc.get("max_output_tokens", 16384))
-        tb = int((gc.get("thinking_config") or {}).get("thinking_budget", 4096))
-        if not 1 <= mot <= 32768:
+        mot = _cfg_num(gc.get("max_output_tokens", 16384), "max_output_tokens", a.get("name"), problems)
+        tb = _cfg_num((gc.get("thinking_config") or {}).get("thinking_budget", 4096), "thinking_budget", a.get("name"), problems)
+        if mot is not None and not 1 <= mot <= 32768:
             problems.append(f"agent {a.get('name')}: max_output_tokens out of [1, 32768]")
-        if not 0 <= tb <= 32768:
+        if tb is not None and not 0 <= tb <= 32768:
             problems.append(f"agent {a.get('name')}: thinking_budget out of [0, 32768]")
         if not isinstance(a.get("instruction"), str) or not a["instruction"].strip():
             problems.append(f"agent {a.get('name')}: empty instruction")
@@ -158,20 +192,41 @@ def validate_bundle(bundle: Path, allow_unproven: bool = False) -> dict:
             if not md.is_file():
                 problems.append(f"skill {skill}: SKILL.md missing")
                 continue
-            text = md.read_text(encoding="utf-8")
-            m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
-            fm = yaml.safe_load(m.group(1)) if m else None
+            m = re.match(r"^---\n(.*?)\n---\n", _read_text(md, f"{skill}/SKILL.md"), re.S)
+            try:
+                fm = yaml.safe_load(m.group(1)) if m else None
+            except yaml.YAMLError:
+                fm = None
             if not isinstance(fm, dict) or fm.get("name") != d.name or not fm.get("description"):
                 problems.append(f"skill {skill}: frontmatter needs name == '{d.name}' and a description")
-    ev = {}
+    ev: dict = {}
+    cap = 60.0
     if (bundle / "eval_config.yaml").exists():
-        raw = yaml.safe_load((bundle / "eval_config.yaml").read_text(encoding="utf-8")) or {}
+        raw = yaml.safe_load(_read_text(bundle / "eval_config.yaml", "eval_config.yaml")) or {}
+        if not isinstance(raw, dict):
+            problems.append("eval_config.yaml must be a mapping")
+            raw = {}
         ev = raw.get("evaluation", raw)
+        if ev is None:
+            ev = {}
+        if not isinstance(ev, dict):
+            problems.append("eval_config: evaluation must be a mapping")
+            ev = {}
         if set(ev) - EVAL_KEYS:
             problems.append(f"eval_config: unknown keys {sorted(set(ev) - EVAL_KEYS)}")
-        cap = float(ev.get("max_time_minutes", 60))
+        for k, (lo, hi) in EVAL_RANGES.items():
+            if k not in ev:
+                continue
+            v = _cfg_num(ev[k], k, "eval_config", problems)
+            if v is not None and not lo < v <= hi:
+                problems.append(f"eval_config: {k}={v!r} out of range ({lo}, {hi}]")
+        cap = _cfg_num(ev.get("max_time_minutes", 60), "max_time_minutes", "eval_config", problems) or 60.0
         worst_h = (HIDDEN_TASKS * (cap + SETUP_MIN) + FIXED_SETUP_MIN) / 60
-        proven = all(float(ev.get(k, float("inf"))) <= lim for k, lim in PROVEN.items())
+        proven = True
+        for k, lim in PROVEN.items():
+            v = _cfg_num(ev.get(k, float("inf")), k, "eval_config", problems)
+            if v is None or v > lim:
+                proven = False
         if worst_h > LIMIT_H - 0.5 and not (proven or allow_unproven):
             problems.append(
                 f"worst case {worst_h:.2f} h leaves < 30 min of the 12 h limit; "
@@ -187,14 +242,17 @@ def validate_bundle(bundle: Path, allow_unproven: bool = False) -> dict:
         "agents": [a.get("name") for a in agents],
         "models": sorted(models),
         "eval": ev,
-        "worst_case_hours": round((HIDDEN_TASKS * (float(ev.get("max_time_minutes", 60)) + SETUP_MIN) + FIXED_SETUP_MIN) / 60, 2),
+        "worst_case_hours": round((HIDDEN_TASKS * (cap + SETUP_MIN) + FIXED_SETUP_MIN) / 60, 2),
     }
 
 
 def official_check(bundle: Path) -> dict:
     from harness.official import run
 
-    r = run([str(ROOT / "harness" / "official_check.py"), str(bundle)])
+    try:
+        r = run([str(ROOT / "harness" / "official_check.py"), str(bundle)])
+    except subprocess.TimeoutExpired:
+        raise BundleError("official compile timed out") from None
     if r.returncode != 0:
         raise BundleError("official compile failed: " + (r.stdout + r.stderr).strip()[-2000:])
     start = r.stdout.find("{")
@@ -205,26 +263,34 @@ def official_check(bundle: Path) -> dict:
 
 
 def stage(src: Path, dst: Path) -> Path:
-    if dst.exists():
+    src = Path(src).resolve()
+    if dst.exists() or dst.is_symlink():
+        if dst.is_symlink() or not dst.is_dir():
+            raise BundleError(f"staging target {dst} is not a regular directory; refusing to remove")
         shutil.rmtree(dst)
     for p in sorted(src.rglob("*")):
         rel = p.relative_to(src)
+        if p.is_symlink():
+            # Following symlinks would silently inline bytes from outside the agent
+            # tree (or break on dangling links); bundles must not contain them.
+            raise BundleError(f"symlink in agent source: {rel.as_posix()}")
         if p.is_dir() or "__pycache__" in rel.parts or p.suffix == ".pyc" or any(x.startswith(".") for x in rel.parts):
             continue
         target = dst / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
+        target.mkdir(parents=True, exist_ok=True)
         shutil.copy2(p, target)
     return dst
 
 
 def build_zip(bundle: Path) -> bytes:
     buf = io.BytesIO()
+    names = sorted(p.relative_to(bundle).as_posix() for p in bundle.rglob("*") if p.is_file())
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for p in sorted(bundle.rglob("*")):
-            if not p.is_file():
-                continue
-            info = zipfile.ZipInfo(p.relative_to(bundle).as_posix(), date_time=ZIP_TIME)
+        for name in names:
+            p = bundle / name
+            info = zipfile.ZipInfo(name, date_time=ZIP_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
+            info.create_system = 3  # always record Unix so zips are byte-identical across OSes
             info.external_attr = 0o644 << 16
             data = p.read_bytes()
             if p.suffix.lower() in TEXT_EXT:
@@ -234,17 +300,30 @@ def build_zip(bundle: Path) -> bytes:
 
 
 def freeze(tag: str, staged: Path, manifest: dict) -> None:
+    tag = safe_tag(tag)
     if tag == "dev":
         return
     cand = CANDIDATES / tag
     man = cand / "MANIFEST.json"
     if man.exists():
-        old = json.loads(man.read_text(encoding="utf-8"))["zip_sha256"]
+        try:
+            old = json.loads(man.read_text(encoding="utf-8"))["zip_sha256"]
+        except (ValueError, KeyError) as e:
+            raise BundleError(f"tag {tag}: corrupt MANIFEST.json ({e}); repair or remove manually") from None
         if old != manifest["zip_sha256"]:
             raise BundleError(f"tag {tag} is frozen with sha {old[:12]}; use a new tag")
         return
+    frozen_bundle = cand / "bundle"
+    if frozen_bundle.exists():
+        # A bundle dir without MANIFEST.json is a partial freeze from a crashed
+        # run; it was never validated, so replace it instead of dying on FileExistsError.
+        shutil.rmtree(frozen_bundle)
     cand.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(staged, cand / "bundle")
+    try:
+        shutil.copytree(staged, frozen_bundle)
+    except Exception:
+        shutil.rmtree(frozen_bundle, ignore_errors=True)
+        raise
     man.write_text(json.dumps(manifest, indent=1), encoding="utf-8")
 
 

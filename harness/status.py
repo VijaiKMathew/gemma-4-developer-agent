@@ -18,6 +18,8 @@ def kaggle(*args: str) -> str:
     if not exe:
         return "kaggle CLI not found"
     r = subprocess.run([exe, *args], capture_output=True, text=True, timeout=120)
+    if r.returncode != 0:
+        return f"ERROR: {(r.stderr or r.stdout).strip()[-300:] or 'kaggle call failed'}"
     return (r.stdout or r.stderr).strip()
 
 
@@ -27,16 +29,20 @@ def main() -> int:
     for line in out.splitlines()[:4]:
         print(line)
     print("\n== eval kernel ==")
-    print(kaggle("kernels", "status", KERNEL).splitlines()[-1] if out else "n/a")
+    kernel = kaggle("kernels", "status", KERNEL)
+    print(kernel.splitlines()[-1] if kernel and not kernel.startswith("ERROR") else "n/a")
     print("\n== candidates ==")
     for p in sorted((ROOT / "candidates").glob("*/MANIFEST.json")):
-        m = json.loads(p.read_text())
-        print(f"{m['tag']:>4}  {m['zip_sha256'][:12]}  {m['zip_bytes']} bytes  {m.get('worst_case_hours')} h")
+        try:
+            m = json.loads(p.read_text())
+            print(f"{m['tag']:>4}  {m['zip_sha256'][:12]}  {m['zip_bytes']} bytes  {m.get('worst_case_hours')} h")
+        except (ValueError, KeyError, TypeError) as e:
+            print(f"{p.parent.name:>4}  CORRUPT MANIFEST: {e}")
     print("\n== ledger ==")
     runs = ROOT / "runs.csv"
     if runs.exists():
         for row in list(csv.DictReader(runs.open()))[-5:]:
-            print(f"{row['date']}  {row['experiment_id']:>4}  {row['status']:>10}  {row['public_score']}")
+            print(f"{row.get('date', '')}  {row.get('experiment_id', ''):>4}  {row.get('status', ''):>10}  {row.get('public_score', '')}")
     print("\n== panel ==")
     print(json.loads((ROOT / "configs" / "panel.json").read_text())["counts"])
     return 0
