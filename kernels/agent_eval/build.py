@@ -187,10 +187,11 @@ def main() -> int:
         sys.exit(str(e))
     prev = json.loads((HERE / "panel.json").read_text(encoding="utf-8")) if (HERE / "panel.json").exists() else None
     if (prev and prev["tag"] != a.tag and not a.force
+            and not (ROOT / "build" / f"kernel_{prev['tag']}" / "agent_eval" / "summary.json").exists()
             and not (ROOT / "results" / f"kaggle_eval_{prev['tag']}" / "agent_eval" / "summary.json").exists()):
-        # tools/status.py names the running kernel's output after panel.json: replacing it now would file the
+        # harness/pipeline.py or harness/status.py names the running kernel's output after panel.json: replacing it now would file the
         # previous tag's results under this tag
-        sys.exit(f"panel {prev['tag']} has not been downloaded yet (python tools/status.py); refusing to replace it")
+        sys.exit(f"panel {prev['tag']} has not been downloaded yet (run python -m harness.pipeline or use --force); refusing to replace it")
     if a.zip is None:  # the panel must run exactly the frozen bytes that a submission of this tag would send
         from harness import build_submission as bs
         man = bs.CANDIDATES / a.tag / "MANIFEST.json"

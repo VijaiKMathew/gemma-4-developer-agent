@@ -55,8 +55,15 @@ def select(name: str = "discriminating", n: int | None = None, seed: int = 0, re
     return ids
 
 
+DEFAULT_TASKS = ROOT / "data" / "raw" / "tasks.jsonl"
+
+
 def load_tasks(path: Path | None = None) -> dict[str, dict]:
     path = path or TASKS
+    if not path.is_file() and path == DEFAULT_TASKS:
+        fallback = ROOT.parent.parent / "data" / "raw" / "tasks.jsonl"
+        if fallback.is_file():
+            path = fallback
     if not path.is_file():
         raise FileNotFoundError(
             f"{path} not found: competition data is gitignored; run "
