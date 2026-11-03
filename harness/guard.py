@@ -43,21 +43,24 @@ def measured_within_limit(hours: float) -> bool:
     return hours <= MEASURED_LIMIT_H
 
 
-def from_summary(path: Path, tasks: int = TASKS) -> dict:
-    s = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(s, dict):
-        raise ValueError(f"{path}: summary must be a JSON object")  # noqa: TRY004
-    raw = s.get("agent_phase_s_mean")
+def from_summary_obj(summary: object, name: str = "summary", tasks: int = TASKS) -> dict:
+    if not isinstance(summary, dict):
+        raise ValueError(f"{name}: summary must be a JSON object")  # noqa: TRY004
+    raw = summary.get("agent_phase_s_mean")
     mean = None
     if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw > 0:
         mean = float(raw)
     hours = round(measured_hours(mean, tasks), 2) if mean is not None else 0.0
     return {
-        "panel": path.name,
+        "panel": name,
         "mean_agent_s": mean,
         "projected_hours": hours,
         "ok": mean is not None and measured_within_limit(measured_hours(mean, tasks)),
     }
+
+
+def from_summary(path: Path, tasks: int = TASKS) -> dict:
+    return from_summary_obj(json.loads(path.read_text(encoding="utf-8")), path.name, tasks)
 
 
 def main(argv: list[str] | None = None) -> int:

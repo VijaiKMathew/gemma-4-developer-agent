@@ -60,7 +60,7 @@ DEFAULT_TASKS = ROOT / "data" / "raw" / "tasks.jsonl"
 
 def load_tasks(path: Path | None = None) -> dict[str, dict]:
     path = path or TASKS
-    if not path.is_file() and path == DEFAULT_TASKS:
+    if not path.is_file() and path == DEFAULT_TASKS and ROOT.parent.name == ".worktrees":
         fallback = ROOT.parent.parent / "data" / "raw" / "tasks.jsonl"
         if fallback.is_file():
             path = fallback

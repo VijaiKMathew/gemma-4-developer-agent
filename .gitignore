@@ -23,6 +23,7 @@ logs/
 # never ignore it, or future wheel additions hide from git status.
 data/wheels/_staging/
 data/envs/
-kernels/agent_eval*/run_agent_eval.py
-kernels/agent_eval*/panel.json
+kernels/**/run_agent_eval.py
+kernels/**/panel.json
+kernels/submit/submit.ipynb
 results/

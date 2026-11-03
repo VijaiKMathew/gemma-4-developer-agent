@@ -220,7 +220,7 @@ def parse_text_calls(content: str) -> list[dict]:
     return calls
 
 
-def chat(url: str, model: str, messages: list[dict], budget: dict, timeout: int = 900, max_tokens: int = 2048) -> dict:
+def chat(url: str, model: str, messages: list[dict], budget: dict, timeout: int = 900, max_tokens: int = 8192) -> dict:
     body = {
         "model": model,
         "messages": messages,
@@ -235,7 +235,7 @@ def chat(url: str, model: str, messages: list[dict], budget: dict, timeout: int 
         return json.load(r)
 
 
-def run_task(task: dict, bundle: Path, model: str, url: str, workroot: Path, grade_it: bool = True, full_prompt: bool = False, max_tokens: int = 4096) -> dict:
+def run_task(task: dict, bundle: Path, model: str, url: str, workroot: Path, grade_it: bool = True, full_prompt: bool = False, max_tokens: int = 8192) -> dict:
     import yaml
 
     cfg = yaml.safe_load((bundle / "eval_config.yaml").read_text())["evaluation"]
