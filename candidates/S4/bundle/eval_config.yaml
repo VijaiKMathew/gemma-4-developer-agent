@@ -1,0 +1,7 @@
+# Top-10 proven budget envelope: 7 minutes, 28 counted calls, 70 turns, 240 s per command.
+# timeout_seconds=240 prevents Phase 2 grading pytest timeouts on psf/requests (~100 s suite).
+evaluation:
+  max_time_minutes: 7.0
+  timeout_seconds: 240
+  max_tool_calls: 28
+  max_turns: 70
