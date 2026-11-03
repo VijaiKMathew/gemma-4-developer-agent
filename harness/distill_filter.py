@@ -22,7 +22,10 @@ from collections import Counter
 from pathlib import Path
 
 PROTECTED = re.compile(r"(?:^|[/\s])(?:tests?/|test_[^/]*\.py$|[^/]*_test\.py$|conftest\.py$|pytest\.ini$|pyproject\.toml$|setup\.cfg$|tox\.ini$)")
-OUTSIDE = re.compile(r"(?:^|[\s;&|=('\"])(/(?:wheels|kaggle|usr|etc|opt|var|tmp|root|home)\b[^\"'\s]*|/(?!workspace)(?:/|\s|$)|/(?!workspace)[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+)")
+# Leak lanes: reads that can expose upstream fixes for the package under test.
+# /opt (testbed conda interpreters), /tmp (scratch) and bare "/" are deliberately
+# not flagged - they appear in legitimate testbed observations (pytest banners).
+OUTSIDE = re.compile(r"(?:^|[\s;&|=('\"])(/(?:wheels|kaggle|usr|etc|root|home)\b[^\"'\s]*|/(?:site|dist)-packages/[^\s\"']+)|(?:(?:find|ls|cat|less|head|tail|grep|rg)\s+(?:-[A-Za-z]+\s+)*-?(?:\s*)?/ )")
 
 
 def _args_of(message: dict) -> list[str]:
@@ -50,6 +53,8 @@ def leak_index(messages: list[dict]) -> int:
         for v in _args_of(m):
             for span in OUTSIDE.finditer(v):
                 p = span.group(1)
+                if p is None:  # second branch: the find/ls/cat-on-root pattern itself is the hit
+                    return i
                 if p.startswith("//"):
                     continue
                 return i  # any absolute workspace-external reference is a leak lane
@@ -75,18 +80,44 @@ def patch_files(patch: str) -> list[str]:
     return re.findall(r"^\+\+\+ (?:b/)?(\S+)", patch, re.MULTILINE)
 
 
+def kit_messages(t: dict) -> list[list[dict]]:
+    """Message blocks of a serving-and-lora-verification-kit row.
+
+    Kit rows are not OpenAI-shaped: external tiers store `messages` (plus
+    `rendered_history`), native tiers store pre-rendered SFT examples where each
+    `sft_examples[i].request.messages` is one chat step. Every block is scanned;
+    a hit in any block drops the whole attempt.
+    """
+    blocks = []
+    if t.get("messages"):
+        blocks.append(t["messages"])
+    if t.get("rendered_history"):
+        blocks.append([{"tool_calls": [{"function": {"name": "rendered_history", "arguments": str(t["rendered_history"])}}]}])
+    for ex in t.get("sft_examples") or []:
+        req = (ex or {})
+        blocks.append((req.get("request") or {}).get("messages") or [])
+    return [b for b in blocks if b]
+
+
 def filter_trajectory(t: dict, empty_ids: set[str], max_loop: int) -> tuple[bool, str]:
-    tid = str(t.get("instance_id") or t.get("id") or "")
+    tid = str(t.get("instance_id") or t.get("id") or t.get("task_id") or "")
     if tid and tid in empty_ids:
         return False, f"{tid}: empty-patch-resolves task"
     msgs = t.get("messages") or []
-    li = leak_index(msgs)
-    if li != -1:
-        return False, f"{tid}: reads outside /workspace at message {li}"
+    blocks = kit_messages(t)
+    for bi, b in enumerate(blocks):
+        li = leak_index(b)
+        if li != -1:
+            return False, f"{tid}: reads outside /workspace in block {bi} at step {li}"
     gi = loop_index(msgs, max_loop)
     if gi != -1:
         return False, f"{tid}: identical-call loop at message {gi}"
-    patch = t.get("patch") or ""
+    patch = t.get("patch")
+    if patch is None and "files_changed" not in t:
+        # kit-native rows carry no standalone patch; their grader label is the record
+        return True, f"{tid}: ok (kit row, no standalone patch field)"
+    if patch is None:
+        patch = ""
     files = t.get("files_changed") or patch_files(patch)
     if not files:
         return False, f"{tid}: empty or unknown patch"

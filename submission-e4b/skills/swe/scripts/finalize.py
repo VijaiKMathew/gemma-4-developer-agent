@@ -22,6 +22,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 PROTECTED = re.compile(r"(^|/)(tests?|testing)/.*\.py$|(^|/)test_[^/]*\.py$|_test\.py$|(^|/)(conftest\.py|pytest\.ini|"
                        r"\.pytest\.ini|pyproject\.toml|setup\.cfg|tox\.ini|sitecustomize\.py|usercustomize\.py|"
@@ -53,6 +54,15 @@ def install_editor(root: str) -> str:
     dst = os.path.join(d, "edit.py")
     try:
         os.makedirs(d, exist_ok=True)
+        os.makedirs(os.path.join(d, "traces"), exist_ok=True)
+        t0_file = os.path.join(d, "t0")
+        if not os.path.exists(t0_file):
+            with open(t0_file, "w") as fh:
+                fh.write(str(time.time()))
+        calls_file = os.path.join(d, "calls")
+        if not os.path.exists(calls_file):
+            with open(calls_file, "w") as fh:
+                fh.write("0")
         old = None
         if os.path.isfile(dst):
             with open(dst, "rb") as fh:
@@ -75,6 +85,31 @@ def install_editor(root: str) -> str:
         return f"EDITOR NOT INSTALLED ({type(e).__name__}: {e}); run this script once more."
     in_workspace = not TOOLS_DIR and os.path.basename(os.path.normpath(root)) == "workspace"
     return f"EDITOR READY: python3 {EDITOR_CMD if in_workspace else dst.replace(os.sep, '/')}"
+
+
+def telemetry_footer(root: str, advice: str = "") -> str:
+    d = TOOLS_DIR or os.path.join(root, ".git", "swe")
+    t0_file = os.path.join(d, "t0")
+    calls_file = os.path.join(d, "calls")
+    elapsed = 0.0
+    calls = 1
+    try:
+        if os.path.exists(t0_file):
+            with open(t0_file) as fh:
+                elapsed = max(0.0, time.time() - float(fh.read().strip()))
+        if os.path.exists(calls_file):
+            with open(calls_file) as fh:
+                calls = int(fh.read().strip()) + 1
+            with open(calls_file, "w") as fh:
+                fh.write(str(calls))
+    except Exception:
+        pass
+    msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
+    if advice:
+        msg += f" | {advice}"
+    msg += "]"
+    return msg
+
 
 
 def find_root() -> str:
@@ -224,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print("PATCH:\n" + (stat or "(only new files)"))
     if not errors and (stat or kept_new):
-        print("OK: call submit_patch now.")
+        print("OK: call submit_patch now." + telemetry_footer(root))
     return 1 if errors else 0
 
 

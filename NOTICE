@@ -8,4 +8,11 @@ licensed CC BY 4.0:
 https://www.kaggle.com/datasets/dmitriigluzdov/gemma-4-task-soundness-and-local-results
 Derived from SWE-rebench-V2 (CC BY 4.0) and SWE-rebench-v2 clean Python tasks.
 
+The gemma-4 serving and LoRA verification kit (used only as a local research
+artifact; not redistributed in this repository) is by Dmitrii Gluzdov and
+incorporates Nebius trajectory/task data and White Circle task data, both
+CC BY 4.0; external repository excerpts retain their MIT, Apache 2.0, BSD or
+ISC terms; the teacher-model Apache-2.0 text ships as lora_teacher_licence.txt
+in that kit.
+
 Competition data is not included in this repository and is not redistributed.

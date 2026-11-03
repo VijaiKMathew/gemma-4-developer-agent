@@ -1,0 +1,8 @@
+# Small-model reference regime: temperature 0.2, top_p 1.0, 8,192 output,
+# 4,096 thinking, thought summaries retained.
+temperature: 0.2
+top_p: 1.0
+max_output_tokens: 8192
+thinking_config:
+  thinking_budget: 4096
+  include_thoughts: true

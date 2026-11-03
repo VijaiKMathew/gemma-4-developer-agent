@@ -12,6 +12,7 @@ data/reference
 data/snapshots/
 data/graphs/
 data/embeddings/
+data/distill/
 build/
 runs.csv
 logs/

@@ -80,3 +80,14 @@ From thread 750974 (Dmitrii, 31 private-registry tasks, official serving, 1×A10
 ## 10. Two-finals-slot strategy note
 
 The bonus must be one of the team's two final selections (thread 751104). The main-track finals pick and the bonus pick are one decision: keep them decorrelated rather than two variants of the same 31B harness — a plausible split is one main-track config + one E4B/E2B best-effort, because byte-identical reruns flip 0.01–0.02 anyway (thread 747248 notes) while cross-track coverage buys both bands. Re-evaluate after any small-model panel measurement.
+
+## 11. LoRA lane (updated 2026-11-03): verification kit specifics
+
+Data source: `dmitriigluzdov/gemma-4-serving-and-lora-verification-kit` (downloaded to a local work dir; **not committed**). From its `lora_recipe.md`:
+- Tiers: **native** = 103 resolved 31B trajectories on 55 tasks (saved `prompt_token_ids`/`completion_token_ids` + `loss_mask`, reasoning persisted); **external A** = 14 strict-conversion trajectories; **B** = 729 tasks; **B2** = 824 more attempts on 473 B tasks (use `max_attempts_per_issue`); **native unresolved** = 56 attempts — failure analysis / preference pairs only, never positive training.
+- Loader: `lora_data.iter_steps(D, tiers=..., max_context_tokens=16384|32768)`; at 16,384 context native+A+B ≈ 15,192 steps; at 32,768 all 56,702 positive steps.
+- Mixture rule from the recipe: split tiers by repository before tuning; mixture benefit unmeasured.
+- **Adapter discipline:** packaged w4a16 serving weights cannot take PEFT directly — build a bf16 training copy of the 31B checkpoint; serve adapters only via `adapters/<name>/` + `adapter: <name>` in `agent.yaml`; sweep `lora_alpha/r` (zero score reported at effective scale 2.0 — `check_submission.py` warns); `probe_adapter_effect.py` must show an output effect before any local comparison.
+- The kit's `lora_sanitize.py` is privacy redaction only — it does **not** implement competition hygiene. Our lane adds `harness/distill_filter.py`: external-path leak cut, empty-patch exclusion, protected-file-only patch rejection, ≥3-identical-call loop drop, `--report` receipts.
+
+Measured 2026-11-03: `lora_native_resolved.jsonl` → **100/103 kept, 3 dropped** for reads outside `/workspace` (`data/distill/native_resolved_clean.jsonl`, receipt `build/distill_report_native.json`). External-path reads of the wheels lane exist inside the kit's own native recordings — no tier ships unfiltered into training. Kit-native rows carry no standalone patch field, so their grader labels are kept.
