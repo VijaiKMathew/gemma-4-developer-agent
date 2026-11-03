@@ -16,8 +16,18 @@ PANEL = ROOT / "configs" / "panel.json"
 TASKS = ROOT / "data" / "raw" / "tasks.jsonl"
 
 
-def load_panel(path: Path = PANEL) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+def load_panel(path: Path | None = None) -> dict:
+    return json.loads((path or PANEL).read_text(encoding="utf-8"))
+
+
+def tasks_available() -> bool:
+    """True when the gitignored competition tasks exist in this checkout.
+
+    A clean worktree only checks tracked files, so ``data/raw`` is absent until
+    ``harness.fetch_data`` runs or the caller symlinks it from the main checkout.
+    Callers (tests, panels) must use this to skip rather than crash when data is missing.
+    """
+    return TASKS.is_file()
 
 
 def task_ids(name: str = "discriminating", panel: dict | None = None) -> list[str]:
@@ -40,7 +50,13 @@ def select(name: str = "discriminating", n: int | None = None, seed: int = 0, re
     return ids
 
 
-def load_tasks(path: Path = TASKS) -> dict[str, dict]:
+def load_tasks(path: Path | None = None) -> dict[str, dict]:
+    path = path or TASKS
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"{path} not found: competition data is gitignored; run "
+            "`uv run python -m harness.fetch_data --all` or symlink data/raw from the main checkout"
+        )
     out: dict[str, dict] = {}
     with path.open(encoding="utf-8") as fh:
         for line in fh:

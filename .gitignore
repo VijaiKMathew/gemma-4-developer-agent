@@ -1,12 +1,14 @@
 .venv/
-third_party/
 __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
-data/raw/
-data/reference/
+# slash-less: matches both the real directory (fetch_data) and a symlink to the
+# main checkout's copy (git worktree setup, docs/runbook.md §0)
+third_party
+data/raw
+data/reference
 data/snapshots/
 data/graphs/
 data/embeddings/
@@ -16,7 +18,9 @@ logs/
 .scratch/
 .worktrees/
 *.zip
-data/wheels/
+# data/wheels is a TRACKED wheelhouse (setup_official needs it in clean checkouts);
+# never ignore it, or future wheel additions hide from git status.
+data/wheels/_staging/
 data/envs/
 kernels/agent_eval*/run_agent_eval.py
 kernels/agent_eval*/panel.json

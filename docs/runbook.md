@@ -1,5 +1,29 @@
 # Daily Runbook
 
+## 0. Fresh checkout / git worktree
+
+A clean worktree only checks out tracked files: `configs/`, `candidates/`, and the
+tracked wheelhouse `data/wheels/`. The competition data (`data/raw`, `data/reference`)
+and the official compiler env (`third_party/venv`) are gitignored and absent.
+
+Wire them up from the main checkout (data is not re-downloadable per-file without the
+Kaggle credentials, and never re-committed):
+
+```bash
+MAIN=/Users/vijaikm/Documents/Other-AI-stuff/kaggle/gemma-4-developer-agent
+ln -s "$MAIN/data/raw" data/raw          # tasks.jsonl, leaderboard, snapshots pointers
+ln -s "$MAIN/data/reference" data/reference
+ln -s "$MAIN/third_party" third_party    # official compiler venv (if built)
+uv venv --python 3.13 && uv pip install -r pyproject.toml
+# or, if credentials are configured: uv run python -m harness.fetch_data --all
+```
+
+Without the symlinks `uv run pytest -q` still passes: data-dependent tests
+(e.g. `tests/test_panel.py::test_repo_filter`) **skip** via `harness.panel.tasks_available()`,
+and official-env tests skip via their own `skipif`. Panel selection itself works
+anywhere because `configs/panel.json` is tracked. Do **not** commit `data/raw` or
+`third_party`; `data/wheels/` is tracked on purpose — keep it out of `.gitignore`.
+
 ## 1. Status
 
 ```bash

@@ -36,6 +36,10 @@ uv run pytest -q
 uv run python -m harness.verify
 ```
 
+Data-dependent tests skip cleanly (not fail) when the gitignored `data/raw` is absent —
+so `uv run pytest -q` passes in a fresh clone or worktree; symlink the data or run
+`fetch_data` to opt back in. See `docs/runbook.md` §0 for worktree setup.
+
 ## Layout
 
 | Path | Purpose |
