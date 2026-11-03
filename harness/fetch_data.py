@@ -89,6 +89,27 @@ def fetch_competition_files(force: bool = False) -> dict[str, Path]:
     return out
 
 
+def _safe_extract_zip(archive: Path, destination: Path) -> None:
+    """Extract a Kaggle dataset archive without letting member paths escape the destination."""
+    destination.mkdir(parents=True, exist_ok=True)
+    base = destination.resolve()
+    with zipfile.ZipFile(archive) as z:
+        for member in z.infolist():
+            if not member.filename or member.is_dir():
+                continue
+            target = (base / member.filename).resolve()
+            if target != base and base not in target.parents:
+                raise RuntimeError(f"unsafe zip member path: {member.filename}")
+        for member in z.infolist():
+            target = (base / member.filename).resolve()
+            if member.is_dir():
+                if base not in target.parents:
+                    raise RuntimeError(f"unsafe zip directory path: {member.filename}")
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            z.extract(member, destination)
+
 def _download_dataset_file(dataset: str, name: str, dest_dir: Path, force: bool = False) -> Path:
     dest = dest_dir / Path(name).name
     if dest.exists() and not force:
@@ -99,8 +120,7 @@ def _download_dataset_file(dataset: str, name: str, dest_dir: Path, force: bool 
     kaggle("datasets", "download", "-d", dataset, "-f", name, "-p", str(staging), "--force")
     archive = staging / f"{dataset.split('/')[-1]}.zip"
     if archive.exists():
-        with zipfile.ZipFile(archive) as z:
-            z.extractall(staging)
+        _safe_extract_zip(archive, staging)
         archive.unlink()
     produced = staging / name
     if not produced.exists():
