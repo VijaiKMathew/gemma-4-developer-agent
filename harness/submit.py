@@ -64,12 +64,16 @@ def pending() -> list[str]:
 
 
 def acquire_lock(timeout_min: float = 0.0) -> Path:
-    """Create build/submit.lock exclusively so two submits cannot interleave."""
+    """Create build/submit.lock atomically so no waiter can observe a pid-less lock."""
     LOCK.parent.mkdir(parents=True, exist_ok=True)
     deadline = time.time() + timeout_min * 60
     while True:
+        tmp = LOCK.with_name(f"{LOCK.name}.{os.getpid()}.tmp")
         try:
-            fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            with open(tmp, "w", encoding="utf-8") as fh:
+                fh.write(f"{os.getpid()}\n")
+            os.link(tmp, LOCK)
+            return LOCK
         except FileExistsError:
             if _lock_stale():
                 LOCK.unlink(missing_ok=True)
@@ -77,10 +81,8 @@ def acquire_lock(timeout_min: float = 0.0) -> Path:
             if time.time() >= deadline:
                 raise SystemExit(f"another submit holds {LOCK}; one submission at a time")
             time.sleep(5)
-            continue
-        with os.fdopen(fd, "w") as fh:
-            fh.write(str(os.getpid()))
-        return LOCK
+        finally:
+            tmp.unlink(missing_ok=True)
 
 
 def _lock_stale() -> bool:
@@ -97,7 +99,14 @@ def _lock_stale() -> bool:
     return False
 
 
-def release_lock() -> None:
+def release_lock(expected_pid: int | None = None) -> None:
+    """Remove the lock only if it still belongs to this process."""
+    try:
+        owner = int(LOCK.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return
+    if expected_pid is not None and owner != expected_pid:
+        return
     LOCK.unlink(missing_ok=True)
 
 
@@ -175,7 +184,7 @@ def budget_gate(info: dict, summary_path: Path | None = None, expected_tag: str 
         if expected_sha and summary.get("sha256") != expected_sha:
             return False, f"measured summary sha256 {summary.get('sha256')!r} != candidate {expected_sha[:12]}"
         try:
-            g = guard.from_summary(summary_path)
+            g = guard.from_summary_obj(summary, str(summary_path))
         except (OSError, ValueError) as e:
             return False, f"measured summary {summary_path} unreadable: {e}"
         return bool(g["ok"]), f"projected {g['projected_hours']} h from {summary_path}"
@@ -213,10 +222,10 @@ def submit(tag: str, hypothesis: str, dry_run: bool = False, measured_summary: P
             if pend:
                 raise SystemExit(f"a submission is still pending: {pend}")
             zip_bytes = (Path(td) / "submission.zip").read_bytes()
-            write_kernel(zip_bytes, info["zip_sha256"], tag)
             if dry_run:
                 print(f"dry run ok: {tag} sha {info['zip_sha256'][:12]}")
                 return 0
+            write_kernel(zip_bytes, info["zip_sha256"], tag)
             out = kaggle("kernels", "push", "-p", str(KERNEL_DIR))
             m = re.search(r"version (\d+)", out)
             if not m:
@@ -245,7 +254,7 @@ def submit(tag: str, hypothesis: str, dry_run: bool = False, measured_summary: P
             ledger.append(tag, info["zip_sha256"], "PENDING", f"kernel v{version}; {hypothesis}")
             print(f"submitted {tag} ({info['zip_sha256'][:12]}), kernel version {version}")
         finally:
-            release_lock()
+            release_lock(os.getpid())
     return 0
 
 

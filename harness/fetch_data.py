@@ -103,7 +103,7 @@ def _safe_extract_zip(archive: Path, destination: Path) -> None:
         for member in z.infolist():
             target = (base / member.filename).resolve()
             if member.is_dir():
-                if base not in target.parents:
+                if target != base and base not in target.parents:
                     raise RuntimeError(f"unsafe zip directory path: {member.filename}")
                 target.mkdir(parents=True, exist_ok=True)
                 continue
