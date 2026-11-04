@@ -120,7 +120,7 @@ def apply_patch(workspace: Path, patch: str) -> tuple[bool, str]:
     patch = normalize_patch_newline(patch)
     if not patch:
         return False, "empty patch"
-    pf = workspace.parent / "_candidate.patch"
+    pf = (workspace.parent / "_candidate.patch").resolve()
     pf.write_text(patch, encoding="utf-8")
     last = ""
     for args in (
@@ -170,10 +170,11 @@ def ensure_env(repo: str, workspace: Path, timeout: int = 900) -> Path:
 
 def workspace_pythonpath(workspace: Path) -> str:
     """Include workspace/src before workspace when a src/ layout exists (e.g. psf/requests)."""
-    src = workspace / "src"
+    ws = workspace.resolve() if workspace.exists() else workspace
+    src = ws / "src"
     if src.is_dir():
-        return f"{src}{os.pathsep}{workspace}"
-    return str(workspace)
+        return f"{src}{os.pathsep}{ws}"
+    return str(ws)
 
 
 def run_tests(workspace: Path, test_patch: str, python: Path, timeout: int = 300) -> GradeResult:
@@ -181,7 +182,7 @@ def run_tests(workspace: Path, test_patch: str, python: Path, timeout: int = 300
     paths = paths_from_test_patch(test_patch)
     if not paths:
         return GradeResult(False, -1, "", [], "no test paths in test_patch")
-    pf = workspace.parent / "_test.patch"
+    pf = (workspace.parent / "_test.patch").resolve()
     pf.write_text(test_patch, encoding="utf-8")
     r = git(workspace, "apply", "--unsafe-paths", "-p1", str(pf))
     if r.returncode != 0:
@@ -189,7 +190,7 @@ def run_tests(workspace: Path, test_patch: str, python: Path, timeout: int = 300
         if r.returncode != 0:
             return GradeResult(False, r.returncode, (r.stdout + r.stderr)[-4000:], paths, "test patch failed")
     env = {**os.environ, "PYTHONPATH": workspace_pythonpath(workspace), "PYTHONNOUSERSITE": "1"}
-    cmd = [str(python), "-m", "pytest", *paths, "-x", "-q", "-p", "no:cacheprovider", "-o", "addopts=", "-o", "asyncio_default_fixture_loop_scope=function", "-W", "ignore::DeprecationWarning", "-W", "ignore::PendingDeprecationWarning"]
+    cmd = [str(python), "-m", "pytest", *paths, "-x", "-q", "-p", "no:cacheprovider", "-o", "addopts=", "-o", "asyncio_default_fixture_loop_scope=function", "-W", "ignore::DeprecationWarning", "-W", "ignore::PendingDeprecationWarning", "-W", "ignore::pytest.PytestConfigWarning", "-W", "ignore::pytest.PytestRemovedIn10Warning"]
     r = subprocess.run(cmd, cwd=workspace, capture_output=True, text=True, timeout=timeout, env=env, check=False)
     out = (r.stdout + r.stderr)[-8000:]
     return GradeResult(r.returncode == 0, r.returncode, out, paths)
