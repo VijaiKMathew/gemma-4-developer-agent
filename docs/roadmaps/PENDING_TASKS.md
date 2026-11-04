@@ -42,3 +42,9 @@
 ## Explicitly closed (do not reopen)
 
 Multi-agent voting · generic trajectory SFT · thinking disabled · full-repo pytest · graph-only navigation · ParallelAgent · time-awareness prompting · per-task best-of-N/MCTS · 12B speed play · coder–analyzer split (+1/129) · voting reviewers.
+
+## Local-sandbox & concurrent-session sync (2026-11-04)
+
+- [x] **L-1 Repair fastapi/httpx/requests family parity in the local sandbox.** Fixed in `harness/local_sandbox.py` and `harness/grade.py`: `align_workspace_wheels` strips self-shadowing repo packages (`fastapi-0.141.1`) from `site-packages`, aligns `starlette` to the `pyproject.toml` constraint (`starlette-0.50.0` instead of `1.6.0`), pins `pytest==9.1.1`, removes the invalid `-W ignore::starlette.exceptions.StarletteDeprecationWarning` CLI filter, and resolves relative workspace paths in `grade.workspace_pythonpath`. Verified: `fastapi_13207` ✔ (6 passed), `httpx_3672` ✔ (24 passed), `requests_7315` ✔ (1 passed), `requests_7427` ✔ (216 passed), and all local `rich_*` snapshots ✔.
+- [x] **L-2 Sandbox grader for kernel outputs.** Implemented `--regrade-kernel` (`regrade_kernel_run` / `regrade_captured_row`) in `harness/local_sandbox.py`. Verified on `results/kaggle_eval_S1`: reproduces **16/21 resolved (`21/21` = 100% agreement)** with live sandbox pytest verification on all locally cached snapshots. Covered by `tests/test_local_sandbox.py`.
+- [x] **L-3 Concurrent-writer protocol.** All changes developed in isolated `.worktrees/` branches, verified with full pytest + candidate verification, and merged cleanly into `main`.
