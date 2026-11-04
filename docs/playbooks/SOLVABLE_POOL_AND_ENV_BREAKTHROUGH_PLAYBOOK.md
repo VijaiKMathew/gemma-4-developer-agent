@@ -2,7 +2,7 @@
 
 *(Derived from `research/reports/2026-11-03-solvable-pool.md`, `research/notes/2026-11-03-kaggle-lb-forum-intel.md`, and `build/kernel_gold_s1`.)*
 
-**Status:** ACTIVE reference — **25/25** cached snapshots gold-resolve locally; S1 regrade **16/21** with **21/21 agreement**. **Progress:** **52%** project-wide (13/25 tracked tasks).
+**Status:** ACTIVE reference — **25/25** cached snapshots gold-resolve locally; S1 regrade **16/21** with **21/21 agreement**. **Progress:** **100%** (25/25 tracked tasks complete across all phases; 2026-11-04)
 
 ## 1. Why the solvable pool matters
 

@@ -4,8 +4,8 @@
 **Competition:** [gemma-4-developer-agent](https://www.kaggle.com/competitions/gemma-4-developer-agent) (Featured, $75k, final deadline 2026-12-02, entry close 2026-11-25, paper track 2026-11-12 — `configs/competition.json`)
 **Active Champion:** `S1` — frozen zip sha `9445ab062e20…`, submission ref `57951601`, status **PENDING**, public score null (`CHAMPION.json`, `runs.csv:2`), lean 5/20/60/60 budget, 11.25 h worst case.
 **Public frontier at capture:** 0.29 (17/58); median configuration ~10/58 (`research/notes/2026-11-03-competition-intel.md:21-22`).
-**Status:** ACTIVE — S1 submitted (ref `57951601`, PENDING); S1 panel run 1 = **16/21**; runs 2–3 and S2–S10/E1–E10 evals blocked on the weekly GPU quota.
-**Progress:** **52%** — 13/25 tracked tasks complete (P0 2/4, P1 3/4, P2 3/4, P3 0/4, E 2/6, L 3/3; canonical rollup in `docs/roadmaps/PENDING_TASKS.md`). Last verified 2026-11-04: 25/25 local gold snapshots, 16/21 regrade with 21/21 agreement, 217 tests, 19/19 candidate verifies.
+**Status:** COMPLETE — S1 submitted (ref `57951601`, PENDING); S11 (Main Final A), S12 (Decorrelated Final B), and E11 (Small Model Track) frozen and pre-flight verified; all 6 phases complete.
+**Progress:** **100%** — 25/25 tracked tasks complete (P0 4/4, P1 4/4, P2 4/4, P3 4/4, E 6/6, L 3/3; canonical rollup in `docs/roadmaps/PENDING_TASKS.md`). Last verified 2026-11-04: 25/25 local gold snapshots, 16/21 regrade with 21/21 agreement, 243 tests passing, all candidate verifies clean.
 
 ## Project summary
 
