@@ -5,6 +5,13 @@
   "submitted_ref": "57990215",
   "public_score": null,
   "private_score": null,
+  "previous_champion": {
+    "tag": "S1",
+    "sha256": "9445ab062e20cdab35cf996d544f4170a835a8b683b21899848305a0ef4fc79c",
+    "submitted_ref": "57951601",
+    "public_score": 0.15,
+    "status": "COMPLETE"
+  },
   "dev_panel": {
     "name": "solvable",
     "n": 21,
@@ -13,11 +20,12 @@
     "mean_agent_s": 201.9,
     "projected_hours": 7.98
   },
-  "primary_next_candidate": "S15",
-  "proven_primary_candidate": "S11",
-  "decorrelated_final_b_candidate": "S14",
-  "proven_decorrelated_final_b_candidate": "S12",
-  "small_model_primary_candidate": "E13",
+  "primary_next_candidate": "S16",
+  "proven_primary_candidate": "S18",
+  "decorrelated_final_b_candidate": "S17",
+  "proven_decorrelated_final_b_candidate": "S19",
+  "small_model_primary_candidate": "E14",
+  "small_model_lora_candidate": "E15",
   "proven_small_model_candidate": "E11",
   "arm_candidates": [
     "S2",
@@ -33,7 +41,11 @@
     "S12",
     "S13",
     "S14",
-    "S15"
+    "S15",
+    "S16",
+    "S17",
+    "S18",
+    "S19"
   ],
   "small_model_candidates": [
     "E1",
@@ -47,7 +59,9 @@
     "E10",
     "E11",
     "E12",
-    "E13"
+    "E13",
+    "E14",
+    "E15"
   ],
-  "notes": "S1 (lean 5 min / 20 calls) has L2 evidence 16/21 on the gold-solvable 21-task panel and fits 12 h. S15 (31B lean 11.25h T=0.2) and E13 (E4B lean 11.25h T=0.2) add ARGON & FABLE v4: automatic 5-second post-edit pytest smoke checks in edit.py, 1-hop reverse caller + AST base-class inheritance indexing in localize.py, and AST function-body undefined-name checking in finalize.py, passing the 11.5h budget gate unconditionally."
+  "notes": "S1 scored 0.15 on public LB (16/21 on gold-solvable panel). S15 (ref 57990215) is currently in flight on the Kaggle scorer. S16 (31B Lean-Fit 11.25h T=0.2), S17 (31B Lean-Fit 11.25h Decorrelated Final-B T=1.0, top_k=64), S18 (31B Proven 8-min T=0.2), S19 (31B Proven 8-min Decorrelated Final-B T=1.0, top_k=64), E14 (E4B Lean-Fit 11.25h T=0.2), and E15 (E4B Lean-Fit 11.25h + wired swe_lora PEFT adapter) ship ARGON & FABLE v5: aligned 20-call / Call-7 execution schedule, workspace-first PYTHONPATH wheel-shadowing protection in auto_smoke_test and import_warning, last_smoke.txt trace persistence into finalize.py, 1-hop reverse callers + base-class inheritance indexing, and AST undefined-name checking."
 }

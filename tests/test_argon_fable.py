@@ -1,4 +1,4 @@
-"""Tests for the ARGON & FABLE breakthrough roadmap implementations (v2 & v3).
+"""Tests for the ARGON & FABLE breakthrough roadmap implementations (v2, v3, v4, & v5).
 
 Covers:
 1. edit.py 6-tier matcher including high-confidence fuzzy matching (>= 0.92),
@@ -14,8 +14,11 @@ Covers:
    promotion gate.
 5. harness/lora_prep.py panel disjointness verification, QAT-aligned SFT turn
    formatting, and PEFT adapter_config.json validation.
-6. Exact script and prompt parity across submission variants and zero warnings
-   in harness.audit_config across S11, S12 (decorrelated Final-B), and E11.
+6. v4 & v5 upgrades: automatic 5s post-edit pytest smoke check with workspace-first
+   PYTHONPATH wheel-shadowing protection (_workspace_env), .git/swe/traces/last_smoke.txt
+   persistence into finalize.py, 1-hop reverse callers + base-class inheritance indexing,
+   AST function-body undefined-name checking (with TypeAlias builtin), and zero warnings
+   in harness.audit_config across S11-S19 and E11-E15.
 """
 
 from __future__ import annotations
@@ -306,7 +309,7 @@ def test_v4_auto_smoke_test_reverse_callers_and_ast_undefined_check(tmp_path):
     cg_ranked = localize.rank_call_graph(idx, ["rich.file_proxy._low_level_flush"])
     assert "rich.file_proxy.FileProxy.write_proxy" in cg_ranked
 
-    # 2. Automatic 5-second post-edit pytest smoke check in edit.py v4
+    # 2. Automatic 5-second post-edit pytest smoke check in edit.py v4/v5
     ws = tmp_path / "workspace"
     (ws / ".git" / "swe" / "traces").mkdir(parents=True)
     (ws / "pkg").mkdir()
@@ -326,7 +329,9 @@ def test_v4_auto_smoke_test_reverse_callers_and_ast_undefined_check(tmp_path):
     pass_smoke = edit.auto_smoke_test(str(ws), "pkg/calc.py")
     assert "AUTO-VERIFY: PASSED (tests/test_calc.py -k test_add_basic)" in pass_smoke
 
-    # 3. AST undefined-name check in finalize.py v4
+    # 3. AST undefined-name check in finalize.py v4/v5 + TypeAlias builtin fix
+    assert "TypeAlias" in finalize.BUILTINS_SET
+    assert " TypeAlias" not in finalize.BUILTINS_SET
     bad_src = (
         "from __future__ import annotations\n"
         "import os\n\n"
@@ -339,6 +344,14 @@ def test_v4_auto_smoke_test_reverse_callers_and_ast_undefined_check(tmp_path):
     undef = finalize.ast_undefined_errors(bad_src.encode("utf-8"), "pkg/calc.py")
     assert len(undef) == 1
     assert "undefined name 'missing_helper_fn' in compute()" in undef[0]
+
+    # 4. v5 _workspace_env PYTHONPATH wheel-shadowing protection & last_smoke.txt trace persistence
+    ws_env = edit._workspace_env(str(ws))
+    assert ws_env["PYTHONPATH"].startswith(str(ws))
+    assert (ws / ".git" / "swe" / "traces" / "last_smoke.txt").is_file()
+    assert "PASSED (tests/test_calc.py -k test_add_basic)" in (
+        ws / ".git" / "swe" / "traces" / "last_smoke.txt"
+    ).read_text(encoding="utf-8")
 
 
 def test_submission_variants_parity_and_zero_audit_warnings():
@@ -371,9 +384,15 @@ def test_submission_variants_parity_and_zero_audit_warnings():
         ROOT / "candidates" / "S13" / "bundle",
         ROOT / "candidates" / "S14" / "bundle",
         ROOT / "candidates" / "S15" / "bundle",
+        ROOT / "candidates" / "S16" / "bundle",
+        ROOT / "candidates" / "S17" / "bundle",
+        ROOT / "candidates" / "S18" / "bundle",
+        ROOT / "candidates" / "S19" / "bundle",
         ROOT / "candidates" / "E11" / "bundle",
         ROOT / "candidates" / "E12" / "bundle",
         ROOT / "candidates" / "E13" / "bundle",
+        ROOT / "candidates" / "E14" / "bundle",
+        ROOT / "candidates" / "E15" / "bundle",
     ):
         rep = audit_config.audit(target)
         assert not rep["warnings"], f"unexpected audit warnings on {target}: {rep['warnings']}"

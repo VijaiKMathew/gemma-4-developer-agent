@@ -8,7 +8,8 @@ and 31B tracks targeting the C9 wrong-file localization failure cohort:
 3. Converts trajectories into QAT-aligned SFT training pairs with concise `<|channel>thought` and `STATE:` blocks.
 4. Generates PEFT `adapter_config.json` adhering strictly to allowed target modules (`q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`) with unit scaling ($\alpha = r$).
 5. Validates the generated adapter configuration using `lora_prep.validate_adapter_config`.
-6. Stages trained `adapter_config.json` and `adapter_model.safetensors` into an agent submission bundle.
+6. Stages trained `adapter_config.json` and `adapter_model.safetensors` into an agent submission bundle
+   and wires `adapter: <name>` in `agent.yaml`.
 """
 from __future__ import annotations
 
@@ -104,8 +105,13 @@ def prepare_lora_dataset(
     }
 
 
-def inject_adapter_into_bundle(adapter_dir: Path, bundle_dir: Path, adapter_subpath: str = "adapters/swe_lora") -> Path:
-    """Validate a trained LoRA adapter directory and copy it into an agent submission bundle."""
+def inject_adapter_into_bundle(
+    adapter_dir: Path,
+    bundle_dir: Path,
+    adapter_subpath: str = "adapters/swe_lora",
+    wire_agent_yaml: bool = True,
+) -> Path:
+    """Validate a trained LoRA adapter directory, copy it into an agent bundle, and wire agent.yaml."""
     cfg_path = adapter_dir / "adapter_config.json"
     if not cfg_path.is_file():
         raise FileNotFoundError(f"Missing adapter_config.json in {adapter_dir}")
@@ -122,6 +128,28 @@ def inject_adapter_into_bundle(adapter_dir: Path, bundle_dir: Path, adapter_subp
     dst.mkdir(parents=True, exist_ok=True)
     shutil.copy2(cfg_path, dst / "adapter_config.json")
     shutil.copy2(weights_path, dst / "adapter_model.safetensors")
+
+    adapter_name = (
+        Path(adapter_subpath).relative_to("adapters").as_posix().replace("/", "_")
+        if adapter_subpath.startswith("adapters/")
+        else Path(adapter_subpath).name
+    )
+    agent_yaml = bundle_dir / "agent.yaml"
+    if wire_agent_yaml and agent_yaml.is_file():
+        raw = agent_yaml.read_text(encoding="utf-8")
+        if "\nadapter:" not in raw and not raw.startswith("adapter:"):
+            lines = raw.splitlines()
+            out_lines: list[str] = []
+            inserted = False
+            for ln in lines:
+                out_lines.append(ln)
+                if not inserted and ln.strip().startswith("model:"):
+                    out_lines.append(f"adapter: {adapter_name}")
+                    inserted = True
+            if not inserted:
+                out_lines.append(f"adapter: {adapter_name}")
+            agent_yaml.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+
     return dst
 
 

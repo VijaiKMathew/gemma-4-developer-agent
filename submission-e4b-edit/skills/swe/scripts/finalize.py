@@ -37,7 +37,7 @@ SCRATCH = re.compile(r"^(repro\w*|reproduce\w*|debug\w*|scratch\w*|tmp\w*|temp\w
 BUILTINS_SET = frozenset(dir(builtins)) | frozenset({
     "__name__", "__file__", "__doc__", "__package__", "__spec__", "__annotations__",
     "__dict__", "__class__", "__all__", "__path__", "__loader__", "__cached__",
-    "__builtins__", "TYPE_CHECKING", "Self", "NotRequired", "Required", " TypeAlias",
+    "__builtins__", "TYPE_CHECKING", "Self", "NotRequired", "Required", "TypeAlias",
 })
 
 # ---- editor install (kept identical in localize.py and finalize.py; a test checks parity) ----
@@ -303,10 +303,21 @@ def importable(root: str, path: str) -> str | None:
     return ".".join(parts)
 
 
+def _workspace_env(root: str) -> dict[str, str]:
+    """Environment with PYTHONDONTWRITEBYTECODE=1 and workspace (/src + root) prepended to PYTHONPATH so
+    pre-installed site-packages wheels never shadow the edited workspace source."""
+    src_dir = os.path.join(root, "src")
+    paths = [src_dir, root] if os.path.isdir(src_dir) else [root]
+    old_pp = os.environ.get("PYTHONPATH", "")
+    if old_pp:
+        paths.append(old_pp)
+    return {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": os.pathsep.join(paths)}
+
+
 def import_errors(root: str, changed_py: list[str]) -> tuple[list[str], list[str]]:
     """(errors caused by the change, other import failures) for up to IMPORT_MAX_MODULES changed modules."""
     caused, other = [], []
-    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}  # no __pycache__ in the workspace
+    env = _workspace_env(root)
     mods = [(p, m) for p in changed_py if (m := importable(root, p))][:IMPORT_MAX_MODULES]
     for path, mod in mods:
         cwd = os.path.join(root, "src") if path.startswith("src/") else root
@@ -404,7 +415,17 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print("PATCH:\n" + (stat or "(only new files)"))
     if not errors and (stat or kept_new):
-        print("OK: call submit_patch now." + telemetry_footer(root))
+        smoke_note = ""
+        try:
+            sm_file = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces", "last_smoke.txt")
+            if os.path.isfile(sm_file):
+                with open(sm_file, encoding="utf-8") as fh:
+                    sm_txt = fh.read().strip()
+                if sm_txt:
+                    smoke_note = f" [LAST SMOKE TEST: {sm_txt}]"
+        except OSError:
+            pass
+        print("OK: call submit_patch now." + smoke_note + telemetry_footer(root))
     return 1 if errors else 0
 
 
