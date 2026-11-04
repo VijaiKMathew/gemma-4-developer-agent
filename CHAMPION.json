@@ -1,9 +1,9 @@
 {
   "tag": "S1",
   "sha256": "9445ab062e20f5af51ceb1808c2e936a27e83470047da8d9c98e9cc814db40f2",
-  "status": "measured_baseline_pending_lb",
+  "status": "scored_baseline_0.15",
   "submitted_ref": "57951601",
-  "public_score": null,
+  "public_score": 0.15,
   "private_score": null,
   "dev_panel": {
     "name": "solvable",
@@ -19,7 +19,35 @@
   "proven_decorrelated_final_b_candidate": "S12",
   "small_model_primary_candidate": "E13",
   "proven_small_model_candidate": "E11",
-  "arm_candidates": ["S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12", "S13", "S14", "S15"],
-  "small_model_candidates": ["E1", "E2", "E3", "E4", "E5", "E6", "E8", "E9", "E10", "E11", "E12", "E13"],
+  "arm_candidates": [
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6",
+    "S7",
+    "S8",
+    "S9",
+    "S10",
+    "S11",
+    "S12",
+    "S13",
+    "S14",
+    "S15"
+  ],
+  "small_model_candidates": [
+    "E1",
+    "E2",
+    "E3",
+    "E4",
+    "E5",
+    "E6",
+    "E8",
+    "E9",
+    "E10",
+    "E11",
+    "E12",
+    "E13"
+  ],
   "notes": "S1 (lean 5 min / 20 calls) has L2 evidence 16/21 on the gold-solvable 21-task panel and fits 12 h. S15 (31B lean 11.25h T=0.2) and E13 (E4B lean 11.25h T=0.2) add ARGON & FABLE v4: automatic 5-second post-edit pytest smoke checks in edit.py, 1-hop reverse caller + AST base-class inheritance indexing in localize.py, and AST function-body undefined-name checking in finalize.py, passing the 11.5h budget gate unconditionally."
 }
