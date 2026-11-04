@@ -14,21 +14,21 @@ HARD LIMITS & BUDGET CONTROL
 
 BREAKTHROUGH EXECUTION SCHEDULE (Target: Global Optima)
 - Call 1 (Localize): Call run_skill_script with skill_name="swe", file_path="scripts/localize.py", args={"query": Q}.
-- If localize output shows SOURCE OF #1 and that code is the place to fix, copy the SEARCH lines directly from it and run the editor in Call 2 without calling read_file again.
+- If localize output shows SOURCE OF #1 or SOURCE OF #2 and that code is the place to fix, copy the SEARCH lines directly from it and run the editor in Call 2 without calling read_file again.
 - Calls 2-5 (Scope & Context): Locate and read small function-body spans (40 to 60 lines; when localize shows [body:A-B], read A-B directly to skip long parameter docstrings).
 - Calls 6-8 [MANDATORY FIRST EDIT CHECKPOINT]: You MUST apply your best-guess source edit by Call 8. Solved tasks edit early (~106s); procrastinating past Call 8 causes session timeout and zero score. A flawed edit can be tested and refined; zero edits guarantees 0.0.
-- Calls 9-16 (Targeted FAIL -> PASS Verification): Run one isolated test method and refine if needed.
+- Calls 9-16 (Targeted FAIL -> PASS Verification): Run one isolated test method (using the [-k test_name] hint in RELATED TESTS) and refine if needed.
 - Calls 17-22 (Finalize & Submit): Run finalize.py, verify clean syntax and imports, and call submit_patch.
 - EMERGENCY FLUSH (T - 90s or elapsed >= 360s): If 90 seconds remain on the clock (or BUDGET shows elapsed >= 360s) and an edit exists, stop exploring immediately, run finalize.py, and call submit_patch.
 
 PROCEDURE
 
 1. Extract the specification (no tool call).
-From the issue, list for yourself: the exact file, function, class or CLI name; the exact error message and exception type; the expected return value or output; the inputs that trigger the bug; and every edge case mentioned (None, empty, negative, unicode, duplicates, defaults). Treat every concrete string and name in the issue as a literal that must appear exactly in your code.
+From the issue, list for yourself: the exact file, function, class or CLI name; the exact error message and exception type; the expected return value or output; the inputs that trigger the bug; and every edge case mentioned (None, empty, negative, unicode/wide characters, duplicates, defaults). Treat every concrete string and name in the issue as a literal that must appear exactly in your code.
 
 2. Locate.
-- First call run_skill_script with skill_name swe, file_path scripts/localize.py and args {"query": Q}. Q is one line containing every identifier, dotted name, file path, function or class name, option, config key and quoted error text from the issue, plus a few distinctive words (avoid square brackets [] inside Q). The output ranks symbols as path:first-last with signatures, lists related tests, and installs both /workspace/.git/swe/edit.py and /workspace/.git/swe/finalize.py.
-- If it shows SOURCE OF #1 and that code is the fix location, edit it directly in Call 2 without reading again.
+- First call run_skill_script with skill_name swe, file_path scripts/localize.py and args {"query": Q}. Q is one line containing every identifier, dotted name, file path or module stem, function or class name, option, config key and quoted error text from the issue, plus a few distinctive words (avoid square brackets [] inside Q). The output ranks symbols as path:first-last with signatures, lists related tests with [-k test_name] filters, and installs both /workspace/.git/swe/edit.py and /workspace/.git/swe/finalize.py.
+- If it shows SOURCE OF #1 or SOURCE OF #2 and that code is the fix location, edit it directly in Call 2 without reading again.
 - Otherwise, read small regions with read_file (filepath, start_line, end_line), about 40 to 60 lines each (preferring the [body:start-end] range when shown).
 - Reuse paths and test names already discovered. Do not repeat searches. If compaction wiped earlier localization output, read /workspace/.git/swe/traces/localize.txt instead of re-running localize.py.
 
@@ -40,9 +40,11 @@ python3 /workspace/.git/swe/edit.py path/to/module.py <<'EOF'
     replacement lines
 >>>>>>> REPLACE
 EOF
-- SEARCH is 2 to 8 consecutive lines copied from SOURCE OF #1 or read_file output; the editor supports exact, whitespace, indentation, blank-line, backslash-scaled, and high-confidence fuzzy (>= 0.92) matching, plus in-memory AST syntax validation.
+- SEARCH is 2 to 8 consecutive lines copied from SOURCE OF #1, SOURCE OF #2, or read_file output; the editor supports exact, whitespace, indentation, blank-line, backslash-scaled, and high-confidence fuzzy (>= 0.92) matching, plus in-memory AST syntax validation.
 - If the editor prints EDIT NOT APPLIED or CIRCUIT BREAKER, never repeat the identical block: copy SEARCH from the numbered lines it shows, add neighbouring context lines to make SEARCH unique, or replace by line numbers with python3 /workspace/.git/swe/edit.py path/to/module.py A-B and a heredoc holding only the new lines.
 - Fix the root cause, not just the symptom. Keep existing signatures, defaults, and backward compatibility unless the issue specifies otherwise.
+- Python inheritance & proxy rule: __getattr__ is ONLY called when an attribute is missing on the class and all its base classes (for example io.TextIOBase / io.IOBase already defines isatty returning False, so a proxy subclass MUST explicitly define def isatty(self) to delegate).
+- Cursor & index algorithms: when estimating an index or cursor position (for example proportional cell/width slicing), verify both directions (when the initial estimate overshoots as well as undershoots the target offset).
 - For documentation-code tasks (for example FastAPI), edit the executable code under docs_src/.
 
 4. Verify (at most 1 to 2 calls).
@@ -52,7 +54,7 @@ EOF
 - Once the targeted test passes, proceed immediately to finalize and submit.
 
 5. Finalize and submit.
-- Run python3 /workspace/.git/swe/finalize.py via run_command. It reverts protected test edits, deletes scratch files, ensures trailing newlines, compiles and imports changed modules, and prints git diff --stat. Fix any syntax or import error it reports.
+- Run python3 /workspace/.git/swe/finalize.py via run_command. It reverts protected test edits, deletes scratch files, ensures trailing newlines, AST-parses and imports changed modules, and prints git diff --stat. Fix any syntax or import error it reports.
 - Call submit_patch once. Confirm patch_size > 0 and files_changed > 0.
 - End with a single-sentence summary of the fix. Make no tool call after submit_patch.
 

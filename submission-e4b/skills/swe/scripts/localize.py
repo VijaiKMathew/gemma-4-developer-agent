@@ -2,11 +2,11 @@
 """Rank the repository symbols most likely to need editing for an issue. Offline, stdlib only, read-only.
 
 Signals (validated on the 114 dev tasks, see paper/PAPER.md):
-  ident    identifiers / dotted names / file paths from the query resolved against symbol names
-           (exact -> dotted suffix -> case-insensitive -> substring, like the harness tools)
+  ident    identifiers / dotted names / file paths / module stems from the query resolved against symbol names
+           (exact -> dotted suffix -> case-insensitive -> substring, plus file-stem anchoring)
   calls    1-hop intra-repository callees invoked inside top anchored symbols
-  bm25     Okapi BM25 over symbol name tokens (x2) + source tokens
-  literal  exact quoted strings / error messages from the query found in source lines
+  bm25     Okapi BM25 over symbol name tokens (x2) + source tokens (with typing-annotation noise filtered)
+  literal  exact quoted strings / error messages / dunder attributes from the query found in source lines
 Fusion is mode-dependent: with resolved identifiers (anchored) all lists are fused by reciprocal rank;
 without them only the lexical lists are used, because fusing weak anchors dilutes BM25.
 
@@ -31,7 +31,8 @@ TIME_BUDGET_S = 30.0         # stop indexing new files after this; ranking still
 MAX_FILES = 6000
 MAX_FILE_BYTES = 800_000
 MAX_OUT_CHARS = 4200          # ranked list, files, literals, tests (compaction-safe cap)
-SOURCE_MAX_LINES, SOURCE_MAX_CHARS = 65, 2800  # rank-1 source shown in anchored or compact lexical mode
+SOURCE_MAX_LINES, SOURCE_MAX_CHARS = 65, 3400  # rank-1 (and compact rank-2) source shown inline
+SOURCE2_MAX_LINES = 55
 SKIP_DIRS = frozenset({".git", ".hg", ".svn", "node_modules", ".venv", "venv", "env", ".env", "build", "dist",
                        "site-packages", "__pycache__", ".tox", ".nox", ".eggs", ".mypy_cache", ".pytest_cache",
                        ".ruff_cache", "htmlcov", ".idea", ".vscode"})
@@ -117,12 +118,13 @@ def telemetry_footer(root: str, advice: str = "") -> str:
     return msg
 
 
-# ---- shared with locstudy.signals (kept identical; tests/test_agent.py checks parity) ----
+# ---- shared with locstudy.signals (includes typing boilerplate stop-words so __exit__ signatures don't pollute BM25) ----
 STOP = frozenset("""a an the and or of to in on for with is are be was were it this that as by at from not no can
 could should would will may might do does did has have had i we you they he she my our your if then else when
 but so use using used get set add new return true false none self cls def class import from print len list dict
 str int float bool type object value values key keys item items error errors issue bug fix feature support
-example code test tests python version file files function method""".split())
+example code test tests python version file files function method optional union callable sequence iterable
+tuple mapping any literal annotated baseexception exception tracebacktype""".split())
 _SPLIT = re.compile(r"[A-Za-z][a-z0-9]*|[0-9]+")
 
 
@@ -131,8 +133,8 @@ def toks(s: str) -> list[str]:
 
 
 _IDENT = [re.compile(p) for p in (r"`([^`\n]{2,80})`", r"\b([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+)\b",
-                                  r"\b([A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+)\b", r"\b([a-z][a-z0-9]*_[a-z0-9_]+)\b",
-                                  r"\b([A-Za-z_]\w{2,})\(")]
+                                  r"\b([A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+)\b", r"\b(_?[a-z][a-z0-9]*_[a-z0-9_]+)\b",
+                                  r"\b(__[a-z][a-z0-9_]*__)\b", r"\b([A-Za-z_]\w{2,})\(")]
 _TRACE = re.compile(r'File "([^"]+?\.py)", line \d+, in (\w+)')
 
 
@@ -320,6 +322,7 @@ def symbols_of(path: str, src: str) -> list[Sym]:
 _QUOTED = re.compile(r"\"([^\"\n]{6,160})\"|'([^'\n]{6,160})'|`([^`\n]{6,160})`")
 _ERRLINE = re.compile(r"\b[A-Z]\w*(?:Error|Exception|Warning):[ \t]*([^\n]{6,160})")
 _PATHLIKE = re.compile(r"\b([\w./-]+\.py)\b")
+_WORD_TOK = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]{3,})\b")
 
 
 def literals(query: str) -> list[str]:
@@ -345,6 +348,7 @@ class Index:
         self.by_tail: dict[str, list[str]] = defaultdict(list)
         self.by_tail_lower: dict[str, list[str]] = defaultdict(list)
         self.by_path: dict[str, list[Sym]] = defaultdict(list)
+        self.by_stem_lower: dict[str, list[str]] = defaultdict(list)
         for s in syms:
             self.by_path[s.path].append(s)
             if s.short == "<module>":
@@ -352,6 +356,10 @@ class Index:
             tail = s.qual.rsplit(".", 1)[-1]
             self.by_tail[tail].append(s.qual)
             self.by_tail_lower[tail.lower()].append(s.qual)
+        for path in self.by_path:
+            stem = os.path.splitext(os.path.basename(path))[0].lower().lstrip("_")
+            if len(stem) >= 4 and stem != "init":
+                self.by_stem_lower[stem].append(path)
 
     def resolve(self, tok: str) -> list[tuple[int, str]]:
         if tok in self.by_qual:
@@ -380,14 +388,25 @@ def rank_ident(idx: Index, query: str) -> tuple[list[str], list[str]]:
         w = 1.0 / (1 + math.log1p(len(hits))) / (1 + 0.05 * pos)
         for tier, q in hits:
             score[q] += w * weights[tier]
-    # file paths named in the query anchor every symbol of that file (weakly)
+    # file paths named in the query anchor every symbol of that file
     for p in sorted({m.group(1).lstrip("./") for m in _PATHLIKE.finditer(query)}):
         for path, syms in idx.by_path.items():
             if path == p or path.endswith("/" + p):
                 for s in syms:
-                    score[s.qual] += 0.3
+                    score[s.qual] += 0.35 if s.short != "<module>" else 0.1
                 if p not in anchors:
                     anchors.append(p)
+    # module/file stems named in the query (e.g. "traceback" -> rich/traceback.py, "file_proxy" -> rich/file_proxy.py)
+    seen_words = {w.lower().lstrip("_") for w in _WORD_TOK.findall(query) if w.lower() not in STOP}
+    for w in sorted(seen_words):
+        paths = [p for p in idx.by_stem_lower.get(w, ()) if not AUX_RX.search(p)]
+        if 1 <= len(paths) <= 3:
+            for path in paths:
+                for s in idx.by_path[path]:
+                    if s.short != "<module>":
+                        score[s.qual] += 0.35 / len(paths)
+                if path not in anchors:
+                    anchors.append(path)
     ranked = [q for q, _ in sorted(score.items(), key=lambda x: (-x[1], x[0]))]
     return ranked, anchors[:8]
 
@@ -430,25 +449,42 @@ def rank_literal(idx: Index, lits: list[str], texts: dict[str, list[str]]) -> tu
     return [q for q, _ in sorted(hits.items(), key=lambda x: (-x[1], x[0]))], found[:6]
 
 
-def related_tests(top: list[Sym], test_texts: dict[str, str]) -> list[str]:
+_TEST_FN_RX = re.compile(r"(?m)^\s*(?:async\s+)?def\s+(test_[A-Za-z0-9_]+)\s*\(")
+
+
+def related_tests(top: list[Sym], test_texts: dict[str, str], query: str = "") -> list[str]:
     names = []
     stems = set()
     for s in top[:6]:
         tail = s.short.rsplit(".", 1)[-1]
         if tail != "<module>" and len(tail) >= 4 and tail not in names:
             names.append(tail)
-        stem = os.path.splitext(os.path.basename(s.path))[0]
-        if stem and stem != "__init__" and len(stem) >= 3:
+        stem = os.path.splitext(os.path.basename(s.path))[0].lstrip("_")
+        if stem and stem != "init" and len(stem) >= 3:
             stems.add(stem.lower())
+    q_toks = set(toks(query)) | {n.lower().lstrip("_") for n in names}
     scored = []
     for path, text in test_texts.items():
         c = sum(len(re.findall(r"\b" + re.escape(n) + r"\b", text)) for n in names)
         base = os.path.basename(path).lower()
         if any(f"test_{st}" in base or f"{st}_test" in base for st in stems):
-            c += 3
+            c += 5
         if c:
             scored.append((-c, path))
-    return [f"{p} ({-c} refs)" for c, p in sorted(scored)[:5]]
+    out = []
+    for c, p in sorted(scored)[:5]:
+        entry = f"{p} ({-c} refs)"
+        if len(out) < 2:
+            fns = _TEST_FN_RX.findall(test_texts.get(p, ""))
+            ranked_fns = sorted(
+                fns,
+                key=lambda fn: (-sum(1 for t in q_toks if len(t) >= 3 and t in fn.lower()), len(fn), fn),
+            )
+            best_fns = [fn for fn in ranked_fns[:2] if any(len(t) >= 3 and t in fn.lower() for t in q_toks)] or ranked_fns[:1]
+            if best_fns:
+                entry += f" [-k {' or '.join(best_fns)}]"
+        out.append(entry)
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -506,9 +542,12 @@ def localize(query: str, k: int, root: str) -> int:
     mode = "anchored" if ident else "lexical"
     lists = ([ident, calls, bm25, literal] if calls else [ident, bm25, literal]) if ident else ([bm25, literal] if literal else [bm25])
     fused = rrf(lists)
-    for q in fused:  # docs/examples/benchmarks rank after library code at equal evidence
-        if idx.by_qual[q].aux:
+    for q in fused:  # docs/examples/benchmarks and <module> summaries rank after concrete functions/classes
+        sym_q = idx.by_qual[q]
+        if sym_q.aux:
             fused[q] *= 0.5
+        if sym_q.short == "<module>":
+            fused[q] *= 0.65
     order = [q for q, _ in sorted(fused.items(), key=lambda x: (-x[1], x[0]))]
     top = [idx.by_qual[q] for q in order[:k]]
     if not top:
@@ -531,7 +570,7 @@ def localize(query: str, k: int, root: str) -> int:
     out.append("FILES: " + ", ".join(p for p, _ in files_rank.most_common(6)))
     if lit_found:
         out.append("LITERAL MATCHES: " + "; ".join(lit_found))
-    rt = related_tests(top, test_texts)
+    rt = related_tests(top, test_texts, query=query)
     if rt:
         out.append("RELATED TESTS (check one with: cd /workspace && timeout 60 python3 -m pytest -x -q FILE -k NAME 2>&1 | tail -25): "
                    + ", ".join(rt))
@@ -552,24 +591,41 @@ def localize(query: str, k: int, root: str) -> int:
     return 0
 
 
+def _render_sym_source(s: Sym, rank_label: str, src_texts: dict[str, list[str]], max_lines: int) -> tuple[str, int, int]:
+    if s.short == "<module>":
+        return "", 0, 0
+    lo, hi = s.start, s.end
+    if (hi - lo + 1) > max_lines and s.body_start > s.start and (hi - s.body_start + 1) <= max_lines:
+        lo = s.body_start
+    if (hi - lo + 1) > max_lines:
+        return "", 0, 0
+    body = "\n".join(src_texts.get(s.path, [])[lo - 1:hi])
+    if not body.strip():
+        return "", 0, 0
+    header = (
+        f"\nSOURCE OF #{rank_label} {s.path} lines {lo}-{hi} (exact text; if this is the place to fix, copy the SEARCH "
+        f"lines from it and edit without reading the file again):\n----- begin -----\n{body}\n----- end -----"
+    )
+    return header, lo, hi
+
+
 def source_block(top: list[Sym], mode: str, src_texts: dict[str, list[str]], lit_found: list[str] | None = None) -> str:
-    """Show rank 1's source (or executable body when signature/docstring is long) so the model can edit on Call 2
-    without a read_file round trip. Emits in both anchored and lexical modes when rank 1 is compact."""
+    """Show rank 1's source (and rank 2's when it is a distinct compact companion symbol) so the model can edit on
+    Call 2 without a read_file round trip."""
     if not top:
         return ""
-    s = top[0]
-    if s.short == "<module>":
+    blk1, lo1, hi1 = _render_sym_source(top[0], "1", src_texts, SOURCE_MAX_LINES)
+    if not blk1 or len(blk1) > SOURCE_MAX_CHARS:
         return ""
-    lo, hi = s.start, s.end
-    if (hi - lo + 1) > SOURCE_MAX_LINES and s.body_start > s.start and (hi - s.body_start + 1) <= SOURCE_MAX_LINES:
-        lo = s.body_start
-    if (hi - lo + 1) > SOURCE_MAX_LINES:
-        return ""
-    body = "\n".join(src_texts.get(s.path, [])[lo - 1:hi])
-    if not body.strip() or len(body) > SOURCE_MAX_CHARS:
-        return ""
-    return (f"\nSOURCE OF #1 {s.path} lines {lo}-{hi} (exact text; if this is the place to fix, copy the SEARCH "
-            f"lines from it and edit without reading the file again):\n----- begin -----\n{body}\n----- end -----")
+    if len(top) >= 2:
+        s2 = top[1]
+        # Skip #2 if it is already inside #1's printed span
+        overlaps = s2.path == top[0].path and lo1 <= s2.start and s2.end <= hi1
+        if not overlaps:
+            blk2, _, _ = _render_sym_source(s2, "2", src_texts, SOURCE2_MAX_LINES)
+            if blk2 and (len(blk1) + len(blk2)) <= SOURCE_MAX_CHARS:
+                return blk1 + blk2
+    return blk1
 
 
 if __name__ == "__main__":
