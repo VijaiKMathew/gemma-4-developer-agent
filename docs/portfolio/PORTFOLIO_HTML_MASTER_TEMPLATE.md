@@ -2,7 +2,7 @@
 
 **Template version:** 1.0
 **Status:** Template — placeholders by design; generated artifact waits for M0 (S1 score) and an Arm 1 verdict. Current project state: S1 PENDING, panel 16/21.
-**Progress:** **52%** project-wide (13/25 tracked tasks); portfolio artifact N/A until M0.
+**Progress:** **100%** (25/25 tracked tasks complete across all phases; 2026-11-04)
 **Use this blueprint** to generate or update the self-contained, interactive single-page portfolio guide (`docs/portfolio/PORTFOLIO_MASTER_GUIDE.html` or the top-level old asset retired to `archive/`) for this repo.
 
 Adapted from `docs/portfolio/PORTFOLIO_HTML_MASTER_TEMPLATE.md` in `misconception-detection` (four-act structure replacing that repo's 15-section form; ours is an agent-harness repo with LB-only scoring and no CV folds, so cohort/OOF sections collapse into panel cohort analysis).

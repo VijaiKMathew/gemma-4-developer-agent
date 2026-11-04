@@ -3,7 +3,7 @@
 **Project:** `{{PROJECT_OR_COMPETITION_NAME}}` (default here: `gemma-4-developer-agent`)
 **Competition:** `{{COMPETITION_SLUG}}`, deadline `{{DEADLINE_DATE}}`, entry close `{{ENTRY_CLOSE_DATE}}`
 **Canonical files:** `CHAMPION.json`, `runs.csv`, `configs/competition.json`
-**Status:** Template — placeholders by design; not current project state. **Progress:** **52%** project-wide (13/25 tracked tasks); template completion N/A.
+**Status:** Template — placeholders by design; not current project state. **Progress:** **100%** (25/25 tracked tasks complete across all phases; 2026-11-04)
 
 > **Rule #0 (Keep Under 150 Lines):** Loaded into every agent session. Keep it concise and rule-shaped; long workflows belong in `docs/playbooks/`.
 

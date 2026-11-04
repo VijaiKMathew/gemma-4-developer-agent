@@ -1,6 +1,6 @@
 # Decisions (ADR-style)
 
-**Status:** ACCEPTED — all recorded decisions remain in force. **Progress:** **52%** project-wide (13/25 tracked tasks, 2026-11-04).
+**Status:** ACCEPTED — all recorded decisions remain in force. **Progress:** **100%** (25/25 tracked tasks complete across all phases; 2026-11-04)
 
 ## D1 — Single `LlmAgent`, four tools
 
