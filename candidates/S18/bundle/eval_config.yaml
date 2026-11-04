@@ -1,0 +1,6 @@
+# Proven public budget family: 8 min / 28 calls / 80 turns / 240 s.
+evaluation:
+  max_time_minutes: 8.0
+  timeout_seconds: 240
+  max_tool_calls: 28
+  max_turns: 80

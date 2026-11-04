@@ -609,6 +609,17 @@ def importable(root: str, path: str) -> str | None:
     return ".".join(parts)
 
 
+def _workspace_env(root: str) -> dict[str, str]:
+    """Environment with PYTHONDONTWRITEBYTECODE=1 and workspace (/src + root) prepended to PYTHONPATH so
+    pre-installed site-packages wheels never shadow the edited workspace source."""
+    src_dir = os.path.join(root, "src")
+    paths = [src_dir, root] if os.path.isdir(src_dir) else [root]
+    old_pp = os.environ.get("PYTHONPATH", "")
+    if old_pp:
+        paths.append(old_pp)
+    return {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": os.pathsep.join(paths)}
+
+
 def import_warning(root: str, rel: str) -> str:
     """A warning when importing the module just written now fails with an error raised in this file. finalize.py
     checks a whole patch, but 12 of 50 non-empty patches in the S9/S12/S13 panels were submitted without finalize
@@ -620,7 +631,7 @@ def import_warning(root: str, rel: str) -> str:
         if not mod:
             return ""
         cwd = os.path.join(root, "src") if rel.startswith("src/") else root
-        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}  # no __pycache__ in the workspace
+        env = _workspace_env(root)
         r = subprocess.run([sys.executable, "-c", f"import {mod}"], cwd=cwd, env=env, capture_output=True,
                            text=True, errors="replace", timeout=IMPORT_TIMEOUT_S)
         lines = r.stderr.strip().splitlines()
@@ -664,6 +675,16 @@ def _resolve_smoke_target(root: str, rel: str) -> tuple[str, str] | None:
     return None
 
 
+def _save_smoke_trace(root: str, status_line: str) -> None:
+    try:
+        tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
+        os.makedirs(tr_dir, exist_ok=True)
+        with open(os.path.join(tr_dir, "last_smoke.txt"), "w", encoding="utf-8") as fh:
+            fh.write(status_line.strip() + "\n")
+    except OSError:
+        pass
+
+
 def auto_smoke_test(root: str, rel: str) -> str:
     """Run a fast 5-second targeted pytest smoke check after a clean source edit. Never raises or blocks."""
     if os.environ.get("SWE_DISABLE_AUTO_SMOKE") == "1" or not rel.endswith(".py"):
@@ -677,12 +698,14 @@ def auto_smoke_test(root: str, rel: str) -> str:
         if tfn:
             cmd.extend(["-k", tfn])
         label = f"{tpath}" + (f" -k {tfn}" if tfn else "")
-        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+        env = _workspace_env(root)
         r = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace",
                            timeout=SMOKE_TIMEOUT_S)
         if r.returncode == 0:
+            _save_smoke_trace(root, f"PASSED ({label})")
             return f"\nAUTO-VERIFY: PASSED ({label}) — run finalize.py and call submit_patch if complete."
         if r.returncode == 1:
+            _save_smoke_trace(root, f"FAILED ({label})")
             combined = [ln.strip() for ln in (r.stdout + "\n" + r.stderr).splitlines() if ln.strip()]
             tail = "\n    ".join(ln[:200] for ln in combined[-6:])
             return f"\nAUTO-VERIFY: FAILED ({label}):\n    {tail}"

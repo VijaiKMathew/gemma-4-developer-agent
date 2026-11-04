@@ -63,16 +63,18 @@ def test_lora_train_adapter_config_and_kernel_builder(tmp_path):
     assert "q_proj" in cfg["target_modules"]
     assert cfg["modules_to_save"] is None
 
-    # Test inject_adapter_into_bundle
+    # Test inject_adapter_into_bundle + agent.yaml wiring
     adapter_src = tmp_path / "trained_adapter"
     adapter_src.mkdir()
     (adapter_src / "adapter_config.json").write_text(json.dumps(cfg), encoding="utf-8")
     (adapter_src / "adapter_model.safetensors").write_bytes(b"MOCK_SAFETENSORS")
     bundle_dst = tmp_path / "bundle"
     bundle_dst.mkdir()
+    (bundle_dst / "agent.yaml").write_text("name: swe_agent\nmodel: gemma-4-e4b-it-qat-w4a16-ct\n", encoding="utf-8")
     injected = lora_train.inject_adapter_into_bundle(adapter_src, bundle_dst)
     assert (injected / "adapter_config.json").is_file()
     assert (injected / "adapter_model.safetensors").is_file()
+    assert "adapter: swe_lora" in (bundle_dst / "agent.yaml").read_text(encoding="utf-8")
 
     # Test kernels/lora_train/build.py
     build_py = ROOT / "kernels" / "lora_train" / "build.py"
@@ -89,6 +91,9 @@ def test_lora_train_adapter_config_and_kernel_builder(tmp_path):
     meta_file = Path(info["meta_path"])
     assert script_file.is_file()
     assert meta_file.is_file()
+    script_txt = script_file.read_text(encoding="utf-8")
+    assert "adapter_model.safetensors" in script_txt
+    assert "FORBIDDEN_KEY_SUBSTRINGS" in script_txt
     compile(script_file.read_bytes(), "run_lora_train.py", "exec")
     meta = json.loads(meta_file.read_text(encoding="utf-8"))
     assert meta["enable_gpu"] is True
@@ -106,17 +111,15 @@ def test_lora_train_adapter_config_and_kernel_builder(tmp_path):
 
 def test_finals_check_preflight_and_report(tmp_path):
     report_file = tmp_path / "report.md"
-    rep = finals_check.generate_preflight_report(["S11", "S12", "S13", "S14", "S15", "E11", "E12", "E13"], report_file)
+    finalists = ["S11", "S12", "S13", "S14", "S15", "S16", "S17", "S18", "S19", "E11", "E12", "E13", "E14", "E15"]
+    rep = finals_check.generate_preflight_report(finalists, report_file)
     assert rep["all_clean"] is True
     by_tag = {r["tag"]: r for r in rep["finalists"]}
-    assert by_tag["S13"]["immediate_submit_ready"] is True
-    assert by_tag["S14"]["immediate_submit_ready"] is True
-    assert by_tag["S15"]["immediate_submit_ready"] is True
-    assert by_tag["E12"]["immediate_submit_ready"] is True
-    assert by_tag["E13"]["immediate_submit_ready"] is True
+    for tag in ("S13", "S14", "S15", "S16", "S17", "E12", "E13", "E14", "E15"):
+        assert by_tag[tag]["immediate_submit_ready"] is True
     assert report_file.exists()
     content = report_file.read_text(encoding="utf-8")
-    for tag in ("S11", "S12", "S13", "S14", "S15", "E11", "E12", "E13"):
+    for tag in finalists:
         assert tag in content
 
 

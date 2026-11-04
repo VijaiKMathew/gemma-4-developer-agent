@@ -37,6 +37,7 @@ def env() -> dict[str, str]:
     e = {**os.environ}
     e["PYTHONPATH"] = str(site_packages()) + (os.pathsep + e["PYTHONPATH"] if e.get("PYTHONPATH") else "")
     e["PYTHONNOUSERSITE"] = "1"
+    e["LITELLM_LOCAL_MODEL_COST_MAP"] = "True"
     return e
 
 

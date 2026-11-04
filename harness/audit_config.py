@@ -52,6 +52,24 @@ def audit(bundle: Path) -> dict:
         declared = {t for t in tools if isinstance(t, str)} & graph
         if declared:
             warnings.append(f"{a.get('name')}: declares graph tools {sorted(declared)}; this injects a navigation paragraph")
+    adapters_dir = bundle / "adapters"
+    if adapters_dir.is_dir():
+        from harness import lora_prep
+
+        st_files = list(adapters_dir.rglob("*.safetensors"))
+        cfg_files = list(adapters_dir.rglob("adapter_config.json"))
+        declared_adapters = {a.get("adapter") for a in agents if a.get("adapter")}
+        if st_files and not declared_adapters:
+            warnings.append("adapters/ contains .safetensors weights but no agent declares 'adapter:' in agent.yaml")
+        for cf in cfg_files:
+            try:
+                acfg = json.loads(cf.read_text(encoding="utf-8"))
+                for err in lora_prep.validate_adapter_config(acfg):
+                    warnings.append(f"{cf.relative_to(bundle)}: {err}")
+            except Exception as e:
+                warnings.append(f"{cf.relative_to(bundle)}: unreadable adapter_config.json ({e})")
+        if declared_adapters:
+            infos.append(f"declared_adapters={sorted(declared_adapters)}")
     return {"bundle": str(bundle), "models": sorted(models), "eval": ev, "warnings": warnings, "infos": infos}
 
 

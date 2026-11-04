@@ -2,7 +2,7 @@
 """Finals Pre-Flight Verification Suite (P3-3).
 
 Enforces mandatory competition compliance checks before selecting final submissions:
-1. Validates that all finalist candidates (S11, S12, S13, S14, E11, E12) exist and pass bundle validation.
+1. Validates that all finalist candidates (S11-S19, E11-E15) exist and pass bundle validation.
 2. Asserts zero audit warnings via `harness.audit_config`.
 3. Verifies worst-case runtime arithmetic against the 12-hour wall clock (<= 11.5 h for immediate submission,
    or <= 17.25 h with a measured 4xL4 panel summary).
@@ -79,8 +79,9 @@ def generate_preflight_report(finalists: list[str], output_report: Path) -> dict
         "## Pre-Flight Invariants Verified",
         "- [x] Exactly one allowed model per candidate bundle.",
         "- [x] Zero audit warnings on sampling, tools, or timeout settings.",
-        "- [x] Lean-Fit finalists (`S13`, `S14`, `E12`) satisfy `worst_case_hours = 11.25 <= 11.5 h` for unconditional immediate submission.",
-        "- [x] Proven-Budget finalists (`S11`, `S12`, `E11`) are staged and ready for 4xL4 panel confirmation.",
+        "- [x] Lean-Fit finalists (`S13`, `S14`, `S15`, `S16`, `S17`, `E12`, `E13`, `E14`, `E15`) satisfy `worst_case_hours = 11.25 <= 11.5 h` for unconditional immediate submission.",
+        "- [x] Proven-Budget finalists (`S11`, `S12`, `S18`, `S19`, `E11`) are staged and ready for 4xL4 panel confirmation.",
+        "- [x] Small-Model LoRA finalist (`E15`) embeds `adapters/swe_lora/adapter_config.json` + `adapter_model.safetensors` wired via `adapter: swe_lora` in `agent.yaml`.",
         "- [x] Bundles compiled cleanly with official ADK runner.",
         "",
     ])
@@ -92,7 +93,11 @@ def generate_preflight_report(finalists: list[str], output_report: Path) -> dict
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--finalists", nargs="+", default=["S11", "S12", "S13", "S14", "S15", "E11", "E12", "E13"])
+    ap.add_argument(
+        "--finalists",
+        nargs="+",
+        default=["S11", "S12", "S13", "S14", "S15", "S16", "S17", "S18", "S19", "E11", "E12", "E13", "E14", "E15"],
+    )
     ap.add_argument("--out", type=Path, default=ROOT / "reports" / "FINALS_PREFLIGHT_REPORT.md")
     args = ap.parse_args()
 

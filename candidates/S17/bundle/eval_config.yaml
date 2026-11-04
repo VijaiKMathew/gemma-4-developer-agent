@@ -1,0 +1,6 @@
+# Lean-Fit budget family: 5.0 min / 20 calls / 60 turns / 60 s (11.25 h worst case <= 11.5 h).
+evaluation:
+  max_time_minutes: 5.0
+  timeout_seconds: 60
+  max_tool_calls: 20
+  max_turns: 60
