@@ -6,7 +6,7 @@
 2. Deletes untracked scratch files the agent left in the workspace (repro/debug scripts, *.orig/*.rej, new test
    files); other untracked files (e.g. a new source module) are kept and listed.
 3. Ensures every modified .py file ends with a trailing newline so git diff HEAD is always clean.
-4. AST-parses and byte-compiles every changed .py file and reports syntax errors (exit 1) so they are fixed before submitting.
+4. AST-parses, checks function bodies for undefined names, and byte-compiles every changed .py file.
 5. Imports every changed package module in a fresh interpreter and reports import-time errors whose traceback
    passes through a changed file (exit 1): a patch that compiles can still break the import (S13 panel,
    rich_4070: a removed `import inspect` still used in a class body -> NameError, every hidden test failed).
@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import builtins
 import os
 import re
 import subprocess
@@ -33,6 +34,11 @@ PROTECTED = re.compile(r"(^|/)(tests?|testing)/.*\.py$|(^|/)test_[^/]*\.py$|_tes
 SCRATCH = re.compile(r"^(repro\w*|reproduce\w*|debug\w*|scratch\w*|tmp\w*|temp\w*|check_\w+|verify\w*|try_\w+|"
                      r"\w+_repro\w*|nohup)\.(py|sh|txt|log|out)$|\.(orig|rej|bak|swp)$|^tmp/")
 
+BUILTINS_SET = frozenset(dir(builtins)) | frozenset({
+    "__name__", "__file__", "__doc__", "__package__", "__spec__", "__annotations__",
+    "__dict__", "__class__", "__all__", "__path__", "__loader__", "__cached__",
+    "__builtins__", "TYPE_CHECKING", "Self", "NotRequired", "Required", " TypeAlias",
+})
 
 # ---- editor install (kept identical in localize.py and finalize.py; a test checks parity) ----
 TOOLS_DIR = os.environ.get("SWE_TOOLS_DIR")  # tests only; the default is the workspace's .git directory
@@ -112,6 +118,138 @@ def telemetry_footer(root: str, advice: str = "") -> str:
         msg += f" | {advice}"
     msg += "]"
     return msg
+
+
+def _target_names(node: ast.AST) -> set[str]:
+    names: set[str] = set()
+    for sub in ast.walk(node):
+        if isinstance(sub, ast.Name) and isinstance(sub.ctx, (ast.Store, ast.Del)):
+            names.add(sub.id)
+    return names
+
+
+def _scope_bindings(nodes: list[ast.AST], stop_at_defs: bool = True) -> set[str]:
+    bound: set[str] = set()
+
+    def walk_stmt(n: ast.AST) -> None:
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            bound.add(n.name)
+            if not stop_at_defs:
+                for child in n.body:
+                    walk_stmt(child)
+            return
+        if isinstance(n, (ast.Import, ast.ImportFrom)):
+            for alias in n.names:
+                bound.add((alias.asname or alias.name).split(".")[0])
+            return
+        if isinstance(n, (ast.Global, ast.Nonlocal)):
+            bound.update(n.names)
+            return
+        if isinstance(n, ast.ExceptHandler) and n.name:
+            bound.add(n.name)
+        if isinstance(n, ast.MatchAs) and n.name:
+            bound.add(n.name)
+        if isinstance(n, ast.MatchStar) and n.name:
+            bound.add(n.name)
+        if isinstance(n, ast.MatchMapping) and n.rest:
+            bound.add(n.rest)
+        if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
+            bound.add(n.id)
+        for child in ast.iter_child_nodes(n):
+            walk_stmt(child)
+
+    for stmt in nodes:
+        walk_stmt(stmt)
+    return bound
+
+
+def ast_undefined_errors(src_bytes: bytes | str, path: str = "<module>") -> list[str]:
+    """Return undefined-name warnings inside function/method bodies of `src_bytes`."""
+    try:
+        tree = ast.parse(src_bytes, filename=path)
+    except Exception:
+        return []
+    # Skip if module uses wildcard import `from ... import *`
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and any(a.name == "*" for a in node.names):
+            return []
+
+    mod_bound = _scope_bindings(tree.body, stop_at_defs=False) | BUILTINS_SET
+    issues: list[str] = []
+
+    def check_fn(fn_node: ast.FunctionDef | ast.AsyncFunctionDef, enclosing: set[str]) -> None:
+        args = fn_node.args
+        arg_names = {
+            a.arg
+            for a in (*args.posonlyargs, *args.args, *args.kwonlyargs,
+                      *([args.vararg] if args.vararg else []),
+                      *([args.kwarg] if args.kwarg else []))
+        }
+        local_bound = arg_names | _scope_bindings(fn_node.body, stop_at_defs=True)
+        visible = mod_bound | enclosing | local_bound
+
+        def walk_expr(n: ast.AST, comp_bound: set[str]) -> None:
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                check_fn(n, visible | comp_bound)
+                return
+            if isinstance(n, ast.ClassDef):
+                cls_bound = _scope_bindings(n.body, stop_at_defs=True)
+                for sub in n.body:
+                    if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        check_fn(sub, visible | comp_bound | {n.name} | cls_bound)
+                return
+            if isinstance(n, ast.Lambda):
+                largs = n.args
+                l_names = {
+                    a.arg
+                    for a in (*largs.posonlyargs, *largs.args, *largs.kwonlyargs,
+                              *([largs.vararg] if largs.vararg else []),
+                              *([largs.kwarg] if largs.kwarg else []))
+                }
+                walk_expr(n.body, comp_bound | l_names)
+                return
+            if isinstance(n, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):
+                c_extra = set(comp_bound)
+                for gen in n.generators:
+                    walk_expr(gen.iter, c_extra)
+                    c_extra |= _target_names(gen.target)
+                    for if_clause in gen.ifs:
+                        walk_expr(if_clause, c_extra)
+                if isinstance(n, ast.DictComp):
+                    walk_expr(n.key, c_extra)
+                    walk_expr(n.value, c_extra)
+                else:
+                    walk_expr(n.elt, c_extra)
+                return
+            if isinstance(n, ast.AnnAssign):
+                # Skip n.annotation (PEP 563 / forward annotations)
+                if n.value is not None:
+                    walk_expr(n.value, comp_bound)
+                return
+            if type(n).__name__ == "TypeAlias":
+                return
+            if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load):
+                if n.id not in visible and n.id not in comp_bound:
+                    msg = f"{path}:{n.lineno}: undefined name '{n.id}' in {fn_node.name}()"
+                    if msg not in issues:
+                        issues.append(msg)
+                return
+            for child in ast.iter_child_nodes(n):
+                walk_expr(child, comp_bound)
+
+        for stmt in fn_node.body:
+            walk_expr(stmt, set())
+
+    for top_node in tree.body:
+        if isinstance(top_node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            check_fn(top_node, set())
+        elif isinstance(top_node, ast.ClassDef):
+            cls_names = {top_node.name}
+            for sub_node in top_node.body:
+                if isinstance(sub_node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    check_fn(sub_node, cls_names)
+
+    return issues[:10]
 
 
 def find_root() -> str:
@@ -231,6 +369,7 @@ def main(argv: list[str] | None = None) -> int:
     if kept_new:
         msgs.append("NEW untracked files kept in the patch (delete them if they are not part of the fix): " + ", ".join(kept_new))
     errors = []
+    undef_warnings = []
     for path in changed_py:
         full_p = os.path.join(root, path)
         try:  # ast.parse() + compile() in memory: no .pyc is written into the workspace
@@ -242,6 +381,7 @@ def main(argv: list[str] | None = None) -> int:
                     fh.write(raw_bytes)
             ast.parse(raw_bytes, filename=path)
             compile(raw_bytes, path, "exec", dont_inherit=True)
+            undef_warnings.extend(ast_undefined_errors(raw_bytes, path))
         except SyntaxError as e:
             errors.append(f"{path}:{e.lineno}: {e.msg} -> {(e.text or '').strip()[:120]}")
         except Exception as e:  # unreadable file, null bytes, ...
@@ -251,6 +391,8 @@ def main(argv: list[str] | None = None) -> int:
     print("\n".join(msgs) if msgs else "workspace clean: no protected or scratch files touched")
     if errors:
         print("SYNTAX ERRORS - fix these before submit_patch:\n  " + "\n  ".join(errors))
+    if undef_warnings:
+        print("UNDEFINED NAME WARNINGS - check for typos or missing imports before submit_patch:\n  " + "\n  ".join(undef_warnings))
     if broken:
         print("IMPORT ERRORS caused by your change - every hidden test fails until you fix them:\n  " + "\n  ".join(broken))
         errors += broken

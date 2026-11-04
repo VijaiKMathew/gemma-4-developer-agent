@@ -1,0 +1,8 @@
+# Lean four-tool budget from the public ablation family (best measured dev/held-out
+# result): 5 minutes, 20 counted calls, 60 turns, 60 s per command.
+# 120 tasks x (5 + 0.5) min + 15 min = 11.25 h, inside the 12 h scorer limit.
+evaluation:
+  max_time_minutes: 5.0
+  timeout_seconds: 60
+  max_tool_calls: 20
+  max_turns: 60

@@ -92,7 +92,7 @@ def generate_preflight_report(finalists: list[str], output_report: Path) -> dict
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--finalists", nargs="+", default=["S11", "S12", "S13", "S14", "E11", "E12"])
+    ap.add_argument("--finalists", nargs="+", default=["S11", "S12", "S13", "S14", "S15", "E11", "E12", "E13"])
     ap.add_argument("--out", type=Path, default=ROOT / "reports" / "FINALS_PREFLIGHT_REPORT.md")
     args = ap.parse_args()
 

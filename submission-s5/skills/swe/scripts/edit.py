@@ -639,6 +639,58 @@ def import_warning(root: str, rel: str) -> str:
         return ""
 
 
+SMOKE_TIMEOUT_S = 5
+
+
+def _resolve_smoke_target(root: str, rel: str) -> tuple[str, str] | None:
+    """Resolve (test_rel_path, optional_test_fn) from .git/swe/traces/top_test.txt or module stem."""
+    d = TOOLS_DIR or os.path.join(root, ".git", "swe")
+    top_file = os.path.join(d, "traces", "top_test.txt")
+    if os.path.isfile(top_file):
+        try:
+            with open(top_file, encoding="utf-8") as fh:
+                parts = fh.read().strip().split("\t")
+            tpath = parts[0].strip() if parts else ""
+            tfn = parts[1].strip() if len(parts) > 1 else ""
+            if tpath and os.path.isfile(os.path.join(root, tpath)):
+                return tpath, tfn
+        except OSError:
+            pass
+    stem = os.path.splitext(os.path.basename(rel))[0].lstrip("_")
+    if len(stem) >= 3 and stem != "init":
+        for cand in (f"tests/test_{stem}.py", f"test_{stem}.py", f"testing/test_{stem}.py"):
+            if os.path.isfile(os.path.join(root, cand)):
+                return cand, ""
+    return None
+
+
+def auto_smoke_test(root: str, rel: str) -> str:
+    """Run a fast 5-second targeted pytest smoke check after a clean source edit. Never raises or blocks."""
+    if os.environ.get("SWE_DISABLE_AUTO_SMOKE") == "1" or not rel.endswith(".py"):
+        return ""
+    try:
+        target = _resolve_smoke_target(root, rel)
+        if not target:
+            return ""
+        tpath, tfn = target
+        cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", tpath]
+        if tfn:
+            cmd.extend(["-k", tfn])
+        label = f"{tpath}" + (f" -k {tfn}" if tfn else "")
+        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+        r = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace",
+                           timeout=SMOKE_TIMEOUT_S)
+        if r.returncode == 0:
+            return f"\nAUTO-VERIFY: PASSED ({label}) — run finalize.py and call submit_patch if complete."
+        if r.returncode == 1:
+            combined = [ln.strip() for ln in (r.stdout + "\n" + r.stderr).splitlines() if ln.strip()]
+            tail = "\n    ".join(ln[:200] for ln in combined[-6:])
+            return f"\nAUTO-VERIFY: FAILED ({label}):\n    {tail}"
+        return ""
+    except Exception:
+        return ""
+
+
 # ---------- main ----------
 def run(argv: list[str], payload: str, root: str) -> int:
     args = [a for a in argv if a != "--"]
@@ -697,7 +749,9 @@ def run(argv: list[str], payload: str, root: str) -> int:
                       f"{show(out, lo - CONTEXT, hi + CONTEXT)}" for lo, hi in regions)
     msg = (f"APPLIED to {rel}: " + "; ".join(report) + "\n" + removed + shown
            + ("\nWARNING: the file did not compile before this edit either." if err else ""))
-    full_msg = (msg if len(msg) <= MAX_OUT else msg[:MAX_OUT - 40] + "\n...[output shortened]") + ("" if err else import_warning(root, rel)) + _telemetry(root)
+    warn = "" if err else import_warning(root, rel)
+    smoke = "" if (err or warn) else auto_smoke_test(root, rel)
+    full_msg = (msg if len(msg) <= MAX_OUT else msg[:MAX_OUT - 40] + "\n...[output shortened]") + warn + smoke + _telemetry(root)
     try:
         tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
         os.makedirs(tr_dir, exist_ok=True)
