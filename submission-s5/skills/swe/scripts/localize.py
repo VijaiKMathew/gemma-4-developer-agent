@@ -109,7 +109,7 @@ def telemetry_footer(root: str, advice: str = "") -> str:
                 fh.write(str(calls))
     except Exception:
         pass
-    if elapsed >= 360.0:
+    if elapsed >= 210.0:
         advice = "EMERGENCY FLUSH (T-90s): run finalize.py and call submit_patch immediately"
     msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
     if advice:
@@ -578,7 +578,7 @@ def localize(query: str, k: int, root: str) -> int:
     if len(text) > MAX_OUT_CHARS:
         text = text[:MAX_OUT_CHARS - 20] + "\n...[truncated]"
     full_out = text + source_block(top, mode, src_texts, lit_found) + telemetry_footer(
-        root, advice="MANDATORY EDIT CHECKPOINT: edit by call 8; if >360s elapsed, finalize and submit"
+        root, advice="MANDATORY EDIT CHECKPOINT: edit by call 8; if >210s elapsed, finalize and submit"
     )
     try:
         tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")

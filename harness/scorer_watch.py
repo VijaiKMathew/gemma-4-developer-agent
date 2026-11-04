@@ -19,11 +19,11 @@ RUNS_CSV = ROOT / "runs.csv"
 def check_submission_health(row: dict[str, str]) -> dict[str, Any]:
     score_str = (row.get("public_score") or "").strip()
     status = (row.get("status") or "").strip().lower()
-    ref = (row.get("ref") or "").strip()
+    ref = (row.get("ref") or row.get("experiment_id") or row.get("config_hash") or "").strip()
 
     is_failed = status in ("error", "failed")
     is_blank = status == "complete" and not score_str
-    is_zero = score_str == "0.0" or score_str == "0"
+    is_zero = score_str in ("0.0", "0")
 
     is_anomaly = is_failed or is_blank or is_zero
     return {

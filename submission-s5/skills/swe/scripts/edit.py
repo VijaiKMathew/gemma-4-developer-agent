@@ -62,7 +62,7 @@ JOURNAL = os.path.join(".git", "swe_edit_journal")  # blocks applied in this wor
 FAILED_JOURNAL = os.path.join(".git", "swe_failed_journal")  # failed SEARCH hashes for circuit-breaker guard
 FUZZY_THRESHOLD = 0.92
 FUZZY_MARGIN = 0.03
-EMERGENCY_FLUSH_S = 360.0
+EMERGENCY_FLUSH_S = 210.0
 MAX_SHOWN, CONTEXT, MAX_OUT = 40, 2, 3800
 TEMPLATE = (f"python3 {EDITOR} path/to/file.py <<'EOF'\n<<<<<<< SEARCH\nexact current lines\n=======\n"
             "replacement lines\n>>>>>>> REPLACE\nEOF")

@@ -1,0 +1,45 @@
+{
+ "files": 8,
+ "bytes": 89272,
+ "agents": [
+  "swe_agent"
+ ],
+ "models": [
+  "gemma-4-e4b-it-qat-w4a16-ct"
+ ],
+ "eval": {
+  "max_time_minutes": 5.0,
+  "timeout_seconds": 60,
+  "max_tool_calls": 20,
+  "max_turns": 60
+ },
+ "worst_case_hours": 11.25,
+ "official": {
+  "agent": "swe_agent",
+  "class": "LlmAgent",
+  "tools": [
+   "run_command",
+   "read_file",
+   "get_status",
+   "submit_patch",
+   "list_skills",
+   "load_skill",
+   "load_skill_resource",
+   "run_skill_script"
+  ],
+  "instruction_chars": 8461,
+  "sub_agents": [],
+  "generate_content_config": {
+   "temperature": 0.2,
+   "top_p": 1.0,
+   "max_output_tokens": 8192,
+   "thinking_config": {
+    "include_thoughts": true,
+    "thinking_budget": 4096
+   }
+  }
+ },
+ "tag": "E12",
+ "zip_sha256": "af5b27d035cdef64ea122cb0b7ac86dba554aeb3e1037edd32a94b1737e34f8b",
+ "zip_bytes": 33532
+}

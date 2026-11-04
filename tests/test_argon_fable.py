@@ -305,7 +305,10 @@ def test_submission_variants_parity_and_zero_audit_warnings():
         ROOT / "submission-s5",
         ROOT / "candidates" / "S11" / "bundle",
         ROOT / "candidates" / "S12" / "bundle",
+        ROOT / "candidates" / "S13" / "bundle",
+        ROOT / "candidates" / "S14" / "bundle",
         ROOT / "candidates" / "E11" / "bundle",
+        ROOT / "candidates" / "E12" / "bundle",
     ):
         rep = audit_config.audit(target)
         assert not rep["warnings"], f"unexpected audit warnings on {target}: {rep['warnings']}"

@@ -63,13 +63,16 @@ def test_lora_train_adapter_config_validation():
 
 def test_finals_check_preflight_and_report(tmp_path):
     report_file = tmp_path / "report.md"
-    rep = finals_check.generate_preflight_report(["S11", "S12", "E11"], report_file)
+    rep = finals_check.generate_preflight_report(["S11", "S12", "S13", "S14", "E11", "E12"], report_file)
     assert rep["all_clean"] is True
+    by_tag = {r["tag"]: r for r in rep["finalists"]}
+    assert by_tag["S13"]["immediate_submit_ready"] is True
+    assert by_tag["S14"]["immediate_submit_ready"] is True
+    assert by_tag["E12"]["immediate_submit_ready"] is True
     assert report_file.exists()
     content = report_file.read_text(encoding="utf-8")
-    assert "S11" in content
-    assert "S12" in content
-    assert "E11" in content
+    for tag in ("S11", "S12", "S13", "S14", "E11", "E12"):
+        assert tag in content
 
 
 def test_variance_audit_modeling():
