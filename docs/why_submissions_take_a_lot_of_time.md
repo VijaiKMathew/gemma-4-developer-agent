@@ -1,5 +1,7 @@
 # Why Submissions Take So Long in the Google - Gemma 4 Developer Agent Competition
 
+**Status:** Reference explainer (no code). **Progress:** **52%** project-wide (13/25 tracked tasks, 2026-11-04).
+
 Submissions in the **Google - Gemma 4 Developer Agent** competition often take between **6 to 12+ hours to execute** (and sometimes wait **14 to 60+ hours in the Kaggle queue**). 
 
 Here is the exact technical breakdown of why evaluation runs take so long, why timeouts occur, and how to optimize your agent configuration.

@@ -2,9 +2,6 @@ import json
 
 from harness.panel_split import split
 
-import pytest
-
-
 SOLVABLE = json.loads(
     (__import__("pathlib").Path(__file__).resolve().parent.parent / "configs" / "panel_solvable.json").read_text()
 )

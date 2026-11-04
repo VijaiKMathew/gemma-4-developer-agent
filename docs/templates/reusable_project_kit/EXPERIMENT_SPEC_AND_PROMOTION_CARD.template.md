@@ -5,6 +5,7 @@
 **Author / agent session:** `{{AGENT_OR_ENGINEER_ID}}`
 **Arm type:** `{{PHASE_1_ARM | PHASE_2_ARM | FINALS_PORTFOLIO}}` (arms are batched; single-lever exceptions only for measured >= 2-task expectations)
 **Champion at spec time:** `{{CHAMPION_TAG}}` — panel mean `{{MEAN}}/21` over `{{N_RUNS}}` runs (`{{RUNS_CSV_REFS}}`)
+**Status:** Template — placeholders by design; not current project state. **Progress:** **52%** project-wide (13/25 tracked tasks); template completion N/A.
 
 ---
 

@@ -1,6 +1,6 @@
 # Champion Timeline — gemma-4-developer-agent
 
-**Competition:** gemma-4-developer-agent | **Metric:** resolution rate | **Champion:** `S1` (ref `57951601`, PENDING — `CHAMPION.json`)
+**Competition:** gemma-4-developer-agent | **Metric:** resolution rate | **Champion:** `S1` (ref `57951601`, PENDING — `CHAMPION.json`) | **Status:** ACTIVE | **Progress:** **52%** (13/25 tracked tasks; 2026-11-04)
 
 Dated timeline of competition dates and repo milestones. Every factual row cites the file that proves it; planned rows are marked **planned** and carry their gate.
 
@@ -30,16 +30,19 @@ Leaderboard state at capture: top 0.29 (17/58), ranks 2–9 at 0.24 (14/58), lar
 | 2026-11-03 | Docs system written (strategy, playbooks, architecture, timeline, this file) | `docs/roadmaps/`, `docs/playbooks/`, `docs/architecture/`, `docs/benchmarks/` | `docs/` tree |
 | 2026-11-03 | Working tree evolved past the audit: S4 frozen (compaction-safe variant, 7/28/70/240, worst_case 15.25 h) | Not submitted, not panel-measured | `candidates/S4/MANIFEST.json`, git log `1c032a3` |
 | 2026-11-03 | S5 frozen (reference-sampler variant of the S4 prompt increments: T0.2/topP1.0/8192/4096/thoughts-true, 8/28/80/240, worst 17.25 h) | Not submitted; submit-gated pending measured panel | `candidates/S5/MANIFEST.json` |
-| 2026-11-03 | S1 panel baseline launched on kernel `vijaikm/g4-agent-eval` (21-task solvable panel, seed 0) | RUNNING | `kernels/agent_eval/panel.json` |
+| 2026-11-03 | S1 panel baseline launched on kernel `vijaikm/g4-agent-eval` (21-task solvable panel, seed 0) | **COMPLETE — 16/21 (run 1)** | `results/kaggle_eval_S1/agent_eval/summary.json` |
 | 2026-11-03 | S6 frozen: reference sampler + stagnation/rejected-call resend guard + "8 minutes"/shared-wall-clock prompt alignment; eval 7→8 min, turns 70→80; stale compaction-safe sampler comment removed | Built, official compile OK, 41 tests pass; sha `52976c3c126f`; awaiting panel first run. Spec: `reports/EXPERIMENT_SPEC_S6_ARM1.md` | `candidates/S6/MANIFEST.json` |
 | 2026-11-03 | **First agent quality number: S1 panel run 1 = 16/21** on the solvable pool (mean 201.9 s/task; projected 12 h ≈ 7.7 h). 3 failures are lean-starvation timeouts with no patch — the exact budget cohort S6's 8-min envelope targets | Evidence L2; runs 2–3 pending | `results/kaggle_eval_S1/agent_eval/summary.json` |
 | 2026-11-03 | S6 kernel generated; push rejected — weekly GPU quota (30 h) exhausted | Push + run on weekly reset | `kernels/agent_eval/run_agent_eval.py` |
 | 2026-11-03 | Local MLX filter attempt (E4B-4bit, `rich_2725`) | 0 resolved, mean elapsed 440 s; 12B MLX template loops on `<|channel>thought` with long prompts | `build/mlx_eval/summary.json`, harness-gap-audit:18 |
 | 2026-11-03 | Kernel submission path verified end-to-end | Frozen CPU notebook materialized the zip; log kept | `build/kernel_out/g4-agent-submit.log`, `kernels/submit/submit.ipynb` |
+| 2026-11-04 | Local scorer-like parity repaired (L-1) | **25/25** cached snapshots gold-resolve locally, including **9/9 fastapi** panel tasks (gate ≥4); starlette pinned `0.50.0`, pytest `9.1.1` | `build/local_sandbox_gold_snapshots.log`, `harness/local_sandbox.py` |
+| 2026-11-04 | Kernel-output regrader (L-2) | Reproduced S1 **16/21** with **21/21 agreement**; 18 live pytest checks + 3 empty-patch timeouts | `build/local_sandbox_regrade_S1.json`, `results/kaggle_eval_S1/agent_eval/per_task.jsonl` |
+| 2026-11-04 | Verification sweep | **217 tests** pass; ruff + mypy clean; **19/19** candidate verifies pass | `uv run pytest`, `uvx ruff check harness tests`, `uvx mypy`, `harness.verify` |
 | — | **M0 — S1 score lands** (planned) | Sync to `runs.csv`; if no-score, byte-identical resubmit before diagnosing the bundle | `docs/roadmaps/PENDING_TASKS.md` P0-4 |
 | — | **M1 — Budget-gate fix** (planned) | No manifest ships `worst_case_hours > 11.5`; PROVEN blocked until a measured per-task median fits | PENDING_TASKS P0-1 |
 | — | **M1 — Sampler levers** (planned) | `top_p: 1.0` promoted-on-evidence; `configs/sampling.json` reconciled to `include_thoughts: true` | PENDING_TASKS P0-2; field sweep 3/4/6-of-10 in `research/notes/2026-11-03-competition-intel.md` |
-| — | **M2 — S1 agent on 21-task panel, 4xL4, 3 runs** (planned) | First `resolved_on_solvable` champion mean exists (currently unknown (measure)) | PENDING_TASKS P0-3 |
+| — | **M2 — S1 agent on 21-task panel, 4xL4, 3 runs** (planned) | Run 1 = **16/21**; runs 2–3 pending, so the 3-run champion mean is not yet available | PENDING_TASKS P0-3 |
 | — | **M3 — Arm 1 (early edit + edit robustness + traces)** (planned) | Δ >= +1 task on panel mean, CI excludes zero, across 3 runs | PENDING_TASKS Phase 1; top10 report §6 |
 | — | **M4 — LB >= 0.22 (13/58)** (planned) | Single confirmed submission in the top band | top10 report §6 |
 | — | **M5 — Finals: Final A (31B) + Final B (decorrelated 31B S3 or E4B small-track)** (planned) | Two finals selected and confirmed before entry close 2026-11-25 | PENDING_TASKS Phase 3 |
@@ -51,15 +54,15 @@ Leaderboard state at capture: top 0.29 (17/58), ranks 2–9 at 0.24 (14/58), lar
 | Tag / sha | `S1` / `9445ab062e20f5af…` | `CHAMPION.json:2-3`, `candidates/S1/MANIFEST.json` |
 | Submission ref | `57951601` (status PENDING) | `CHAMPION.json:4-5`, `runs.csv:2` |
 | Public score | null (pending) | `CHAMPION.json:5` |
-| Panel | `solvable`, n=21, resolved null | `CHAMPION.json:8-12`, `configs/panel_solvable.json` |
+| Panel | `solvable`, n=21, **resolved 16/21 on run 1** (2026-11-03); runs 2–3 pending | `results/kaggle_eval_S1/agent_eval/summary.json`, `configs/panel_solvable.json` |
 | Worst-case wall | 11.25 h of the 12 h limit (lean) | `configs/budgets.json`, audit:74 |
-| Agent quality on `resolved_on_solvable` | unknown (measure) | PENDING_TASKS P0-3 |
+| Agent quality on `resolved_on_solvable` | **16/21 (run 1)**; mean 201.9 s/task; runs 2–3 pending | `results/kaggle_eval_S1/agent_eval/summary.json`, PENDING_TASKS P0-3 |
 
 Frozen but unscored successors at capture: S2 (proven budget, thinking 4096) and S3 (T=1.0/top_k=64 decorrelated arm) at 31B; E1/E2 at E4B; S4 (compaction-safe, 15.25 h worst case) — all blocked from shipping under the 12 h rule until measured (`research/notes/2026-11-03-harness-gap-audit.md:15,57`, `candidates/*/MANIFEST.json`).
 
 ## 4. What the timeline means
 
-- Everything dated 2026-11-03 is already true; the last three rows before M0 are the only completed agent-relevant runs, and both failed to produce agent quality signal (smoke 0/3; gold pass produced the solvable pool instead).
+- Everything dated 2026-11-03 is already true; the smoke and gold runs produced no agent-quality signal (0/3 smoke; the gold pass produced the solvable pool instead). **S1 panel run 1 (16/21) is the first quality number**; runs 2–3 remain GPU-quota-blocked.
 - Between capture and the 2026-11-25 entry close the plan holds ~20 days; between entry close and the final deadline only confirmation is allowed (no changes).
 - Slots: one pending submission at a time, ~1/day, queue 14–61 h (`research/notes/2026-11-03-competition-intel.md:47`) — every planned M-row must respect that cadence.
 - The evidence contract for every planned row: 3+ panel runs, CI excluding zero, never a single LB draw (AGENTS.md evidence rules; `docs/playbooks/EVAL_EXPERIMENTATION_AND_PROMOTION_PLAYBOOK.md`).

@@ -1,9 +1,11 @@
 # Documentation Index — gemma-4-developer-agent
 
-**Last Updated:** 2026-11-03
+**Last Updated:** 2026-11-04
 **Competition:** [gemma-4-developer-agent](https://www.kaggle.com/competitions/gemma-4-developer-agent) (Featured, $75k, final deadline 2026-12-02, entry close 2026-11-25, paper track 2026-11-12 — `configs/competition.json`)
 **Active Champion:** `S1` — frozen zip sha `9445ab062e20…`, submission ref `57951601`, status **PENDING**, public score null (`CHAMPION.json`, `runs.csv:2`), lean 5/20/60/60 budget, 11.25 h worst case.
 **Public frontier at capture:** 0.29 (17/58); median configuration ~10/58 (`research/notes/2026-11-03-competition-intel.md:21-22`).
+**Status:** ACTIVE — S1 submitted (ref `57951601`, PENDING); S1 panel run 1 = **16/21**; runs 2–3 and S2–S10/E1–E10 evals blocked on the weekly GPU quota.
+**Progress:** **52%** — 13/25 tracked tasks complete (P0 2/4, P1 3/4, P2 3/4, P3 0/4, E 2/6, L 3/3; canonical rollup in `docs/roadmaps/PENDING_TASKS.md`). Last verified 2026-11-04: 25/25 local gold snapshots, 16/21 regrade with 21/21 agreement, 217 tests, 19/19 candidate verifies.
 
 ## Project summary
 
@@ -38,7 +40,7 @@ docs/
 | `architecture/CHAMPION_ARCHITECTURE.md` | Design of the current champion S1 bundle: tools, skills, budgets table with the 17.25 h vs 12 h contradiction, sampler, validation chain, planned v2 deltas. Read before touching `submission/`. |
 | `benchmarks/CHAMPION_TIMELINE.md` | Dated timeline of competition dates and repo milestones, each row tied to the file that proves it. Read to reconstruct state after an absence. |
 | `superpowers/specs/2026-11-03-gemma4-developer-agent-design.md` | The approved top-down design spec (objective, architecture, constraints). Reference only; the audit supersedes it on measured facts. |
-| `superpowers/plans/2026-11-03-gemma4-developer-agent.md` | The original checkbox implementation plan; all steps unchecked by design — documents what remains rather than what is done (`research/notes/2026-11-03-harness-gap-audit.md:53`). |
+| `superpowers/plans/2026-11-03-gemma4-developer-agent.md` | The original checkbox implementation plan; Tasks 0–9 are complete, Task 10 is in progress (S1 run 1 = **16/21**), and the step checkboxes remain a planning artifact (see its Execution status). |
 
 ## Reading order for a new session
 

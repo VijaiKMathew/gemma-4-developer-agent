@@ -1,5 +1,7 @@
 # Decisions (ADR-style)
 
+**Status:** ACCEPTED — all recorded decisions remain in force. **Progress:** **52%** project-wide (13/25 tracked tasks, 2026-11-04).
+
 ## D1 — Single `LlmAgent`, four tools
 
 **Decision:** one root `LlmAgent` with `run_command`, `read_file`, `get_status`, `submit_patch`, plus the `swe` skill.

@@ -1,0 +1,348 @@
+{
+ "pysocks": {
+  "1.7.1": [
+   "py3/any"
+  ]
+ },
+ "pygments": {
+  "2.15.1": [
+   "py3/any"
+  ],
+  "2.16.1": [
+   "py3/any"
+  ],
+  "2.17.2": [
+   "py3/any"
+  ],
+  "2.18.0": [
+   "py3/any"
+  ],
+  "2.19.2": [
+   "py3/any"
+  ]
+ },
+ "a2wsgi": {
+  "1.10.10": [
+   "py3/any"
+  ]
+ },
+ "annotated-doc": {
+  "0.0.5": [
+   "py3/any"
+  ]
+ },
+ "asttokens": {
+  "3.0.2": [
+   "py3/any"
+  ]
+ },
+ "attrs": {
+  "26.1.0": [
+   "py3/any"
+  ]
+ },
+ "bcrypt": {
+  "5.0.0": [
+   "cp39/manylinux2014_x86_64.manylinux_2_17_x86_64"
+  ]
+ },
+ "blinker": {
+  "1.9.0": [
+   "py3/any"
+  ]
+ },
+ "brotli": {
+  "1.2.0": [
+   "cp313/manylinux2014_x86_64.manylinux_2_17_x86_64",
+   "cp312/manylinux2014_x86_64.manylinux_2_17_x86_64"
+  ]
+ },
+ "brotlicffi": {
+  "1.2.0.2": [
+   "cp39/manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64"
+  ]
+ },
+ "cffi": {
+  "2.1.1": [
+   "cp313/manylinux2014_x86_64.manylinux_2_17_x86_64",
+   "cp312/manylinux2014_x86_64.manylinux_2_17_x86_64"
+  ]
+ },
+ "chardet": {
+  "7.7.0": [
+   "cp313/manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64"
+  ]
+ },
+ "coverage": {
+  "7.16.2": [
+   "cp313/manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64"
+  ]
+ },
+ "cryptography": {
+  "50.0.2": [
+   "cp311/manylinux2014_x86_64.manylinux_2_17_x86_64"
+  ]
+ },
+ "decorator": {
+  "5.3.1": [
+   "py3/any"
+  ]
+ },
+ "dirty-equals": {
+  "0.11": [
+   "py3/any"
+  ]
+ },
+ "dnspython": {
+  "2.9.0": [
+   "py3/any"
+  ]
+ },
+ "email-validator": {
+  "2.3.0": [
+   "py3/any"
+  ]
+ },
+ "exceptiongroup": {
+  "1.3.1": [
+   "py3/any"
+  ]
+ },
+ "executing": {
+  "2.3.0": [
+   "py3/any"
+  ]
+ },
+ "flasgger": {
+  "0.9.5": [
+   "py2.py3/any"
+  ]
+ },
+ "greenlet": {
+  "3.5.6": [
+   "cp313/manylinux_2_24_x86_64.manylinux_2_28_x86_64",
+   "cp312/manylinux_2_24_x86_64.manylinux_2_28_x86_64"
+  ]
+ },
+ "h11": {
+  "0.16.0": [
+   "py3/any"
+  ]
+ },
+ "h2": {
+  "4.4.1": [
+   "py3/any"
+  ]
+ },
+ "hpack": {
+  "4.2.0": [
+   "py3/any"
+  ]
+ },
+ "httpbin": {
+  "0.10.4": [
+   "py2.py3/any"
+  ]
+ },
+ "hyperframe": {
+  "6.1.0": [
+   "py3/any"
+  ]
+ },
+ "inline-snapshot": {
+  "0.36.1": [
+   "py3/any"
+  ]
+ },
+ "jsonschema": {
+  "4.26.0": [
+   "py3/any"
+  ]
+ },
+ "jsonschema-specifications": {
+  "2025.9.1": [
+   "py3/any"
+  ]
+ },
+ "mistune": {
+  "3.3.4": [
+   "py3/any"
+  ]
+ },
+ "orjson": {
+  "3.13.0": [
+   "cp313/manylinux_2_17_x86_64.manylinux2014_x86_64",
+   "cp312/manylinux_2_17_x86_64.manylinux2014_x86_64"
+  ]
+ },
+ "outcome": {
+  "1.3.0.post0": [
+   "py2.py3/any"
+  ]
+ },
+ "passlib": {
+  "1.7.4": [
+   "py2.py3/any"
+  ]
+ },
+ "pwdlib": {
+  "0.3.1": [
+   "py3/any"
+  ]
+ },
+ "pycparser": {
+  "3.11": [
+   "py3/any"
+  ]
+ },
+ "pydantic": {
+  "1.10.26": [
+   "cp313/manylinux2014_x86_64.manylinux_2_17_x86_64"
+  ]
+ },
+ "pydantic-extra-types": {
+  "2.11.1": [
+   "py3/any"
+  ]
+ },
+ "pydantic-settings": {
+  "2.16.0": [
+   "py3/any"
+  ]
+ },
+ "pyjwt": {
+  "2.15.1": [
+   "py3/any"
+  ]
+ },
+ "pytest": {
+  "8.4.2": [
+   "py3/any"
+  ]
+ },
+ "pytest-httpbin": {
+  "2.1.0": [
+   "py3/any"
+  ]
+ },
+ "pytest-mock": {
+  "3.17.0": [
+   "py3/any"
+  ]
+ },
+ "pytest-timeout": {
+  "2.1.0": [
+   "py3/any"
+  ]
+ },
+ "python-dotenv": {
+  "1.2.4": [
+   "py3/any"
+  ]
+ },
+ "python-multipart": {
+  "0.0.32": [
+   "py3/any"
+  ]
+ },
+ "pyyaml": {
+  "6.0.3": [
+   "cp313/manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64",
+   "cp312/manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64"
+  ]
+ },
+ "referencing": {
+  "0.37.0": [
+   "py3/any"
+  ]
+ },
+ "rpds-py": {
+  "2026.9.1": [
+   "cp313/manylinux_2_17_x86_64.manylinux2014_x86_64",
+   "cp312/manylinux_2_17_x86_64.manylinux2014_x86_64"
+  ]
+ },
+ "shellingham": {
+  "1.5.4": [
+   "py2.py3/any"
+  ]
+ },
+ "six": {
+  "1.17.0": [
+   "py2.py3/any"
+  ]
+ },
+ "socksio": {
+  "1.0.0": [
+   "py3/any"
+  ]
+ },
+ "sortedcontainers": {
+  "2.4.0": [
+   "py2.py3/any"
+  ]
+ },
+ "tomli": {
+  "2.5.0": [
+   "py3/any"
+  ]
+ },
+ "trio": {
+  "0.34.0": [
+   "py3/any"
+  ]
+ },
+ "trustme": {
+  "1.2.1": [
+   "py3/any"
+  ]
+ },
+ "typing-inspection": {
+  "0.4.4": [
+   "py3/any"
+  ]
+ },
+ "ujson": {
+  "6.0.0": [
+   "cp313/manylinux2014_x86_64.manylinux_2_17_x86_64",
+   "cp312/manylinux2014_x86_64.manylinux_2_17_x86_64"
+  ]
+ },
+ "uvicorn": {
+  "0.54.0": [
+   "py3/any"
+  ]
+ },
+ "wrapt": {
+  "2.5.1": [
+   "cp313/manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64",
+   "cp312/manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64"
+  ]
+ },
+ "zstandard": {
+  "0.25.0": [
+   "cp313/manylinux2014_x86_64.manylinux_2_17_x86_64",
+   "cp312/manylinux2014_x86_64.manylinux_2_17_x86_64"
+  ]
+ },
+ "charset-normalizer": {
+  "3.5.2": [
+   "cp312/manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64"
+  ]
+ },
+ "markupsafe": {
+  "3.0.3": [
+   "cp312/manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64"
+  ]
+ },
+ "pydantic-core": {
+  "2.46.4": [
+   "cp312/manylinux_2_17_x86_64.manylinux2014_x86_64"
+  ]
+ },
+ "sqlalchemy": {
+  "2.0.51": [
+   "cp312/manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64"
+  ]
+ }
+}

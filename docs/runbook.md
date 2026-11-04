@@ -1,5 +1,7 @@
 # Daily Runbook
 
+**Status:** ACTIVE — S1 submitted (ref `57951601`, PENDING); panel run 1 = **16/21**; GPU-dependent stages blocked on the weekly quota. **Progress:** **52%** (13/25 tracked tasks, 2026-11-04).
+
 ## 0. Fresh checkout / git worktree
 
 A clean worktree only checks out tracked files: `configs/`, `candidates/`, and the

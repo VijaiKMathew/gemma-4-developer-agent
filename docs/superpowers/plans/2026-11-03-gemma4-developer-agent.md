@@ -8,12 +8,15 @@
 
 **Tech Stack:** Python 3.13, `uv`, PyYAML, pytest, Kaggle CLI 2.2.x, `adk-submission==0.2.13`, `adk-eval-core==0.1.0`, `swegemma==0.2.11`, `google-adk==1.36.1`, vLLM (Kaggle), MLX / `vllm-mlx` (local).
 
-## Execution status (2026-11-03)
+## Execution status (2026-11-04)
+
+**Progress:** **52%** (13/25 tracked tasks; `docs/roadmaps/PENDING_TASKS.md`).
 
 - Tasks 0–9: **complete** (scaffold, data, official compiler, S1 bundle, validator, panel/grader, local MLX loop, 4xL4 kernel, submit gate, first submission).
-- Task 10: **in progress** (S1 21-task panel running; S2 panel queued via `harness.pipeline`).
+- Task 10: **in progress** — S1 panel run 1 = **16/21** (mean 201.9 s/task); runs 2–3 blocked on weekly GPU quota; S2 panel queued via `harness.pipeline`.
 - Task 11: **built** (E1–E3 E4B bundles frozen and documented; 4xL4 control queued after S2).
 - Task 12: **policy written**; execute the two-final selection by 2026-11-25.
+- L-1/L-2/L-3: **complete** 2026-11-04 — local scorer-like parity (25/25 gold), kernel regrader (16/21, 21/21 agreement), concurrent-writer protocol.
 
 ## Global Constraints
 

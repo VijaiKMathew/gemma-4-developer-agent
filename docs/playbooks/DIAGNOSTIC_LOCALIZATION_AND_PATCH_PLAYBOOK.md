@@ -1,6 +1,7 @@
 # Diagnostic Playbook: Localization, Editing & Patch Outcomes — gemma-4-developer-agent
 
 **Written:** 2026-11-03. How to cohort failures on the 21-task solvable panel so each diagnosis maps to an arm from `research/reports/2026-11-03-similar-swe-agent-competitions-deep-dive.md` (Table §3).
+**Status:** ACTIVE reference — S1 run-1 cohort audit complete (16/21); Arm 1/2 3-run evaluation GPU-blocked. **Progress:** **52%** project-wide (13/25 tracked tasks).
 
 ---
 

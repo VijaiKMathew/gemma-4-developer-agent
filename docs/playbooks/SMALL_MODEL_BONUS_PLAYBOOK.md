@@ -1,6 +1,7 @@
 # Small-Model Bonus Playbook (E4B/E2B, $10,000) — gemma-4-developer-agent
 
 **Written:** 2026-11-03. The analog of the silver playbook: a single narrow bonus lane with its own winner-take-all dynamics. Main-track playbooks still apply for shared mechanics, but the objective, evidence base, and failure cohorts differ.
+**Status:** ACTIVE lane — E4B remains unmeasured on the kernel (local 0/31); P3-1 targeted LoRA is GPU-blocked. **Progress:** **52%** project-wide (13/25 tracked tasks).
 
 ---
 

@@ -1,12 +1,14 @@
 # Top-10 Gold Medal Strategy — gemma-4-developer-agent
 
 **Written:** 2026-11-03 | **Deadline:** final 2026-12-02, merge/entry 2026-11-25 | **Inputs:** `research/reports/2026-11-03-top10-deep-research.md`, `research/reports/2026-11-03-similar-swe-agent-competitions-deep-dive.md`
+**Status:** ACTIVE — Phase 0 partially complete (P0-1/P0-2 done; S1 panel run 1 = **16/21**, runs 2–3 GPU-blocked); Phase 1/2 code frozen in S10/E10; Phase 3 not started.
+**Progress:** **52%** (13/25 tracked tasks; `docs/roadmaps/PENDING_TASKS.md`).
 
 ---
 
 ## Situation
 
-- We hold: frozen S1 (submitted, pending), S2/S3/E1/E2 frozen; 21-task gold-solvable panel; complete build/submit/ledger tooling; no agent-quality number yet.
+- We hold: frozen S1 (submitted, pending), S2–S10/E1–E10 frozen; 21-task gold-solvable panel; complete build/submit/ledger tooling; first agent-quality number: **S1 panel run 1 = 16/21** (runs 2–3 pending).
 - Top-10 today = 0.24 (14/58); #1 = 0.29 and flat since Oct 29. Frontier = variance farming, not new methods.
 - Binding constraints: 12 h sequential budget (lean fits, 8-min family doesn't), one pending submission, ~1/day, queue 14–61 h.
 
@@ -19,7 +21,7 @@
 ### Phase 0 — Fit & baseline (do now, days 0–3)
 1. Fix the budget-gate bypass: `build_submission.py` must never validate PROVEN (17.25 h) without a measured per-task time that fits. Ship 8-min budgets only if measured E4B/31B task median ≪ 8 min.
 2. Set `top_p: 1.0` in the sampler (measured 3/4/6 sweep win) and keep `include_thoughts: true`; reconcile `configs/sampling.json`.
-3. Run the S1 agent on the 21-task panel (4xL4). This is the only missing number.
+3. Run the S1 agent on the 21-task panel (4xL4). Run 1 complete: **16/21** (mean 201.9 s/task); runs 2–3 blocked on weekly GPU quota.
 
 ### Phase 1 — Arm 1: the +2–4 cluster (days 3–10)
 Batch as one arm (do not micro-ablate; panel SD 1.5–2.2):

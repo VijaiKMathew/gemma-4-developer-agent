@@ -58,3 +58,8 @@ uv run python -m harness.mlx_eval --panel 5
 - A measured panel may unlock a proven 8-min budget only when its `summary.json` tag and candidate sha256 match the candidate being submitted.
 - `data/wheels` is tracked deliberately; clean review worktrees need `data/raw`, `data/reference`, and `third_party` symlinks documented in `docs/runbook.md`.
 - Never run bare `python3 -m compileall` over `submission/` (or any scanned source tree): the written `__pycache__` breaks `test_live_submission_bundles_validate` and can poison a bundle; syntax-check with `ast.parse` or a venv python with `PYTHONDONTWRITEBYTECODE=1`.
+- Never pass a fully-qualified warning class to pytest `-W` unless every target environment has it; `starlette.exceptions.StarletteDeprecationWarning` does not exist in starlette 1.6.0 and makes pytest exit 4, so use the base category (`DeprecationWarning`) or verify importability first.
+
+## What Worked
+
+- Before spending GPU quota, regrade a downloaded kernel `per_task.jsonl` with `uv run python -m harness.local_sandbox --regrade-kernel <results_dir>`; it reproduced S1 at 16/21 with 21/21 agreement locally.

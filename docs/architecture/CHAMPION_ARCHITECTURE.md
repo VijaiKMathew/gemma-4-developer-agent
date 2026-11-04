@@ -1,6 +1,7 @@
 # Champion Architecture — S1 Submission Bundle
 
 **Active champion:** `S1`, 31B (`gemma-4-31b-it-qat-w4a16-ct`), frozen zip sha256 `9445ab062e20f5af51ceb1808c2e936a27e83470047da8d9c98e9cc814db40f2`, submitted 2026-11-03 14:54 as ref `57951601`, status **PENDING**, public score null (`CHAMPION.json:3-7`, `runs.csv:2`). Zip 28,675 B, 8 files unpacked to 72,434 B (`candidates/S1/MANIFEST.json`).
+**Status:** ACTIVE — S1 PENDING; panel run 1 = **16/21**; runs 2–3 GPU-blocked. **Progress:** **52%** (13/25 tracked tasks, 2026-11-04).
 
 ## 1. Structure (ascii)
 
@@ -50,8 +51,8 @@ Formula (AGENTS.md + `harness/build_submission.py:48-49,173-179`): `120 x (max_t
 | **proven (S2/S3/E1/E2/E3)** | 8.0 min | 28 | 80 | 240 s | **17.25 h** (120x8.5+15) | **no** |
 
 - The "proven" 8-min family is the best *public* budget family (8/28/80/240, `research/notes/2026-11-03-competition-intel.md:44`) but its worst-case arithmetic **contradicts the 12 h scorer limit**; a 12B 8-min public entry died overrun with no score.
-- `build_submission.py` hard-codes PROVEN as the bypass for the 12 h gate, so 8-min candidates validate with `worst_case_hours: 17.25` in their own manifests — an open defect (P0-1, `docs/roadmaps/PENDING_TASKS.md`).
-- Consequence: only lean-budget configurations ship until a measured per-task median shows E4B/31B runtime far below the caps ("unknown (measure)").
+- `build_submission.py` keeps PROVEN buildable for evaluation, but `harness.submit` refuses any candidate with `worst_case_hours > 11.5` unless a measured 4xL4 panel projects ≤ 11.0 h — P0-1 is closed (`tests/test_submit_gate.py`).
+- Consequence: only lean-budget configurations ship; S1 run 1 measured **201.9 s/task** mean, but the 3-run gate is still pending.
 - Field reference points: a four-tool single coder at lean budget measured 27/70 dev, 12/44 held-out; S1's own caps (60 s commands) follow the lean profile (`research/notes/2026-11-03-competition-intel.md:44`).
 
 ## 3. Sampler (S1 shipped values)
@@ -89,7 +90,7 @@ Post-build: `harness/submit.py` (pending-guard + materialize via CPU notebook + 
 | 4xL4 3-task smoke | 0/3 resolved, gold 0/3, missing `inline_snapshot`; agent phase mean 263.2 s | `build/kernel_eval_s1/agent_eval/summary.json` |
 | 4xL4 40-task run | gold-only pass: 21/40 gold-solvable; all agent patches identical to gold → no agent quality signal | `build/kernel_gold_s1/agent_eval/summary.json` |
 | Solvable panel | `configs/panel_solvable.json`: fastapi 9, rich 11, requests 1 = 21 tasks | that file |
-| S1 agent on the 21-task panel | **unknown (measure)** — M2, not yet run | `docs/roadmaps/PENDING_TASKS.md` P0-3 |
+| S1 agent on the 21-task panel | **16/21 (run 1, 2026-11-03)**; mean 201.9 s/task; runs 2–3 pending | `results/kaggle_eval_S1/agent_eval/summary.json`, `docs/roadmaps/PENDING_TASKS.md` P0-3 |
 
 ## 6. Planned v2 deltas (arms, gated per `docs/roadmaps/PENDING_TASKS.md`)
 

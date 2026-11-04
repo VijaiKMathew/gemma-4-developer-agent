@@ -2,6 +2,8 @@
 
 *(Derived from `research/reports/2026-11-03-solvable-pool.md`, `research/notes/2026-11-03-kaggle-lb-forum-intel.md`, and `build/kernel_gold_s1`.)*
 
+**Status:** ACTIVE reference — **25/25** cached snapshots gold-resolve locally; S1 regrade **16/21** with **21/21 agreement**. **Progress:** **52%** project-wide (13/25 tracked tasks).
+
 ## 1. Why the solvable pool matters
 
 The 40-task `discriminating` panel (`configs/panel.json`) was selected from public leaderboard variance, **before** running the gold control in our 4xL4 container (`build/kernel_gold_s1`). When `build/kernel_gold_s1` ran all 40 reference patches through the exact subprocess harness and wheelhouse:
@@ -32,15 +34,14 @@ In the public wheelhouse (`metric/gemma-4-developer-agent-wheelhouse` / scorer `
   1. Strips any pre-installed wheel of the repository under test (e.g. `fastapi-0.141.1`) from `site-packages` so `PYTHONPATH=/workspace` is never shadowed.
   2. Resolves `starlette` against `workspace/pyproject.toml` (e.g. `starlette-0.50.0` for `starlette>=0.40.0,<0.51.0` instead of `starlette-1.6.0`, which removed `on_startup` from `Router.__init__`).
   3. Pins `pytest==9.1.1` from the competition wheelhouse and resolves relative `workspace` paths in `grade.workspace_pythonpath`.
-- **Validated locally (CPU, 0 GPU quota):**
-  - `fastapi_13207` gold: **RESOLVED** (`6 passed in 0.59s`)
-  - `httpx_3672` gold: **RESOLVED** (`24 passed in 0.17s`)
-  - `requests_7315` gold: **RESOLVED** (`1 passed in 0.03s`)
-  - `requests_7427` gold: **RESOLVED** (`216 passed, 13 skipped in 0.54s`)
-  - `rich_2725`, `rich_2943`, `rich_3043`, `rich_3067`, `rich_3454` gold: **RESOLVED** (100% pass across all local snapshots)
+- **Validated locally (CPU, 0 GPU quota):** `--task snapshots --gold` passes **25/25 cached snapshots**, including all 9 fastapi panel tasks (gate was ≥4), `fastapi_13207`, `httpx_3672`, `requests_6644/7315/7427`, and all 11 rich tasks.
+  - `fastapi_13207` gold: **RESOLVED** (`6 passed`)
+  - `httpx_3672` gold: **RESOLVED** (`24 passed`)
+  - `requests_7315` gold: **RESOLVED** (`1 passed`)
+  - `requests_7427` gold: **RESOLVED** (`216 passed, 13 skipped`)
 - **Kernel Output Regrader (`L-2`, `--regrade-kernel`):**
   - Regrades any downloaded kernel `per_task.jsonl` (`uv run python -m harness.local_sandbox --regrade-kernel results/kaggle_eval_S1`), running live sandbox pytest for every task with a local `.tgz` snapshot and deterministic patch/JUnit verification across all remaining tasks.
-  - Verified on `results/kaggle_eval_S1`: **16/21 resolved (`21/21` = 100.0% agreement with 4xL4 kernel)**.
+  - Verified on `results/kaggle_eval_S1`: **16/21 resolved (`21/21` = 100.0% agreement with the 4xL4 kernel)**, with 18 live pytest checks and the 3 empty-patch timeouts confirmed from captured output.
 
 ## 4. Paste-ready validators
 

@@ -1,6 +1,7 @@
 # Repository Map — gemma-4-developer-agent
 
-**Purpose:** navigate the repo without re-scanning it. One table per directory, then key files, then the command map. Facts are from the tree on 2026-11-03 (`research/notes/2026-11-03-harness-gap-audit.md` is the ground-truth audit).
+**Purpose:** navigate the repo without re-scanning it. One table per directory, then key files, then the command map. Facts are from the tree on 2026-11-04 (`research/notes/2026-11-03-harness-gap-audit.md` plus the L-1/L-2 follow-ups).
+**Status:** ACTIVE — S1 submitted (ref `57951601`, PENDING); panel run 1 = **16/21**; runs 2–3 GPU-blocked. **Progress:** **52%** (13/25 tracked tasks).
 
 ## Directories
 
@@ -66,8 +67,8 @@
 
 | File | Content / purpose |
 |---|---|
-| `runs.csv` | Submission ledger: header + 1 row — 2026-11-03 14:54, `S1`, sha `9445ab062e20`, status PENDING, lean-budget notes. |
-| `CHAMPION.json` | Champion SSOT: tag `S1`, sha256 `9445ab062e20f5af…`, ref `57951601`, `public_score: null`, panel `solvable` n=21 `resolved: null`. |
+| `runs.csv` | Submission ledger: header + 1 row — 2026-11-03 14:54, `S1`, sha `9445ab062e20`, status PENDING, lean-budget notes. Panel run 1 (16/21) is in `results/`, not the ledger. |
+| `CHAMPION.json` | Champion SSOT: tag `S1`, sha256 `9445ab062e20f5af…`, ref `57951601`, `public_score: null`, panel `solvable` n=21 `resolved: null` (JSON not yet updated with the 16/21 run-1 panel result). |
 | `AGENTS.md` | Operating rules: non-negotiables, budget gate formula, disproven arms, commands, failure log. |
 | `NOTICE` | Attribution: Apache-2.0 source entry `emamira02/gemma4-swe-agent` by Emanuele Miranda; CC BY 4.0 soundness dataset by Dmitrii Gluzdov; derived from SWE-rebench-V2; no competition data redistributed. |
 | `pyproject.toml` | PEP 621 metadata: Python `>=3.13,<3.14`, deps pyyaml/pytest/numpy, pytest testpaths, ruff line-length 120. |

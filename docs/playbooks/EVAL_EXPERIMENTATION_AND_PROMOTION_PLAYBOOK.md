@@ -1,6 +1,7 @@
 # Evaluation, Experimentation & Promotion Playbook — gemma-4-developer-agent
 
 **Written:** 2026-11-03. Encodes the AGENTS.md evidence rules into an executable workflow. Complements `docs/roadmaps/2026-11-03_TOP10_STRATEGY.md`.
+**Status:** ACTIVE reference — promotion gates unchanged; S1 panel run 1 = **16/21**; 19/19 candidate verifies pass. **Progress:** **52%** project-wide (13/25 tracked tasks).
 
 ---
 

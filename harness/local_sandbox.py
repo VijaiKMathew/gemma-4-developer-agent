@@ -41,7 +41,8 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from harness import grade, panel as panel_mod
+from harness import grade
+from harness import panel as panel_mod
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_ROOT = (
@@ -54,7 +55,7 @@ ZIBI_PINS = DATA_ROOT / "scorerlike" / "pins_from_zibi.json"
 ENVS_RL = DATA_ROOT / "envs"  # reuse the same root; env name distinguishes
 SNAPSHOTS_RL = DATA_ROOT / "snapshots"
 
-NATIVE_LINUX = re.compile(r"manylinux|musllinux|linux_x86_64", re.I)
+NATIVE_LINUX = re.compile(r"manylinux|musllinux|linux_x86_64", re.IGNORECASE)
 
 # Zbigniew's scorer-like sandbox adds these to the public wheelhouse (thread 751487):
 MISSING_TEST_DEPS = ("inline-snapshot", "dirty-equals", "typing-inspection", "annotated-doc", "pytest-httpbin")

@@ -98,10 +98,8 @@ def analyze_trace(trace_path: Path, row: dict[str, Any] | None = None) -> dict[s
         metrics = s.get("metrics") or {}
         pt = int(metrics.get("prompt_tokens") or 0)
         ct = int(metrics.get("completion_tokens") or 0)
-        if pt > max_prompt_tokens:
-            max_prompt_tokens = pt
-        if ct > max_completion_tokens:
-            max_completion_tokens = ct
+        max_prompt_tokens = max(max_prompt_tokens, pt)
+        max_completion_tokens = max(max_completion_tokens, ct)
         if ct >= 1000:
             restatement_turns += 1
 
@@ -160,7 +158,7 @@ def analyze_trace(trace_path: Path, row: dict[str, Any] | None = None) -> dict[s
             elif fn == "submit_patch":
                 submitted = True
 
-    scratch_in_patch = bool(re.search(r"^\+\+\+ b/(repro|debug|scratch|tmp|test_)", patch_text, re.M))
+    scratch_in_patch = bool(re.search(r"^\+\+\+ b/(repro|debug|scratch|tmp|test_)", patch_text, re.MULTILINE))
 
     blockers: list[str] = []
     if (
