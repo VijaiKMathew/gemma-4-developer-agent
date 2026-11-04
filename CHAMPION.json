@@ -13,8 +13,10 @@
     "mean_agent_s": 201.9,
     "projected_hours": 7.98
   },
-  "primary_next_candidate": "S10",
-  "arm_candidates": ["S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10"],
-  "small_model_candidates": ["E1", "E2", "E3", "E4", "E5", "E6", "E8", "E9", "E10"],
-  "notes": "S1 (lean 5 min / 20 calls) has L2 evidence 16/21 on the gold-solvable 21-task panel and fits 12 h. S10 and E10 synthesize the ARGON & FABLE breakthrough upgrades (6-tier fuzzy >=0.92 editor, AST pre-commit gate, failed-edit circuit breaker, body-span & lexical SOURCE OF #1 localization, anti-echo concise thoughts, T-90s emergency flush). Only two finals can be selected; default path is best measured 31B plus a decorrelated second final unless E4B earns the slot."
+  "primary_next_candidate": "S11",
+  "decorrelated_final_b_candidate": "S12",
+  "small_model_primary_candidate": "E11",
+  "arm_candidates": ["S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12"],
+  "small_model_candidates": ["E1", "E2", "E3", "E4", "E5", "E6", "E8", "E9", "E10", "E11"],
+  "notes": "S1 (lean 5 min / 20 calls) has L2 evidence 16/21 on the gold-solvable 21-task panel and fits 12 h. S11 (31B T=0.2), S12 (31B decorrelated Final-B T=1.0, top_k=64), and E11 (E4B T=0.2) synthesize the ARGON & FABLE v3 breakthroughs: 6-tier fuzzy >=0.92 editor, AST pre-commit gate, failed-edit circuit breaker, module/file-stem anchoring + typing stop-word filtering, dual SOURCE OF #1/#2 inlining, [-k test_name] hint extraction, inheritance/cursor invariant rules, and T-90s emergency flush."
 }

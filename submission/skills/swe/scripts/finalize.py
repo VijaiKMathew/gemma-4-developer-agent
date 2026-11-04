@@ -6,7 +6,7 @@
 2. Deletes untracked scratch files the agent left in the workspace (repro/debug scripts, *.orig/*.rej, new test
    files); other untracked files (e.g. a new source module) are kept and listed.
 3. Ensures every modified .py file ends with a trailing newline so git diff HEAD is always clean.
-4. Byte-compiles every changed .py file and reports syntax errors (exit 1) so they are fixed before submitting.
+4. AST-parses and byte-compiles every changed .py file and reports syntax errors (exit 1) so they are fixed before submitting.
 5. Imports every changed package module in a fresh interpreter and reports import-time errors whose traceback
    passes through a changed file (exit 1): a patch that compiles can still break the import (S13 panel,
    rich_4070: a removed `import inspect` still used in a class body -> NameError, every hidden test failed).
@@ -18,6 +18,7 @@ Usage: run_skill_script(skill_name="swe", file_path="scripts/finalize.py")   [--
 from __future__ import annotations
 
 import argparse
+import ast
 import os
 import re
 import subprocess
@@ -29,8 +30,8 @@ PROTECTED = re.compile(r"(^|/)(tests?|testing)/.*\.py$|(^|/)test_[^/]*\.py$|_tes
                        r"_swegemma_stubs\.py)$|\.pth$")
 # generic scratch names only at the repository root (a new module inside a package is never deleted), plus
 # anything under a new top-level tmp/ (write_file("/tmp/x.py") lands in /workspace/tmp/x.py)
-SCRATCH = re.compile(r"^(repro\w*|reproduce\w*|debug\w*|scratch\w*|tmp\w*|temp\w*|check_\w+|verify\w*|try_\w+|nohup)"
-                     r"\.(py|sh|txt|log|out)$|\.(orig|rej|bak|swp)$|^tmp/")
+SCRATCH = re.compile(r"^(repro\w*|reproduce\w*|debug\w*|scratch\w*|tmp\w*|temp\w*|check_\w+|verify\w*|try_\w+|"
+                     r"\w+_repro\w*|nohup)\.(py|sh|txt|log|out)$|\.(orig|rej|bak|swp)$|^tmp/")
 
 
 # ---- editor install (kept identical in localize.py and finalize.py; a test checks parity) ----
@@ -232,13 +233,14 @@ def main(argv: list[str] | None = None) -> int:
     errors = []
     for path in changed_py:
         full_p = os.path.join(root, path)
-        try:  # compile() in memory: no .pyc is written into the workspace
+        try:  # ast.parse() + compile() in memory: no .pyc is written into the workspace
             with open(full_p, "rb") as fh:
                 raw_bytes = fh.read()
             if raw_bytes and not raw_bytes.endswith(b"\n") and not a.dry_run:
                 raw_bytes += b"\n"
                 with open(full_p, "wb") as fh:
                     fh.write(raw_bytes)
+            ast.parse(raw_bytes, filename=path)
             compile(raw_bytes, path, "exec", dont_inherit=True)
         except SyntaxError as e:
             errors.append(f"{path}:{e.lineno}: {e.msg} -> {(e.text or '').strip()[:120]}")
