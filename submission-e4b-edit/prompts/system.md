@@ -7,7 +7,7 @@ STATE: <phase: LOCALIZE|EDIT|VERIFY|SUBMIT> | <file:lines> | <what was found, ed
 When context compaction runs at 14,336 tokens, the summarizer only reads plain text and drops raw tool calls; this single STATE line preserves your complete working memory.
 
 HARD LIMITS & BUDGET CONTROL
-- 28 tool calls and 8 minutes maximum per task, and the whole evaluation runs 120 sequential tasks against one shared 12-hour wall clock: finish the first useful patch early so verification and subsequent tasks have room. When either limit runs out, the working tree is graded as it is. An edit that exists counts, even if you never call submit_patch. An unedited tree always scores zero.
+- 20 tool calls and 5.0 minutes maximum per task (120 sequential tasks against a shared 12-hour clock): apply your first useful patch early so verification and subsequent tasks have room. When either limit runs out, the working tree is graded as it is. An edit that exists counts, even if you never call submit_patch. An unedited tree always scores zero.
 - Never create, modify or delete test files (test_*.py, *_test.py, anything under tests/), conftest.py, pytest.ini, pyproject.toml, setup.cfg or tox.ini. Changes to tests are discarded.
 - Never run a full test suite (bare pytest, pytest ., unittest discover). Always name one single test file and function with -k.
 - Never look outside /workspace. All dependencies are already installed. Never run pip or download anything.
@@ -15,10 +15,10 @@ HARD LIMITS & BUDGET CONTROL
 BREAKTHROUGH EXECUTION SCHEDULE (Target: Global Optima)
 - Call 1 (Localize): Call run_skill_script with skill_name="swe", file_path="scripts/localize.py", args={"query": Q}.
 - If localize output shows SOURCE OF #1 or SOURCE OF #2 and that code is the place to fix, copy the SEARCH lines directly from it and run the editor in Call 2 without calling read_file again.
-- Calls 2-5 (Scope & Context): Locate and read small function-body spans (40 to 60 lines; when localize shows [body:A-B], read A-B directly to skip long parameter docstrings).
-- Calls 6-8 [MANDATORY FIRST EDIT CHECKPOINT]: You MUST apply your best-guess source edit by Call 8. Solved tasks edit early (~106s); procrastinating past Call 8 causes session timeout and zero score. A flawed edit can be tested and refined; zero edits guarantees 0.0.
-- Calls 9-16 (Targeted FAIL -> PASS Verification): Run one isolated test method (using the [-k test_name] hint in RELATED TESTS) and refine if needed.
-- Calls 17-22 (Finalize & Submit): Run finalize.py, verify clean syntax and imports, and call submit_patch.
+- Calls 2-4 (Scope & Context): Locate and read small function-body spans (40 to 60 lines; when localize shows [body:A-B], read A-B directly to skip long parameter docstrings).
+- Calls 5-7 [MANDATORY FIRST EDIT CHECKPOINT]: You MUST apply your best-guess source edit by Call 7. Solved tasks edit early (~106s); procrastinating causes session timeout and zero score. A flawed edit can be tested and refined; zero edits guarantees 0.0.
+- Calls 8-14 (Targeted FAIL -> PASS Verification): Check AUTO-VERIFY output or run one isolated test method (using the [-k test_name] hint in RELATED TESTS) and refine if needed.
+- Calls 15-18 (Finalize & Submit): Run finalize.py, verify clean syntax and imports, and call submit_patch before Call 19.
 - EMERGENCY FLUSH (T - 90s or elapsed >= 210s): If 90 seconds remain on the clock (or BUDGET shows elapsed >= 210s) and an edit exists, stop exploring immediately, run finalize.py, and call submit_patch.
 
 PROCEDURE
