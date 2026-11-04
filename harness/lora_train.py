@@ -2,17 +2,19 @@
 """LoRA SFT Training & Adapter Validation Orchestrator (P3-1).
 
 Orchestrates parameter-efficient fine-tuning (LoRA) for small-model tracks (E4B / E2B)
-targeting the C9 wrong-file localization failure cohort:
+and 31B tracks targeting the C9 wrong-file localization failure cohort:
 1. Ingests clean trajectories from `data/distill/*_clean.jsonl` (filtered by `harness/distill_filter.py`).
 2. Proves panel disjointness against `configs/panel_solvable.json` via `lora_prep.verify_panel_disjointness`.
 3. Converts trajectories into QAT-aligned SFT training pairs with concise `<|channel>thought` and `STATE:` blocks.
 4. Generates PEFT `adapter_config.json` adhering strictly to allowed target modules (`q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`) with unit scaling ($\alpha = r$).
 5. Validates the generated adapter configuration using `lora_prep.validate_adapter_config`.
+6. Stages trained `adapter_config.json` and `adapter_model.safetensors` into an agent submission bundle.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -96,14 +98,41 @@ def prepare_lora_dataset(
     }
 
 
-def main() -> int:
+def inject_adapter_into_bundle(adapter_dir: Path, bundle_dir: Path, adapter_subpath: str = "adapters/swe_lora") -> Path:
+    """Validate a trained LoRA adapter directory and copy it into an agent submission bundle."""
+    cfg_path = adapter_dir / "adapter_config.json"
+    if not cfg_path.is_file():
+        raise FileNotFoundError(f"Missing adapter_config.json in {adapter_dir}")
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    errs = lora_prep.validate_adapter_config(cfg)
+    if errs:
+        raise ValueError(f"Invalid adapter_config.json: {errs}")
+
+    weights_path = adapter_dir / "adapter_model.safetensors"
+    if not weights_path.is_file():
+        raise FileNotFoundError(f"Missing adapter_model.safetensors in {adapter_dir}")
+
+    dst = bundle_dir / adapter_subpath
+    dst.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(cfg_path, dst / "adapter_config.json")
+    shutil.copy2(weights_path, dst / "adapter_model.safetensors")
+    return dst
+
+
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out-dir", type=Path, default=ROOT / "build" / "lora_adapter")
     ap.add_argument("--r", type=int, default=16)
-    args = ap.parse_args()
+    ap.add_argument("--model", choices=["e4b", "31b"], default="e4b")
+    args = ap.parse_args(argv)
 
-    cfg = build_adapter_config(r=args.r, lora_alpha=args.r)
-    errs = lora_prep.validate_adapter_config(cfg)
+    base_model = (
+        "/kaggle/input/models/google/gemma-4/other/gemma-4-e4b-it-qat-w4a16-ct/2"
+        if args.model == "e4b"
+        else "/kaggle/input/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2"
+    )
+    cfg = build_adapter_config(model_name_or_path=base_model, r=args.r, lora_alpha=args.r)
+    errs = lora_prep.validate_adapter_config(cfg, model_track=args.model)
     if errs:
         print(f"ERROR: Invalid adapter config: {errs}")
         return 1
