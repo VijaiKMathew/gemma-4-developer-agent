@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -51,6 +52,8 @@ HIDDEN_TASKS, SETUP_MIN, FIXED_SETUP_MIN, LIMIT_H = 120, 0.5, 15, 12.0
 CANDIDATES = ROOT / "candidates"
 TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
 EVAL_RANGES = {"max_time_minutes": (0.0, 600.0), "timeout_seconds": (0, 3600), "max_tool_calls": (1, 10000), "max_turns": (1, 10000)}
+OFFICIAL_CACHE = ROOT / "build" / "cache" / "official"
+OFFICIAL_CACHE_VERSION = "v1"
 
 
 class BundleError(ValueError):
@@ -246,7 +249,50 @@ def validate_bundle(bundle: Path, allow_unproven: bool = False) -> dict:
     }
 
 
-def official_check(bundle: Path) -> dict:
+def bundle_digest(bundle: Path) -> str:
+    """SHA-256 over sorted relative paths and file contents of a staged bundle."""
+    h = hashlib.sha256()
+    for p in sorted(bundle.rglob("*")):
+        if not p.is_file():
+            continue
+        h.update(p.relative_to(bundle).as_posix().encode("utf-8"))
+        h.update(b"\0")
+        h.update(hashlib.sha256(p.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def _official_env_fingerprint() -> str:
+    from harness.official import VENV
+
+    h = hashlib.sha256()
+    h.update(OFFICIAL_CACHE_VERSION.encode("utf-8"))
+    cfg = VENV / "pyvenv.cfg"
+    if cfg.is_file():
+        h.update(cfg.read_bytes())
+    sp = VENV / "lib" / "python3.13" / "site-packages"
+    if sp.is_dir():
+        h.update(str(sp.stat().st_mtime_ns).encode("ascii"))
+    for name in ("official.py", "official_check.py"):
+        p = Path(__file__).resolve().parent / name
+        if p.is_file():
+            h.update(p.read_bytes())
+    return h.hexdigest()[:16]
+
+
+def official_cache_path(bundle: Path) -> Path:
+    return OFFICIAL_CACHE / f"{OFFICIAL_CACHE_VERSION}-{bundle_digest(bundle)}-{_official_env_fingerprint()}.json"
+
+
+def official_check(bundle: Path, use_cache: bool = True) -> dict:
+    cache = official_cache_path(bundle)
+    if use_cache and cache.is_file():
+        try:
+            cached = json.loads(cache.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            cached = None
+        if isinstance(cached, dict) and cached:
+            return cached
+
     from harness.official import run
 
     try:
@@ -259,7 +305,13 @@ def official_check(bundle: Path) -> dict:
     end = r.stdout.rfind("}")
     if start < 0 or end < start:
         raise BundleError("official compile produced no JSON report: " + r.stdout[-1000:])
-    return json.loads(r.stdout[start : end + 1])
+    report = json.loads(r.stdout[start : end + 1])
+    if use_cache:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cache.with_name(f"{cache.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(report, indent=1), encoding="utf-8")
+        tmp.replace(cache)
+    return report
 
 
 def stage(src: Path, dst: Path) -> Path:
@@ -327,10 +379,10 @@ def freeze(tag: str, staged: Path, manifest: dict) -> None:
     man.write_text(json.dumps(manifest, indent=1), encoding="utf-8")
 
 
-def build(agent: Path, out: Path, tag: str, allow_unproven: bool = False) -> dict:
+def build(agent: Path, out: Path, tag: str, allow_unproven: bool = False, use_cache: bool = True) -> dict:
     staged = stage(agent, out / "submission")
     info = validate_bundle(staged, allow_unproven=allow_unproven)
-    info["official"] = official_check(staged)
+    info["official"] = official_check(staged, use_cache=use_cache)
     data = build_zip(staged)
     sha = hashlib.sha256(data).hexdigest()
     out.mkdir(parents=True, exist_ok=True)
@@ -347,9 +399,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=ROOT / "build")
     ap.add_argument("--tag", default="dev")
     ap.add_argument("--allow-unproven", action="store_true")
+    ap.add_argument("--no-cache", action="store_true", help="bypass and refresh the official-compile cache")
     a = ap.parse_args(argv)
     try:
-        info = build(a.agent, a.out, a.tag, a.allow_unproven)
+        info = build(a.agent, a.out, a.tag, a.allow_unproven, use_cache=not a.no_cache)
     except BundleError as e:
         print(f"BUNDLE INVALID: {e}", file=sys.stderr)
         return 1

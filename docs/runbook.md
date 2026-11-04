@@ -33,6 +33,16 @@ uv run python -m harness.status
 uv run python -m harness.sync          # pull completed LB scores into runs.csv
 ```
 
+### 1a. Fast local verification (parallel + cached)
+
+```bash
+uv run python -m harness.verify --jobs 8
+uv run python -m harness.local_sandbox --task snapshots --gold --jobs 8
+uv run python -m harness.local_sandbox --regrade-kernel results/kaggle_eval_S1 --jobs 8
+```
+
+The first run populates `build/cache/official/` and per-task sandbox workspaces; later runs reuse both. `harness.verify --no-cache` forces official recompiles. Measured on this Mac (2026-11-04): verify 92 s → 14 s cold / 0.5 s warm; 25-task gold 102 s → ~23 s warm; regrade 168 s → ~27 s warm. Outputs and pass/fail semantics are unchanged.
+
 ## 2. Build and freeze a candidate
 
 ```bash

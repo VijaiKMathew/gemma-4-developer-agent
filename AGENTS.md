@@ -59,6 +59,7 @@ uv run python -m harness.mlx_eval --panel 5
 - `data/wheels` is tracked deliberately; clean review worktrees need `data/raw`, `data/reference`, and `third_party` symlinks documented in `docs/runbook.md`.
 - Never run bare `python3 -m compileall` over `submission/` (or any scanned source tree): the written `__pycache__` breaks `test_live_submission_bundles_validate` and can poison a bundle; syntax-check with `ast.parse` or a venv python with `PYTHONDONTWRITEBYTECODE=1`.
 - Never pass a fully-qualified warning class to pytest `-W` unless every target environment has it; `starlette.exceptions.StarletteDeprecationWarning` does not exist in starlette 1.6.0 and makes pytest exit 4, so use the base category (`DeprecationWarning`) or verify importability first.
+- Parallel local grading must use unique scratch paths: writing `_candidate.patch`/`_test.patch` to a shared parent lets concurrent tasks clobber each other (fixed with per-task temp files in `harness/grade.py`).
 
 ## What Worked
 
