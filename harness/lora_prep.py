@@ -43,9 +43,16 @@ def verify_panel_disjointness(
 ) -> dict[str, Any]:
     """Verify that SFT JSONL files share zero task_ids (and optionally zero repos) with the evaluation panel."""
     panel_data = json.loads(Path(panel_path).read_text(encoding="utf-8"))
-    tasks = panel_data.get("tasks", [])
-    panel_ids = {t["instance_id"] for t in tasks if "instance_id" in t}
-    panel_repos = {t["repo"] for t in tasks if "repo" in t}
+    if isinstance(panel_data, list):
+        panel_ids = {t["instance_id"] if isinstance(t, dict) else str(t) for t in panel_data}
+        panel_repos = {t["repo"] for t in panel_data if isinstance(t, dict) and "repo" in t}
+    elif isinstance(panel_data, dict):
+        tasks = panel_data.get("tasks", [])
+        panel_ids = {t["instance_id"] if isinstance(t, dict) else str(t) for t in tasks}
+        panel_repos = {t["repo"] for t in tasks if isinstance(t, dict) and "repo" in t}
+    else:
+        panel_ids = set()
+        panel_repos = set()
 
     overlapping_ids: set[str] = set()
     overlapping_repos: set[str] = set()

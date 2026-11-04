@@ -26,6 +26,7 @@ data/envs/
 # competition wheels copied for the local scorer-like sandbox; keep pins_from_zibi.json trackable
 data/scorerlike/competition_wheels/
 kernels/**/run_agent_eval.py
+kernels/**/run_lora_train.py
 kernels/**/panel.json
 kernels/submit/submit.ipynb
 results/

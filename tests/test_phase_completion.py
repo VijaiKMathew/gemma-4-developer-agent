@@ -3,7 +3,7 @@
 Covers:
 1. harness/panel_evaluator.py (multi-run aggregation & bootstrap CI)
 2. harness/sync_score.py (score sync & resubmit policy)
-3. harness/lora_train.py (LoRA dataset prep & adapter config validation)
+3. harness/lora_train.py & kernels/lora_train/build.py (LoRA dataset prep, adapter config validation, bundle injection, and 4xL4 training kernel build)
 4. harness/finals_check.py (finals pre-flight report generation)
 5. harness/variance_audit.py (variance modeling & portfolio expectation)
 6. harness/scorer_watch.py (scorer failure detection)
@@ -12,6 +12,7 @@ Covers:
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 
@@ -19,6 +20,7 @@ import pytest
 
 from harness import (
     finals_check,
+    lora_prep,
     lora_train,
     panel_evaluator,
     queue_tracker,
@@ -27,6 +29,7 @@ from harness import (
     variance_audit,
     verify_gold_pool,
 )
+from harness.build_submission import ROOT
 
 
 def test_panel_evaluator_aggregation():
@@ -53,25 +56,67 @@ def test_sync_score_resubmit_policy():
     assert res_ok["recommended_action"] == "record_and_advance"
 
 
-def test_lora_train_adapter_config_validation():
+def test_lora_train_adapter_config_and_kernel_builder(tmp_path):
     cfg = lora_train.build_adapter_config(r=16, lora_alpha=16)
     assert cfg["r"] == 16
     assert cfg["lora_alpha"] == 16
     assert "q_proj" in cfg["target_modules"]
     assert cfg["modules_to_save"] is None
 
+    # Test inject_adapter_into_bundle
+    adapter_src = tmp_path / "trained_adapter"
+    adapter_src.mkdir()
+    (adapter_src / "adapter_config.json").write_text(json.dumps(cfg), encoding="utf-8")
+    (adapter_src / "adapter_model.safetensors").write_bytes(b"MOCK_SAFETENSORS")
+    bundle_dst = tmp_path / "bundle"
+    bundle_dst.mkdir()
+    injected = lora_train.inject_adapter_into_bundle(adapter_src, bundle_dst)
+    assert (injected / "adapter_config.json").is_file()
+    assert (injected / "adapter_model.safetensors").is_file()
+
+    # Test kernels/lora_train/build.py
+    build_py = ROOT / "kernels" / "lora_train" / "build.py"
+    spec = importlib.util.spec_from_file_location("lora_train_kernel_build", build_py)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    kout = tmp_path / "kernel_out"
+    info = mod.build_kernel(model_key="e4b", r=16, steps=100, out_dir=kout)
+    assert info["r"] == 16
+    assert info["panel_ids_count"] == 21
+    script_file = Path(info["script_path"])
+    meta_file = Path(info["meta_path"])
+    assert script_file.is_file()
+    assert meta_file.is_file()
+    compile(script_file.read_bytes(), "run_lora_train.py", "exec")
+    meta = json.loads(meta_file.read_text(encoding="utf-8"))
+    assert meta["enable_gpu"] is True
+    assert meta["enable_internet"] is False
+    assert meta["machine_shape"] == "NvidiaL4"
+    assert "gemma-4-developer-agent" in meta["competition_sources"]
+    assert any("e4b" in m for m in meta["model_sources"])
+
+    # Also verify panel_solvable.json list schema works with lora_prep.verify_panel_disjointness
+    clean_jsonl = tmp_path / "clean.jsonl"
+    clean_jsonl.write_text(json.dumps({"instance_id": "django_9999", "repo": "django/django"}) + "\n", encoding="utf-8")
+    disj = lora_prep.verify_panel_disjointness([clean_jsonl], ROOT / "configs" / "panel_solvable.json")
+    assert disj["disjoint"] is True
+
 
 def test_finals_check_preflight_and_report(tmp_path):
     report_file = tmp_path / "report.md"
-    rep = finals_check.generate_preflight_report(["S11", "S12", "S13", "S14", "E11", "E12"], report_file)
+    rep = finals_check.generate_preflight_report(["S11", "S12", "S13", "S14", "S15", "E11", "E12", "E13"], report_file)
     assert rep["all_clean"] is True
     by_tag = {r["tag"]: r for r in rep["finalists"]}
     assert by_tag["S13"]["immediate_submit_ready"] is True
     assert by_tag["S14"]["immediate_submit_ready"] is True
+    assert by_tag["S15"]["immediate_submit_ready"] is True
     assert by_tag["E12"]["immediate_submit_ready"] is True
+    assert by_tag["E13"]["immediate_submit_ready"] is True
     assert report_file.exists()
     content = report_file.read_text(encoding="utf-8")
-    for tag in ("S11", "S12", "S13", "S14", "E11", "E12"):
+    for tag in ("S11", "S12", "S13", "S14", "S15", "E11", "E12", "E13"):
         assert tag in content
 
 
