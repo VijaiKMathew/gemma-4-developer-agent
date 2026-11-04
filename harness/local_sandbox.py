@@ -37,7 +37,9 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -68,6 +70,7 @@ REPO_TOP_PKG = {
     "psf/requests": "requests",
     "Textualize/rich": "rich",
 }
+_ENV_LOCK = threading.Lock()
 
 
 def _ver_key(v: str) -> tuple[Any, ...]:
@@ -275,6 +278,12 @@ def darwin_adaptive(args: list[object], env_python: Path) -> str | None:
 
 
 def ensure_env(repo: str, workspace: Path, pins_file: Path = ZIBI_PINS, timeout: int = 1800) -> Path:
+    """Thread-safe wrapper: serialize env creation/alignment across parallel task graders."""
+    with _ENV_LOCK:
+        return _ensure_env_locked(repo, workspace, pins_file, timeout)
+
+
+def _ensure_env_locked(repo: str, workspace: Path, pins_file: Path = ZIBI_PINS, timeout: int = 1800) -> Path:
     """Per-repo pinned venv under data/envs/scorerlike__<repo>; mirrors grade.ensure_env's reuse."""
     slug = repo.replace("/", "__")
     env = ENVS_RL / f"scorerlike__{slug}"
@@ -334,11 +343,40 @@ def ensure_env(repo: str, workspace: Path, pins_file: Path = ZIBI_PINS, timeout:
     return py
 
 
-def grade_sandbox(task: dict, patch: str, workdir: Path, timeout: int = 300, snapshots: Path = SNAPSHOTS_RL) -> grade.GradeResult:
+def _snapshot_key(task_id: str, snapshots: Path) -> str:
+    st = (snapshots / f"{task_id}.tgz").stat()
+    return f"{st.st_size}:{st.st_mtime_ns}"
+
+
+def _sandbox_marker(workdir: Path, task_id: str) -> Path:
+    return workdir / f".{task_id}_sbox.json"
+
+
+def grade_sandbox(task: dict, patch: str, workdir: Path, timeout: int = 300, snapshots: Path = SNAPSHOTS_RL, reuse: bool = True) -> grade.GradeResult:
     task_id = task["instance_id"]
     base = workdir / f"{task_id}_sbox"
-    workspace = grade.extract_snapshot(task_id, base, snapshots=snapshots)
-    grade.prepare_baseline(workspace)
+    marker = _sandbox_marker(workdir, task_id)
+    key = _snapshot_key(task_id, snapshots)
+    workspace: Path | None = None
+    if reuse and marker.is_file():
+        try:
+            meta = json.loads(marker.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            meta = {}
+        if meta.get("snapshot") == key:
+            candidate = base / str(meta.get("workspace") or ".")
+            if (candidate / ".git").is_dir():
+                workspace = candidate
+                if grade.git(workspace, "reset", "--hard", "-q", "HEAD").returncode != 0 or grade.git(workspace, "clean", "-fdxq").returncode != 0:
+                    workspace = None
+    if workspace is None:
+        workspace = grade.extract_snapshot(task_id, base, snapshots=snapshots)
+        grade.prepare_baseline(workspace)
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(
+            json.dumps({"snapshot": key, "workspace": workspace.relative_to(base).as_posix()}),
+            encoding="utf-8",
+        )
     ok, how = grade.apply_patch(workspace, patch)
     if not ok:
         return grade.GradeResult(False, -1, how, [], f"patch failed: {how}")
@@ -426,6 +464,7 @@ def regrade_kernel_run(
     workdir: Path | None = None,
     run_live_if_snapshot: bool = True,
     snapshots: Path = SNAPSHOTS_RL,
+    jobs: int = 1,
 ) -> dict[str, Any]:
     """Regrade all tasks in a kernel evaluation directory (e.g. results/kaggle_eval_S1)."""
     base = eval_dir / "agent_eval" if (eval_dir / "agent_eval").is_dir() else eval_dir
@@ -440,10 +479,17 @@ def regrade_kernel_run(
         tasks = {}
 
     rows = [json.loads(line) for line in per_task.read_text(encoding="utf-8").splitlines() if line.strip()]
-    results = [
-        regrade_captured_row(r, tasks=tasks, workdir=workdir, run_live_if_snapshot=run_live_if_snapshot, snapshots=snapshots)
-        for r in rows
-    ]
+
+    def one(r: dict[str, Any]) -> dict[str, Any]:
+        return regrade_captured_row(
+            r, tasks=tasks, workdir=workdir, run_live_if_snapshot=run_live_if_snapshot, snapshots=snapshots
+        )
+
+    if jobs <= 1 or len(rows) <= 1:
+        results = [one(r) for r in rows]
+    else:
+        with ThreadPoolExecutor(max_workers=min(jobs, len(rows))) as ex:
+            results = list(ex.map(one, rows))
     n = len(results)
     kernel_res = sum(1 for r in results if r["kernel_resolved"])
     regraded_res = sum(1 for r in results if r["regraded_resolved"])
@@ -469,10 +515,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--gold", action="store_true", help="grade the reference patch instead of --patch")
     ap.add_argument("--regrade-kernel", type=Path, default=None, help="regrade a kernel output directory (e.g. results/kaggle_eval_S1)")
     ap.add_argument("--workdir", type=Path, default=ROOT / "build" / "scorerlike")
+    ap.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1), help="parallel tasks (default: up to 8)")
     a = ap.parse_args(argv)
+    jobs = max(1, a.jobs)
 
     if a.regrade_kernel is not None:
-        rep = regrade_kernel_run(a.regrade_kernel, workdir=a.workdir)
+        rep = regrade_kernel_run(a.regrade_kernel, workdir=a.workdir, jobs=jobs)
         summary_out = {k: v for k, v in rep.items() if k != "rows"}
         print(json.dumps(summary_out, indent=2))
         return 0 if rep["kernel_resolved"] == rep["regraded_resolved"] else 1
@@ -488,18 +536,31 @@ def main(argv: list[str] | None = None) -> int:
     else:
         ids = [a.task]
 
-    rows = []
+    static_patch = a.patch.read_text() if a.patch else ""
+    work: list[tuple[str, dict[str, Any], str]] = []
     for tid in ids:
         if tid not in tasks:
             raise SystemExit(f"unknown task {tid}")
         task = tasks[tid]
-        patch = task.get("patch", "") if a.gold else (a.patch.read_text() if a.patch else "")
+        patch = task.get("patch", "") if a.gold else static_patch
         if not patch:
             raise SystemExit("no patch: pass --patch or use --gold (task[patch] = the reference patch)")
+        work.append((tid, task, patch))
+
+    def one(item: tuple[str, dict[str, Any], str]) -> dict[str, Any]:
+        tid, task, patch = item
         r = grade_sandbox(task, patch, a.workdir)
-        rows.append({"task": tid, "resolved": r.resolved, "exit": r.exit_code, "error": r.error,
-                     "tail": (r.output or "")[-400:]})
-        print(json.dumps(rows[-1], default=str), flush=True)
+        return {"task": tid, "resolved": r.resolved, "exit": r.exit_code, "error": r.error,
+                "tail": (r.output or "")[-400:]}
+
+    if jobs <= 1 or len(work) <= 1:
+        rows = [one(item) for item in work]
+    else:
+        with ThreadPoolExecutor(max_workers=min(jobs, len(work))) as ex:
+            rows = list(ex.map(one, work))
+
+    for row in rows:
+        print(json.dumps(row, default=str), flush=True)
     print(json.dumps({"summary": {"tasks": len(rows), "resolved": sum(r["resolved"] for r in rows)}}, indent=1))
     return 0
 

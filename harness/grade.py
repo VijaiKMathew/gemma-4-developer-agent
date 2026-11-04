@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import tarfile
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -120,22 +121,28 @@ def apply_patch(workspace: Path, patch: str) -> tuple[bool, str]:
     patch = normalize_patch_newline(patch)
     if not patch:
         return False, "empty patch"
-    pf = (workspace.parent / "_candidate.patch").resolve()
-    pf.write_text(patch, encoding="utf-8")
-    last = ""
-    for args in (
-        ["apply", "--unsafe-paths", "-p1", str(pf)],
-        ["apply", "--unsafe-paths", "-p1", "-3", str(pf)],
-        ["apply", "--unsafe-paths", "-p1", "--ignore-space-change", "--ignore-whitespace", str(pf)],
-    ):
-        r = git(workspace, *args)
+    with tempfile.NamedTemporaryFile(
+        "w", prefix="_candidate.", suffix=".patch", dir=workspace.parent, delete=False, encoding="utf-8"
+    ) as f:
+        f.write(patch)
+        pf = Path(f.name)
+    try:
+        last = ""
+        for args in (
+            ["apply", "--unsafe-paths", "-p1", str(pf)],
+            ["apply", "--unsafe-paths", "-p1", "-3", str(pf)],
+            ["apply", "--unsafe-paths", "-p1", "--ignore-space-change", "--ignore-whitespace", str(pf)],
+        ):
+            r = git(workspace, *args)
+            if r.returncode == 0:
+                return True, "git apply"
+            last = r.stderr
+        r = subprocess.run(["patch", "-p1", "--batch", "--forward", "-i", str(pf)], cwd=workspace, capture_output=True, text=True, check=False)
         if r.returncode == 0:
-            return True, "git apply"
-        last = r.stderr
-    r = subprocess.run(["patch", "-p1", "--batch", "--forward", "-i", str(pf)], cwd=workspace, capture_output=True, text=True, check=False)
-    if r.returncode == 0:
-        return True, "patch"
-    return False, (last + r.stderr)[-2000:]
+            return True, "patch"
+        return False, (last + r.stderr)[-2000:]
+    finally:
+        pf.unlink(missing_ok=True)
 
 
 def ensure_env(repo: str, workspace: Path, timeout: int = 900) -> Path:
@@ -182,18 +189,24 @@ def run_tests(workspace: Path, test_patch: str, python: Path, timeout: int = 300
     paths = paths_from_test_patch(test_patch)
     if not paths:
         return GradeResult(False, -1, "", [], "no test paths in test_patch")
-    pf = (workspace.parent / "_test.patch").resolve()
-    pf.write_text(test_patch, encoding="utf-8")
-    r = git(workspace, "apply", "--unsafe-paths", "-p1", str(pf))
-    if r.returncode != 0:
-        r = subprocess.run(["patch", "-p1", "--batch", "--forward", "-i", str(pf)], cwd=workspace, capture_output=True, text=True, check=False)
+    with tempfile.NamedTemporaryFile(
+        "w", prefix="_test.", suffix=".patch", dir=workspace.parent, delete=False, encoding="utf-8"
+    ) as f:
+        f.write(test_patch)
+        pf = Path(f.name)
+    try:
+        r = git(workspace, "apply", "--unsafe-paths", "-p1", str(pf))
         if r.returncode != 0:
-            return GradeResult(False, r.returncode, (r.stdout + r.stderr)[-4000:], paths, "test patch failed")
-    env = {**os.environ, "PYTHONPATH": workspace_pythonpath(workspace), "PYTHONNOUSERSITE": "1"}
-    cmd = [str(python), "-m", "pytest", *paths, "-x", "-q", "-p", "no:cacheprovider", "-o", "addopts=", "-o", "asyncio_default_fixture_loop_scope=function", "-W", "ignore::DeprecationWarning", "-W", "ignore::PendingDeprecationWarning", "-W", "ignore::pytest.PytestConfigWarning", "-W", "ignore::pytest.PytestRemovedIn10Warning"]
-    r = subprocess.run(cmd, cwd=workspace, capture_output=True, text=True, timeout=timeout, env=env, check=False)
-    out = (r.stdout + r.stderr)[-8000:]
-    return GradeResult(r.returncode == 0, r.returncode, out, paths)
+            r = subprocess.run(["patch", "-p1", "--batch", "--forward", "-i", str(pf)], cwd=workspace, capture_output=True, text=True, check=False)
+            if r.returncode != 0:
+                return GradeResult(False, r.returncode, (r.stdout + r.stderr)[-4000:], paths, "test patch failed")
+        env = {**os.environ, "PYTHONPATH": workspace_pythonpath(workspace), "PYTHONNOUSERSITE": "1"}
+        cmd = [str(python), "-m", "pytest", *paths, "-x", "-q", "-p", "no:cacheprovider", "-o", "addopts=", "-o", "asyncio_default_fixture_loop_scope=function", "-W", "ignore::DeprecationWarning", "-W", "ignore::PendingDeprecationWarning", "-W", "ignore::pytest.PytestConfigWarning", "-W", "ignore::pytest.PytestRemovedIn10Warning"]
+        r = subprocess.run(cmd, cwd=workspace, capture_output=True, text=True, timeout=timeout, env=env, check=False)
+        out = (r.stdout + r.stderr)[-8000:]
+        return GradeResult(r.returncode == 0, r.returncode, out, paths)
+    finally:
+        pf.unlink(missing_ok=True)
 
 
 def grade(task: dict, agent_patch: str, workdir: Path, snapshots: Path = SNAPSHOTS, timeout: int = 300) -> GradeResult:
