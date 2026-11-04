@@ -44,7 +44,13 @@ def check_queue_status() -> dict[str, Any]:
 
     pending_runs = [r for r in rows if (r.get("status") or "").upper() == "PENDING"]
     has_pending = len(pending_runs) > 0
-    in_flight_ref = pending_runs[0].get("ref") if has_pending else None
+    in_flight_ref = (
+        pending_runs[0].get("ref")
+        or pending_runs[0].get("experiment_id")
+        or pending_runs[0].get("config_hash")
+        if has_pending
+        else None
+    )
 
     return {
         "has_in_flight": has_pending,

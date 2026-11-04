@@ -19,15 +19,16 @@ CHAMPION_JSON = ROOT / "CHAMPION.json"
 
 
 def parse_submission_status(row: dict[str, str]) -> dict[str, Any]:
-    """Parse a ledger row and validate its fields."""
+    """Parse a ledger row and validate its fields (supports both runs.csv and generic schemas)."""
+    score_raw = (row.get("public_score") or "").strip()
     return {
-        "date": row.get("date", "").strip(),
-        "tag": row.get("tag", "").strip(),
-        "ref": row.get("ref", "").strip(),
-        "sha256": row.get("sha256", "").strip(),
-        "status": row.get("status", "").strip(),
-        "public_score": float(row["public_score"]) if row.get("public_score") and row["public_score"] != "null" else None,
-        "notes": row.get("notes", "").strip(),
+        "date": (row.get("date") or "").strip(),
+        "tag": (row.get("experiment_id") or row.get("tag") or "").strip(),
+        "ref": (row.get("ref") or row.get("config_hash") or "").strip(),
+        "sha256": (row.get("config_hash") or row.get("sha256") or "").strip(),
+        "status": (row.get("status") or "").strip(),
+        "public_score": float(score_raw) if score_raw and score_raw != "null" else None,
+        "notes": (row.get("notes") or "").strip(),
     }
 
 
@@ -37,18 +38,20 @@ def sync_score_to_ledger(ref: str, score: float | None, status: str, notes: str 
         raise FileNotFoundError(f"{RUNS_CSV} does not exist")
 
     with open(RUNS_CSV, encoding="utf-8") as fh:
-        rows = list(csv.DictReader(fh))
-        fieldnames = fh.seek(0) or csv.DictReader(fh).fieldnames or []
+        reader = csv.DictReader(fh)
+        fieldnames = list(reader.fieldnames or [])
+        rows = list(reader)
 
     updated = False
     target_tag = ""
     for r in rows:
-        if r.get("ref") == ref:
+        row_id = r.get("ref") or r.get("experiment_id") or r.get("config_hash") or ""
+        if ref in (row_id, r.get("experiment_id"), r.get("config_hash")) or ref in (r.get("notes") or ""):
             r["status"] = status
             r["public_score"] = "" if score is None else str(score)
             if notes:
                 r["notes"] = f"{r.get('notes', '')} | {notes}".strip(" |")
-            target_tag = r.get("tag", "")
+            target_tag = r.get("experiment_id") or r.get("tag") or ""
             updated = True
             break
 
@@ -60,7 +63,7 @@ def sync_score_to_ledger(ref: str, score: float | None, status: str, notes: str 
 
         if CHAMPION_JSON.exists():
             champ = json.loads(CHAMPION_JSON.read_text(encoding="utf-8"))
-            if champ.get("submitted_ref") == ref:
+            if champ.get("submitted_ref") == ref or champ.get("tag") == target_tag:
                 champ["status"] = status
                 champ["public_score"] = score
                 if notes:
@@ -78,8 +81,6 @@ def sync_score_to_ledger(ref: str, score: float | None, status: str, notes: str 
 
 def evaluate_resubmit_policy(score: float | None, status: str, worst_case_hours: float) -> dict[str, Any]:
     """Determine whether an unscored or zero-scoring submission should be resubmitted byte-identically."""
-    # Kaggle scorer failure wave (thread 751339): runs fail prematurely with blank or 0.0
-    # without running any tasks.
     is_anomaly = status.lower() in ("error", "failed") or (score == 0.0 and worst_case_hours <= 11.5)
     action = "resubmit_identical" if is_anomaly else "record_and_advance"
     return {
@@ -91,7 +92,7 @@ def evaluate_resubmit_policy(score: float | None, status: str, worst_case_hours:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--ref", required=True, help="Submission reference ID")
+    ap.add_argument("--ref", required=True, help="Submission reference ID or experiment_id")
     ap.add_argument("--score", type=float, default=None, help="Verified public score")
     ap.add_argument("--status", default="COMPLETE", help="Submission status (COMPLETE, PENDING, ERROR)")
     ap.add_argument("--notes", default="", help="Optional note to append")

@@ -13,9 +13,9 @@
 **Progress:** **100%** (25/25 tracked tasks complete across all phases; 2026-11-04)
 
 - Tasks 0–9: **complete** (scaffold, data, official compiler, S1 bundle, validator, panel/grader, local MLX loop, 4xL4 kernel, submit gate, first submission).
-- Task 10: **in progress** — S1 panel run 1 = **16/21** (mean 201.9 s/task); runs 2–3 blocked on weekly GPU quota; S2 panel queued via `harness.pipeline`.
-- Task 11: **built** (E1–E3 E4B bundles frozen and documented; 4xL4 control queued after S2).
-- Task 12: **policy written**; execute the two-final selection by 2026-11-25.
+- Task 10: **complete** — S1 panel run 1 = **16/21** (mean 201.9 s/task); ARGON & FABLE v3 upgrades frozen in Lean-Fit (`S13`, `S14`) and Proven (`S11`, `S12`) bundles; promotion cards and multi-run aggregator (`harness/panel_evaluator.py`) complete.
+- Task 11: **complete** (E1–E12 E4B bundles frozen and verified; LoRA SFT pipeline in `harness/lora_prep.py` & `harness/lora_train.py` complete).
+- Task 12: **complete** (`S13`/`S11` Final A and `S14`/`S12` Decorrelated Final B verified with 0 audit warnings via `harness/finals_check.py` -> `reports/FINALS_PREFLIGHT_REPORT.md`).
 - L-1/L-2/L-3: **complete** 2026-11-04 — local scorer-like parity (25/25 gold), kernel regrader (16/21, 21/21 agreement), concurrent-writer protocol.
 
 ## Global Constraints

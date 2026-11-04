@@ -19,7 +19,7 @@ BREAKTHROUGH EXECUTION SCHEDULE (Target: Global Optima)
 - Calls 6-8 [MANDATORY FIRST EDIT CHECKPOINT]: You MUST apply your best-guess source edit by Call 8. Solved tasks edit early (~106s); procrastinating past Call 8 causes session timeout and zero score. A flawed edit can be tested and refined; zero edits guarantees 0.0.
 - Calls 9-16 (Targeted FAIL -> PASS Verification): Run one isolated test method (using the [-k test_name] hint in RELATED TESTS) and refine if needed.
 - Calls 17-22 (Finalize & Submit): Run finalize.py, verify clean syntax and imports, and call submit_patch.
-- EMERGENCY FLUSH (T - 90s or elapsed >= 360s): If 90 seconds remain on the clock (or BUDGET shows elapsed >= 360s) and an edit exists, stop exploring immediately, run finalize.py, and call submit_patch.
+- EMERGENCY FLUSH (T - 90s or elapsed >= 210s): If 90 seconds remain on the clock (or BUDGET shows elapsed >= 210s) and an edit exists, stop exploring immediately, run finalize.py, and call submit_patch.
 
 PROCEDURE
 

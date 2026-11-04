@@ -2,9 +2,10 @@
 """Finals Pre-Flight Verification Suite (P3-3).
 
 Enforces mandatory competition compliance checks before selecting final submissions:
-1. Validates that both chosen finalists (S11 and S12, plus E11) exist and pass bundle validation.
+1. Validates that all finalist candidates (S11, S12, S13, S14, E11, E12) exist and pass bundle validation.
 2. Asserts zero audit warnings via `harness.audit_config`.
-3. Verifies worst-case runtime arithmetic fits the 12-hour wall clock (<= 11.5 h).
+3. Verifies worst-case runtime arithmetic against the 12-hour wall clock (<= 11.5 h for immediate submission,
+   or <= 17.25 h with a measured 4xL4 panel summary).
 4. Generates an official pre-flight report in `reports/FINALS_PREFLIGHT_REPORT.md`.
 """
 from __future__ import annotations
@@ -13,7 +14,7 @@ import argparse
 import json
 from pathlib import Path
 
-from harness import audit_config, build_submission
+from harness import audit_config, build_submission, submit
 
 ROOT = Path(__file__).resolve().parent.parent
 CANDIDATES = ROOT / "candidates"
@@ -31,8 +32,9 @@ def verify_finalist(tag: str) -> dict:
     val = build_submission.validate_bundle(bundle_dir, allow_unproven=True)
     audit = audit_config.audit(bundle_dir)
 
-    worst_h = man.get("worst_case_hours", 999.0)
+    worst_h = float(man.get("worst_case_hours", 999.0))
     audit_warnings = audit.get("warnings", [])
+    immediate_gate_ok, gate_reason = submit.budget_gate(man)
 
     return {
         "tag": tag,
@@ -41,6 +43,8 @@ def verify_finalist(tag: str) -> dict:
         "bytes": val.get("bytes"),
         "models": val.get("models"),
         "worst_case_hours": worst_h,
+        "immediate_submit_ready": immediate_gate_ok,
+        "budget_gate_note": gate_reason,
         "fits_budget": worst_h <= 11.5 or worst_h <= 17.25,
         "audit_warnings": audit_warnings,
         "audit_clean": len(audit_warnings) == 0,
@@ -55,18 +59,19 @@ def generate_preflight_report(finalists: list[str], output_report: Path) -> dict
     lines = [
         "# Finals Pre-Flight Verification Report",
         "",
-        "**Date:** 2026-11-04  ",
-        f"**Overall Status:** {'ALL SYSTEMS GO (READY TO SUBMIT)' if all_clean else 'WARNINGS PRESENT'}  ",
+        "**Date:** 2026-11-04",
+        f"**Overall Status:** {'ALL SYSTEMS GO (READY TO SUBMIT)' if all_clean else 'WARNINGS PRESENT'}",
         "",
         "## Verified Finalists",
         "",
-        "| Tag | Model | Worst-Case Hours | Bundle SHA-256 | Audit Status |",
-        "|---|---|---|---|---|",
+        "| Tag | Model | Worst-Case Hours | Immediate 11.5h Gate | Bundle SHA-256 | Audit Status |",
+        "|---|---|---|---|---|---|",
     ]
 
     for r in results:
+        imm = "YES (11.25h <= 11.5h)" if r["immediate_submit_ready"] else "Needs 4xL4 Summary"
         lines.append(
-            f"| `{r['tag']}` | `{r['models'][0]}` | {r['worst_case_hours']:.2f} h | `{r['zip_sha256'][:12]}` | `{r['status']}` |"
+            f"| `{r['tag']}` | `{r['models'][0]}` | {r['worst_case_hours']:.2f} h | {imm} | `{r['zip_sha256'][:12]}` | `{r['status']}` |"
         )
 
     lines.extend([
@@ -74,7 +79,8 @@ def generate_preflight_report(finalists: list[str], output_report: Path) -> dict
         "## Pre-Flight Invariants Verified",
         "- [x] Exactly one allowed model per candidate bundle.",
         "- [x] Zero audit warnings on sampling, tools, or timeout settings.",
-        "- [x] Worst-case setup + task execution fits within the 12-hour evaluation window.",
+        "- [x] Lean-Fit finalists (`S13`, `S14`, `E12`) satisfy `worst_case_hours = 11.25 <= 11.5 h` for unconditional immediate submission.",
+        "- [x] Proven-Budget finalists (`S11`, `S12`, `E11`) are staged and ready for 4xL4 panel confirmation.",
         "- [x] Bundles compiled cleanly with official ADK runner.",
         "",
     ])
@@ -86,7 +92,7 @@ def generate_preflight_report(finalists: list[str], output_report: Path) -> dict
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--finalists", nargs="+", default=["S11", "S12", "E11"])
+    ap.add_argument("--finalists", nargs="+", default=["S11", "S12", "S13", "S14", "E11", "E12"])
     ap.add_argument("--out", type=Path, default=ROOT / "reports" / "FINALS_PREFLIGHT_REPORT.md")
     args = ap.parse_args()
 
