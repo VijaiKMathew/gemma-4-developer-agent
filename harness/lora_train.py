@@ -90,6 +90,12 @@ def prepare_lora_dataset(
                     )
                     out_fh.write(json.dumps({"text": formatted}) + "\n")
                     turn_count += 1
+                sft_turns = rec.get("sft_examples") or []
+                for st in sft_turns:
+                    comp = st.get("completion") or ""
+                    if comp:
+                        out_fh.write(json.dumps({"text": comp}) + "\n")
+                        turn_count += 1
 
     return {
         "total_records": disjoint_rep["total_records"],
