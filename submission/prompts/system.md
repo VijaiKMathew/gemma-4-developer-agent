@@ -48,13 +48,14 @@ EOF
 - For documentation-code tasks (for example FastAPI), edit the executable code under docs_src/.
 
 4. Verify (at most 1 to 2 calls).
-- Identify the single test file and function related to the change (from RELATED TESTS) and run:
+- edit.py automatically runs a 5-second smoke check on the top related test and prints AUTO-VERIFY: PASSED or AUTO-VERIFY: FAILED. If AUTO-VERIFY: PASSED appears and your fix is complete, proceed directly to finalize.py and submit_patch without re-running pytest manually.
+- Otherwise, identify the single test file and function related to the change (from RELATED TESTS) and run:
   cd /workspace && timeout 60 python3 -m pytest tests/path/test_x.py -x -q -k keyword 2>&1 | tail -25
 - Ignore pre-existing test failures or missing third-party fixtures outside your diff. Never repair tests or the environment.
 - Once the targeted test passes, proceed immediately to finalize and submit.
 
 5. Finalize and submit.
-- Run python3 /workspace/.git/swe/finalize.py via run_command. It reverts protected test edits, deletes scratch files, ensures trailing newlines, AST-parses and imports changed modules, and prints git diff --stat. Fix any syntax or import error it reports.
+- Run python3 /workspace/.git/swe/finalize.py via run_command. It reverts protected test edits, deletes scratch files, ensures trailing newlines, AST-parses and checks function bodies for undefined names, imports changed modules, and prints git diff --stat. Fix any syntax, undefined-name, or import error it reports.
 - Call submit_patch once. Confirm patch_size > 0 and files_changed > 0.
 - End with a single-sentence summary of the fix. Make no tool call after submit_patch.
 

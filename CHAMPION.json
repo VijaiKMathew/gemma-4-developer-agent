@@ -13,13 +13,13 @@
     "mean_agent_s": 201.9,
     "projected_hours": 7.98
   },
-  "primary_next_candidate": "S13",
+  "primary_next_candidate": "S15",
   "proven_primary_candidate": "S11",
   "decorrelated_final_b_candidate": "S14",
   "proven_decorrelated_final_b_candidate": "S12",
-  "small_model_primary_candidate": "E12",
+  "small_model_primary_candidate": "E13",
   "proven_small_model_candidate": "E11",
-  "arm_candidates": ["S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12", "S13", "S14"],
-  "small_model_candidates": ["E1", "E2", "E3", "E4", "E5", "E6", "E8", "E9", "E10", "E11", "E12"],
-  "notes": "S1 (lean 5 min / 20 calls) has L2 evidence 16/21 on the gold-solvable 21-task panel and fits 12 h. S13 (31B lean 11.25h T=0.2), S14 (31B lean 11.25h decorrelated Final-B T=1.0, top_k=64), and E12 (E4B lean 11.25h T=0.2) pass the 11.5h budget gate unconditionally for immediate submission alongside their 8-min proven counterparts S11, S12, and E11."
+  "arm_candidates": ["S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12", "S13", "S14", "S15"],
+  "small_model_candidates": ["E1", "E2", "E3", "E4", "E5", "E6", "E8", "E9", "E10", "E11", "E12", "E13"],
+  "notes": "S1 (lean 5 min / 20 calls) has L2 evidence 16/21 on the gold-solvable 21-task panel and fits 12 h. S15 (31B lean 11.25h T=0.2) and E13 (E4B lean 11.25h T=0.2) add ARGON & FABLE v4: automatic 5-second post-edit pytest smoke checks in edit.py, 1-hop reverse caller + AST base-class inheritance indexing in localize.py, and AST function-body undefined-name checking in finalize.py, passing the 11.5h budget gate unconditionally."
 }

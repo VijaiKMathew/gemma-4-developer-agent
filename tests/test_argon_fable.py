@@ -279,6 +279,68 @@ def test_fable_audit_trace_classification_and_promotion_gate(tmp_path):
     assert ok_gate["promote"] is True
 
 
+def test_v4_auto_smoke_test_reverse_callers_and_ast_undefined_check(tmp_path):
+    edit = _load_script(ROOT / "submission", "edit.py")
+    localize = _load_script(ROOT / "submission", "localize.py")
+    finalize = _load_script(ROOT / "submission", "finalize.py")
+
+    # 1. Reverse caller + base-class inheritance indexing in localize.py v4
+    src_proxy = (
+        "import io\n"
+        "class FileProxy(io.TextIOBase):\n"
+        "    def write_proxy(self, data: str) -> int:\n"
+        "        return _low_level_flush(data)\n"
+        "\n"
+        "def _low_level_flush(payload: str) -> int:\n"
+        "    return len(payload)\n"
+    )
+    syms = localize.symbols_of("rich/file_proxy.py", src_proxy)
+    idx = localize.Index(syms)
+    assert "rich.file_proxy.FileProxy" in idx.by_base_lower["textiobase"]
+    assert "rich.file_proxy.FileProxy.write_proxy" in idx.by_caller["_low_level_flush"]
+
+    ident_ranked, anchors = localize.rank_ident(idx, "TextIOBase isatty")
+    assert "TextIOBase" in anchors
+    assert ident_ranked[0].startswith("rich.file_proxy.FileProxy")
+
+    cg_ranked = localize.rank_call_graph(idx, ["rich.file_proxy._low_level_flush"])
+    assert "rich.file_proxy.FileProxy.write_proxy" in cg_ranked
+
+    # 2. Automatic 5-second post-edit pytest smoke check in edit.py v4
+    ws = tmp_path / "workspace"
+    (ws / ".git" / "swe" / "traces").mkdir(parents=True)
+    (ws / "pkg").mkdir()
+    (ws / "pkg" / "__init__.py").write_text("", encoding="utf-8")
+    (ws / "pkg" / "calc.py").write_text("def add(a, b):\n    return a - b\n", encoding="utf-8")
+    (ws / "tests").mkdir()
+    (ws / "tests" / "test_calc.py").write_text(
+        "from pkg.calc import add\n\ndef test_add_basic():\n    assert add(2, 3) == 5\n",
+        encoding="utf-8",
+    )
+    (ws / ".git" / "swe" / "traces" / "top_test.txt").write_text("tests/test_calc.py\ttest_add_basic\n", encoding="utf-8")
+
+    fail_smoke = edit.auto_smoke_test(str(ws), "pkg/calc.py")
+    assert "AUTO-VERIFY: FAILED (tests/test_calc.py -k test_add_basic)" in fail_smoke
+
+    (ws / "pkg" / "calc.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
+    pass_smoke = edit.auto_smoke_test(str(ws), "pkg/calc.py")
+    assert "AUTO-VERIFY: PASSED (tests/test_calc.py -k test_add_basic)" in pass_smoke
+
+    # 3. AST undefined-name check in finalize.py v4
+    bad_src = (
+        "from __future__ import annotations\n"
+        "import os\n\n"
+        "def compute(items: list[UnknownTypeAnnotation]) -> int:\n"
+        "    vals = [x * 2 for x in items]\n"
+        "    if not vals:\n"
+        "        return missing_helper_fn(os.getcwd())\n"
+        "    return sum(vals)\n"
+    )
+    undef = finalize.ast_undefined_errors(bad_src.encode("utf-8"), "pkg/calc.py")
+    assert len(undef) == 1
+    assert "undefined name 'missing_helper_fn' in compute()" in undef[0]
+
+
 def test_submission_variants_parity_and_zero_audit_warnings():
     variants = ["submission-e4b", "submission-s2", "submission-s3", "submission-s5"]
     for script in ("edit.py", "localize.py", "finalize.py"):
@@ -296,6 +358,7 @@ def test_submission_variants_parity_and_zero_audit_warnings():
     assert "MANDATORY FIRST EDIT CHECKPOINT" in sys_main
     assert "EMERGENCY FLUSH" in sys_main
     assert "SOURCE OF #2" in sys_main
+    assert "AUTO-VERIFY: PASSED" in sys_main
 
     for target in (
         ROOT / "submission",
@@ -307,8 +370,10 @@ def test_submission_variants_parity_and_zero_audit_warnings():
         ROOT / "candidates" / "S12" / "bundle",
         ROOT / "candidates" / "S13" / "bundle",
         ROOT / "candidates" / "S14" / "bundle",
+        ROOT / "candidates" / "S15" / "bundle",
         ROOT / "candidates" / "E11" / "bundle",
         ROOT / "candidates" / "E12" / "bundle",
+        ROOT / "candidates" / "E13" / "bundle",
     ):
         rep = audit_config.audit(target)
         assert not rep["warnings"], f"unexpected audit warnings on {target}: {rep['warnings']}"
