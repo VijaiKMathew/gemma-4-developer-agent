@@ -340,6 +340,47 @@ def import_errors(root: str, changed_py: list[str]) -> tuple[list[str], list[str
     return caused, other
 
 
+def run_finalize_smoke_check(root: str, changed_py: list[str], dry_run: bool = False) -> str:
+    """Return cached passing smoke status or run a fast 5s pre-submit smoke check."""
+    tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
+    sm_file = os.path.join(tr_dir, "last_smoke.txt")
+    try:
+        if os.path.isfile(sm_file):
+            with open(sm_file, encoding="utf-8") as fh:
+                sm_txt = fh.read().strip()
+            if sm_txt.startswith("PASSED"):
+                return f" [LAST SMOKE TEST: {sm_txt}]"
+    except OSError:
+        pass
+    if dry_run or os.environ.get("SWE_DISABLE_AUTO_SMOKE") == "1" or not changed_py:
+        return ""
+    top_file = os.path.join(tr_dir, "top_test.txt")
+    tpath, tfn = "", ""
+    if os.path.isfile(top_file):
+        try:
+            with open(top_file, encoding="utf-8") as fh:
+                parts = fh.read().strip().split("\t")
+            tpath = parts[0].strip() if parts else ""
+            tfn = parts[1].strip() if len(parts) > 1 else ""
+        except OSError:
+            pass
+    if not tpath or not os.path.isfile(os.path.join(root, tpath)):
+        return ""
+    cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", tpath]
+    if tfn:
+        cmd.extend(["-k", tfn])
+    label = f"{tpath}" + (f" -k {tfn}" if tfn else "")
+    try:
+        r = subprocess.run(cmd, cwd=root, env=_workspace_env(root), capture_output=True, text=True, errors="replace", timeout=5)
+        status_str = f"PASSED ({label})" if r.returncode == 0 else f"FAILED ({label})"
+        os.makedirs(tr_dir, exist_ok=True)
+        with open(sm_file, "w", encoding="utf-8") as fh:
+            fh.write(status_str + "\n")
+        return f" [LAST SMOKE TEST: {status_str}]"
+    except Exception:
+        return ""
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -415,16 +456,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print("PATCH:\n" + (stat or "(only new files)"))
     if not errors and (stat or kept_new):
-        smoke_note = ""
-        try:
-            sm_file = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces", "last_smoke.txt")
-            if os.path.isfile(sm_file):
-                with open(sm_file, encoding="utf-8") as fh:
-                    sm_txt = fh.read().strip()
-                if sm_txt:
-                    smoke_note = f" [LAST SMOKE TEST: {sm_txt}]"
-        except OSError:
-            pass
+        smoke_note = run_finalize_smoke_check(root, changed_py, dry_run=a.dry_run)
         print("OK: call submit_patch now." + smoke_note + telemetry_footer(root))
     return 1 if errors else 0
 

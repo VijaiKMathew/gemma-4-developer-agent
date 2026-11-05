@@ -659,14 +659,40 @@ def localize(query: str, k: int, root: str) -> int:
     return 0
 
 
-def _render_sym_source(s: Sym, rank_label: str, src_texts: dict[str, list[str]], max_lines: int) -> tuple[str, int, int]:
+def _extract_anchor_lines(path: str, lo: int, hi: int, lit_found: list[str] | None) -> list[int]:
+    if not lit_found:
+        return []
+    anchors: list[int] = []
+    for entry in lit_found:
+        m = re.search(r"->\s*([^\s:]+):(\d+)", entry)
+        if m and m.group(1) == path:
+            ln = int(m.group(2))
+            if lo <= ln <= hi:
+                anchors.append(ln)
+    return anchors
+
+
+def _render_sym_source(
+    s: Sym,
+    rank_label: str,
+    src_texts: dict[str, list[str]],
+    max_lines: int,
+    lit_found: list[str] | None = None,
+) -> tuple[str, int, int]:
     if s.short == "<module>":
         return "", 0, 0
     lo, hi = s.start, s.end
-    if (hi - lo + 1) > max_lines and s.body_start > s.start and (hi - s.body_start + 1) <= max_lines:
+    if (hi - lo + 1) > max_lines and s.body_start > s.start:
         lo = s.body_start
     if (hi - lo + 1) > max_lines:
-        return "", 0, 0
+        anchors = _extract_anchor_lines(s.path, s.start, s.end, lit_found)
+        if anchors:
+            center = anchors[0]
+            half = max_lines // 2
+            win_lo = max(s.start, min(center - half, s.end - max_lines + 1))
+            lo, hi = win_lo, min(s.end, win_lo + max_lines - 1)
+        else:
+            hi = lo + max_lines - 1
     body = "\n".join(src_texts.get(s.path, [])[lo - 1:hi])
     if not body.strip():
         return "", 0, 0
@@ -682,7 +708,7 @@ def source_block(top: list[Sym], mode: str, src_texts: dict[str, list[str]], lit
     Call 2 without a read_file round trip."""
     if not top:
         return ""
-    blk1, lo1, hi1 = _render_sym_source(top[0], "1", src_texts, SOURCE_MAX_LINES)
+    blk1, lo1, hi1 = _render_sym_source(top[0], "1", src_texts, SOURCE_MAX_LINES, lit_found=lit_found)
     if not blk1 or len(blk1) > SOURCE_MAX_CHARS:
         return ""
     if len(top) >= 2:
@@ -690,7 +716,7 @@ def source_block(top: list[Sym], mode: str, src_texts: dict[str, list[str]], lit
         # Skip #2 if it is already inside #1's printed span
         overlaps = s2.path == top[0].path and lo1 <= s2.start and s2.end <= hi1
         if not overlaps:
-            blk2, _, _ = _render_sym_source(s2, "2", src_texts, SOURCE2_MAX_LINES)
+            blk2, _, _ = _render_sym_source(s2, "2", src_texts, SOURCE2_MAX_LINES, lit_found=lit_found)
             if blk2 and (len(blk1) + len(blk2)) <= SOURCE_MAX_CHARS:
                 return blk1 + blk2
     return blk1

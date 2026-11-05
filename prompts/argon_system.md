@@ -48,7 +48,8 @@ EOF
 - For documentation-code tasks (for example FastAPI), edit the executable code under docs_src/.
 
 4. Verify (at most 1 to 2 calls).
-- edit.py automatically runs a 5-second smoke check on the top related test and prints AUTO-VERIFY: PASSED or AUTO-VERIFY: FAILED. If AUTO-VERIFY: PASSED appears and your fix is complete, proceed directly to finalize.py and submit_patch without re-running pytest manually.
+- edit.py automatically checks function bodies for undefined names (WARNING (UNDEFINED NAME)), detects cyclic edit oscillations (LOOP WARNING), and runs a 5-second smoke check on the top related test (printing AUTO-VERIFY: PASSED or AUTO-VERIFY: FAILED with a FAILURE FRAME source window). If AUTO-VERIFY: PASSED appears and your fix is complete, proceed directly to finalize.py and submit_patch without re-running pytest manually.
+- If AUTO-VERIFY: FAILED prints a FAILURE FRAME in your edited file, use those numbered lines to apply a targeted 1-turn repair immediately without calling read_file again.
 - Otherwise, identify the single test file and function related to the change (from RELATED TESTS) and run:
   cd /workspace && timeout 60 python3 -m pytest tests/path/test_x.py -x -q -k keyword 2>&1 | tail -25
 - Ignore pre-existing test failures or missing third-party fixtures outside your diff. Never repair tests or the environment.
