@@ -685,6 +685,195 @@ def _save_smoke_trace(root: str, status_line: str) -> None:
         pass
 
 
+import builtins as _builtins
+
+BUILTINS_SET = frozenset(dir(_builtins)) | frozenset({
+    "__name__", "__file__", "__doc__", "__package__", "__spec__", "__annotations__",
+    "__dict__", "__class__", "__all__", "__path__", "__loader__", "__cached__",
+    "__builtins__", "TYPE_CHECKING", "Self", "NotRequired", "Required", "TypeAlias",
+})
+
+
+def _target_names(node: ast.AST) -> set[str]:
+    return {sub.id for sub in ast.walk(node) if isinstance(sub, ast.Name) and isinstance(sub.ctx, (ast.Store, ast.Del))}
+
+
+def _scope_bindings(nodes: list[ast.AST], stop_at_defs: bool = True) -> set[str]:
+    bound: set[str] = set()
+
+    def walk_stmt(n: ast.AST) -> None:
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            bound.add(n.name)
+            if not stop_at_defs:
+                for child in n.body:
+                    walk_stmt(child)
+            return
+        if isinstance(n, (ast.Import, ast.ImportFrom)):
+            for alias in n.names:
+                bound.add((alias.asname or alias.name).split(".")[0])
+            return
+        if isinstance(n, (ast.Global, ast.Nonlocal)):
+            bound.update(n.names)
+            return
+        if isinstance(n, ast.ExceptHandler) and n.name:
+            bound.add(n.name)
+        if isinstance(n, (ast.MatchAs, ast.MatchStar)) and n.name:
+            bound.add(n.name)
+        if isinstance(n, ast.MatchMapping) and n.rest:
+            bound.add(n.rest)
+        if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
+            bound.add(n.id)
+        for child in ast.iter_child_nodes(n):
+            walk_stmt(child)
+
+    for stmt in nodes:
+        walk_stmt(stmt)
+    return bound
+
+
+def ast_undefined_errors(src_bytes: bytes | str, path: str = "<module>") -> list[str]:
+    """Fast in-edit undefined-name checker for function/method bodies."""
+    try:
+        tree = ast.parse(src_bytes, filename=path)
+    except Exception:
+        return []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and any(a.name == "*" for a in node.names):
+            return []
+    mod_bound = _scope_bindings(tree.body, stop_at_defs=False) | BUILTINS_SET
+    issues: list[str] = []
+
+    def check_fn(fn_node: ast.FunctionDef | ast.AsyncFunctionDef, enclosing: set[str]) -> None:
+        args = fn_node.args
+        arg_names = {
+            a.arg
+            for a in (*args.posonlyargs, *args.args, *args.kwonlyargs,
+                      *([args.vararg] if args.vararg else []),
+                      *([args.kwarg] if args.kwarg else []))
+        }
+        visible = mod_bound | enclosing | arg_names | _scope_bindings(fn_node.body, stop_at_defs=True)
+
+        def walk_expr(n: ast.AST, comp_bound: set[str]) -> None:
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                check_fn(n, visible | comp_bound)
+                return
+            if isinstance(n, ast.ClassDef):
+                cls_b = _scope_bindings(n.body, stop_at_defs=True)
+                for sub in n.body:
+                    if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        check_fn(sub, visible | comp_bound | {n.name} | cls_b)
+                return
+            if isinstance(n, ast.Lambda):
+                la = n.args
+                l_names = {
+                    a.arg
+                    for a in (*la.posonlyargs, *la.args, *la.kwonlyargs,
+                              *([la.vararg] if la.vararg else []),
+                              *([la.kwarg] if la.kwarg else []))
+                }
+                walk_expr(n.body, comp_bound | l_names)
+                return
+            if isinstance(n, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):
+                c_extra = set(comp_bound)
+                for gen in n.generators:
+                    walk_expr(gen.iter, c_extra)
+                    c_extra |= _target_names(gen.target)
+                    for if_clause in gen.ifs:
+                        walk_expr(if_clause, c_extra)
+                if isinstance(n, ast.DictComp):
+                    walk_expr(n.key, c_extra)
+                    walk_expr(n.value, c_extra)
+                else:
+                    walk_expr(n.elt, c_extra)
+                return
+            if isinstance(n, ast.AnnAssign):
+                if n.value is not None:
+                    walk_expr(n.value, comp_bound)
+                return
+            if type(n).__name__ == "TypeAlias":
+                return
+            if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load):
+                if n.id not in visible and n.id not in comp_bound:
+                    msg = f"{path}:{n.lineno}: undefined name '{n.id}' in {fn_node.name}()"
+                    if msg not in issues:
+                        issues.append(msg)
+                return
+            for child in ast.iter_child_nodes(n):
+                walk_expr(child, comp_bound)
+
+        for stmt in fn_node.body:
+            walk_expr(stmt, set())
+
+    for top_node in tree.body:
+        if isinstance(top_node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            check_fn(top_node, set())
+        elif isinstance(top_node, ast.ClassDef):
+            cls_names = {top_node.name}
+            for sub_node in top_node.body:
+                if isinstance(sub_node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    check_fn(sub_node, cls_names)
+    return issues[:6]
+
+
+def edit_undef_warning(lines: list[str], rel: str) -> str:
+    if not rel.endswith(".py"):
+        return ""
+    issues = ast_undefined_errors("\n".join(lines) + "\n", rel)
+    if not issues:
+        return ""
+    return "\nWARNING (UNDEFINED NAME): " + "; ".join(issues) + " — add the missing import or fix the variable name."
+
+
+def check_oscillation(root: str, rel: str, lines: list[str]) -> str:
+    """Detect if an edit restores a previously visited file state in this session."""
+    try:
+        tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
+        os.makedirs(tr_dir, exist_ok=True)
+        h_file = os.path.join(tr_dir, "edit_hashes.txt")
+        digest = hashlib.sha1("\n".join(lines).encode("utf-8", "surrogateescape")).hexdigest()
+        entry = f"{rel}\t{digest}"
+        seen: set[str] = set()
+        if os.path.isfile(h_file):
+            with open(h_file, encoding="utf-8") as fh:
+                seen = {ln.strip() for ln in fh if ln.strip()}
+        with open(h_file, "a", encoding="utf-8") as fh:
+            fh.write(entry + "\n")
+        if entry in seen:
+            return (
+                f"\nLOOP WARNING: this edit restores a previously tested state of {rel}. "
+                "Do not oscillate between identical edits; try a different logic branch or run finalize.py."
+            )
+    except OSError:
+        pass
+    return ""
+
+
+def extract_failure_frame(root: str, rel: str, output_text: str) -> str:
+    """Extract the failing line inside `rel` from pytest traceback output and show a 5-line source window."""
+    full = os.path.join(root, rel)
+    if not os.path.isfile(full):
+        return ""
+    patterns = [
+        re.compile(rf'(?:^|[\s"\'/]){re.escape(rel)}", line (\d+)'),
+        re.compile(rf"(?:^|\s){re.escape(rel)}:(\d+):"),
+    ]
+    lineno = None
+    for pat in patterns:
+        ms = list(pat.finditer(output_text))
+        if ms:
+            lineno = int(ms[-1].group(1))
+            break
+    if lineno is None:
+        return ""
+    try:
+        file_lines, _, _ = read_text(full)
+        if 1 <= lineno <= len(file_lines):
+            return f"\nFAILURE FRAME in {rel} line {lineno}:\n{show(file_lines, lineno - 2, lineno + 2)}"
+    except Exception:
+        pass
+    return ""
+
+
 def auto_smoke_test(root: str, rel: str) -> str:
     """Run a fast 5-second targeted pytest smoke check after a clean source edit. Never raises or blocks."""
     if os.environ.get("SWE_DISABLE_AUTO_SMOKE") == "1" or not rel.endswith(".py"):
@@ -706,9 +895,11 @@ def auto_smoke_test(root: str, rel: str) -> str:
             return f"\nAUTO-VERIFY: PASSED ({label}) — run finalize.py and call submit_patch if complete."
         if r.returncode == 1:
             _save_smoke_trace(root, f"FAILED ({label})")
-            combined = [ln.strip() for ln in (r.stdout + "\n" + r.stderr).splitlines() if ln.strip()]
+            raw_out = r.stdout + "\n" + r.stderr
+            combined = [ln.strip() for ln in raw_out.splitlines() if ln.strip()]
             tail = "\n    ".join(ln[:200] for ln in combined[-6:])
-            return f"\nAUTO-VERIFY: FAILED ({label}):\n    {tail}"
+            frame = extract_failure_frame(root, rel, raw_out)
+            return f"\nAUTO-VERIFY: FAILED ({label}):\n    {tail}{frame}"
         return ""
     except Exception:
         return ""
@@ -768,13 +959,22 @@ def run(argv: list[str], payload: str, root: str) -> int:
                         "and run the editor again.")
     write_atomic(full, out, eol, final_nl)
     save_journal(root, keys)
+    osc_warn = check_oscillation(root, rel, out)
+    undef_warn = "" if err else edit_undef_warning(out, rel)
     shown = "\n".join(f"NOW lines {max(1, lo - CONTEXT)}-{min(len(out), hi + CONTEXT)}:\n"
                       f"{show(out, lo - CONTEXT, hi + CONTEXT)}" for lo, hi in regions)
     msg = (f"APPLIED to {rel}: " + "; ".join(report) + "\n" + removed + shown
            + ("\nWARNING: the file did not compile before this edit either." if err else ""))
     warn = "" if err else import_warning(root, rel)
     smoke = "" if (err or warn) else auto_smoke_test(root, rel)
-    full_msg = (msg if len(msg) <= MAX_OUT else msg[:MAX_OUT - 40] + "\n...[output shortened]") + warn + smoke + _telemetry(root)
+    full_msg = (
+        (msg if len(msg) <= MAX_OUT else msg[:MAX_OUT - 40] + "\n...[output shortened]")
+        + osc_warn
+        + undef_warn
+        + warn
+        + smoke
+        + _telemetry(root)
+    )
     try:
         tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
         os.makedirs(tr_dir, exist_ok=True)

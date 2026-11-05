@@ -20,12 +20,12 @@
     "mean_agent_s": 201.9,
     "projected_hours": 7.98
   },
-  "primary_next_candidate": "S16",
-  "proven_primary_candidate": "S18",
-  "decorrelated_final_b_candidate": "S17",
-  "proven_decorrelated_final_b_candidate": "S19",
-  "small_model_primary_candidate": "E14",
-  "small_model_lora_candidate": "E15",
+  "primary_next_candidate": "S20",
+  "proven_primary_candidate": "S22",
+  "decorrelated_final_b_candidate": "S21",
+  "proven_decorrelated_final_b_candidate": "S23",
+  "small_model_primary_candidate": "E16",
+  "small_model_lora_candidate": "E17",
   "proven_small_model_candidate": "E11",
   "arm_candidates": [
     "S2",
@@ -45,7 +45,11 @@
     "S16",
     "S17",
     "S18",
-    "S19"
+    "S19",
+    "S20",
+    "S21",
+    "S22",
+    "S23"
   ],
   "small_model_candidates": [
     "E1",
@@ -61,7 +65,9 @@
     "E12",
     "E13",
     "E14",
-    "E15"
+    "E15",
+    "E16",
+    "E17"
   ],
-  "notes": "S1 scored 0.15 on public LB (16/21 on gold-solvable panel). S15 (ref 57990215) is currently in flight on the Kaggle scorer. S16 (31B Lean-Fit 11.25h T=0.2), S17 (31B Lean-Fit 11.25h Decorrelated Final-B T=1.0, top_k=64), S18 (31B Proven 8-min T=0.2), S19 (31B Proven 8-min Decorrelated Final-B T=1.0, top_k=64), E14 (E4B Lean-Fit 11.25h T=0.2), and E15 (E4B Lean-Fit 11.25h + wired swe_lora PEFT adapter) ship ARGON & FABLE v5: aligned 20-call / Call-7 execution schedule, workspace-first PYTHONPATH wheel-shadowing protection in auto_smoke_test and import_warning, last_smoke.txt trace persistence into finalize.py, 1-hop reverse callers + base-class inheritance indexing, and AST undefined-name checking."
+  "notes": "S1 scored 0.15 on public LB (16/21 on gold-solvable panel). S15 (ref 57990215) is currently in flight on the Kaggle scorer. S20 (31B Lean-Fit 11.25h T=0.2), S21 (31B Lean-Fit 11.25h Decorrelated Final-B T=1.0, top_k=64), S22 (31B Proven 8-min T=0.2), S23 (31B Proven 8-min Decorrelated Final-B T=1.0, top_k=64), E16 (E4B Lean-Fit 11.25h T=0.2), and E17 (E4B Lean-Fit 11.25h + wired swe_lora PEFT adapter) ship ARGON & FABLE v6 Closed-Loop Engineering: Loop L1 fault-window SOURCE OF #1 slicing for >65-line functions, Loop L2 in-edit AST undefined-name warning + edit_hashes.txt anti-oscillation guard, Loop L3 FAILURE FRAME traceback line extraction on auto-smoke failure, and Loop L4 active pre-submit smoke verification in finalize.py."
 }

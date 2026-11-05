@@ -1,4 +1,4 @@
-"""Tests for the ARGON & FABLE breakthrough roadmap implementations (v2, v3, v4, & v5).
+"""Tests for the ARGON & FABLE breakthrough roadmap implementations (v2, v3, v4, v5, & v6).
 
 Covers:
 1. edit.py 6-tier matcher including high-confidence fuzzy matching (>= 0.92),
@@ -14,11 +14,12 @@ Covers:
    promotion gate.
 5. harness/lora_prep.py panel disjointness verification, QAT-aligned SFT turn
    formatting, and PEFT adapter_config.json validation.
-6. v4 & v5 upgrades: automatic 5s post-edit pytest smoke check with workspace-first
-   PYTHONPATH wheel-shadowing protection (_workspace_env), .git/swe/traces/last_smoke.txt
-   persistence into finalize.py, 1-hop reverse callers + base-class inheritance indexing,
-   AST function-body undefined-name checking (with TypeAlias builtin), and zero warnings
-   in harness.audit_config across S11-S19 and E11-E15.
+6. v4, v5 & v6 Closed-Loop Engineering upgrades: automatic 5s post-edit pytest smoke
+   check with workspace-first PYTHONPATH wheel-shadowing protection (_workspace_env),
+   .git/swe/traces/last_smoke.txt persistence into finalize.py, Loop L1 fault-window
+   slicing for >65-line functions, Loop L2 in-edit undefined-name warning + oscillation
+   guard, Loop L3 FAILURE FRAME line pinpointing, Loop L4 active pre-submit smoke check,
+   and zero warnings in harness.audit_config across S11-S23 and E11-E17.
 """
 
 from __future__ import annotations
@@ -33,11 +34,12 @@ import pytest
 
 sys.dont_write_bytecode = True
 
-from harness import audit_config, fable_audit, lora_prep
+from harness import audit_config, fable_audit, loop_engineering, lora_prep
 from harness.build_submission import ROOT
 
 
 def _load_script(bundle_dir: Path, name: str):
+    sys.dont_write_bytecode = True
     path = bundle_dir / "skills" / "swe" / "scripts" / name
     spec = importlib.util.spec_from_file_location(f"{bundle_dir.name}_{name[:-3]}", path)
     assert spec and spec.loader
@@ -282,7 +284,7 @@ def test_fable_audit_trace_classification_and_promotion_gate(tmp_path):
     assert ok_gate["promote"] is True
 
 
-def test_v4_auto_smoke_test_reverse_callers_and_ast_undefined_check(tmp_path):
+def test_v4_v5_v6_closed_loop_engineering(tmp_path):
     edit = _load_script(ROOT / "submission", "edit.py")
     localize = _load_script(ROOT / "submission", "localize.py")
     finalize = _load_script(ROOT / "submission", "finalize.py")
@@ -309,7 +311,7 @@ def test_v4_auto_smoke_test_reverse_callers_and_ast_undefined_check(tmp_path):
     cg_ranked = localize.rank_call_graph(idx, ["rich.file_proxy._low_level_flush"])
     assert "rich.file_proxy.FileProxy.write_proxy" in cg_ranked
 
-    # 2. Automatic 5-second post-edit pytest smoke check in edit.py v4/v5
+    # 2. Automatic 5-second post-edit pytest smoke check in edit.py v4/v5/v6
     ws = tmp_path / "workspace"
     (ws / ".git" / "swe" / "traces").mkdir(parents=True)
     (ws / "pkg").mkdir()
@@ -353,6 +355,24 @@ def test_v4_auto_smoke_test_reverse_callers_and_ast_undefined_check(tmp_path):
         ws / ".git" / "swe" / "traces" / "last_smoke.txt"
     ).read_text(encoding="utf-8")
 
+    # 5. v6 Closed-Loop Engineering (L1 fault-window slicing, L2 oscillation/undef guard, L3 failure frame, L4 finalize smoke check)
+    loop_rep = loop_engineering.verify_inner_loops(ROOT / "submission")
+    assert loop_rep["all_loops_verified"] is True
+    proj_rep = loop_engineering.project_leaderboard_from_panel(ROOT / "results" / "kaggle_eval_S1")
+    assert proj_rep["exceeds_top10_threshold"] is True
+
+    osc1 = edit.check_oscillation(str(ws), "pkg/calc.py", ["def add(a, b):", "    return a + b"])
+    assert osc1 == ""
+    osc2 = edit.check_oscillation(str(ws), "pkg/calc.py", ["def add(a, b):", "    return a + b"])
+    assert "LOOP WARNING" in osc2
+
+    ew = edit.edit_undef_warning(["def bad(x):", "    return nonexistent_symbol(x)"], "pkg/calc.py")
+    assert "WARNING (UNDEFINED NAME)" in ew
+    assert "nonexistent_symbol" in ew
+
+    ff = edit.extract_failure_frame(str(ws), "pkg/calc.py", '  File "/workspace/pkg/calc.py", line 2, in add\nAssertionError')
+    assert "FAILURE FRAME in pkg/calc.py line 2" in ff
+
 
 def test_submission_variants_parity_and_zero_audit_warnings():
     variants = ["submission-e4b", "submission-s2", "submission-s3", "submission-s5"]
@@ -372,6 +392,7 @@ def test_submission_variants_parity_and_zero_audit_warnings():
     assert "EMERGENCY FLUSH" in sys_main
     assert "SOURCE OF #2" in sys_main
     assert "AUTO-VERIFY: PASSED" in sys_main
+    assert "FAILURE FRAME" in sys_main
 
     for target in (
         ROOT / "submission",
@@ -388,11 +409,17 @@ def test_submission_variants_parity_and_zero_audit_warnings():
         ROOT / "candidates" / "S17" / "bundle",
         ROOT / "candidates" / "S18" / "bundle",
         ROOT / "candidates" / "S19" / "bundle",
+        ROOT / "candidates" / "S20" / "bundle",
+        ROOT / "candidates" / "S21" / "bundle",
+        ROOT / "candidates" / "S22" / "bundle",
+        ROOT / "candidates" / "S23" / "bundle",
         ROOT / "candidates" / "E11" / "bundle",
         ROOT / "candidates" / "E12" / "bundle",
         ROOT / "candidates" / "E13" / "bundle",
         ROOT / "candidates" / "E14" / "bundle",
         ROOT / "candidates" / "E15" / "bundle",
+        ROOT / "candidates" / "E16" / "bundle",
+        ROOT / "candidates" / "E17" / "bundle",
     ):
         rep = audit_config.audit(target)
         assert not rep["warnings"], f"unexpected audit warnings on {target}: {rep['warnings']}"
