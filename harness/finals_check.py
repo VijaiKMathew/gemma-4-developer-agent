@@ -2,7 +2,7 @@
 """Finals Pre-Flight Verification Suite (P3-3).
 
 Enforces mandatory competition compliance checks before selecting final submissions:
-1. Validates that all finalist candidates (S11-S23, E11-E17) exist and pass bundle validation.
+1. Validates that all finalist candidates (S11-S27, E11-E19) exist and pass bundle validation.
 2. Asserts zero audit warnings via `harness.audit_config`.
 3. Verifies worst-case runtime arithmetic against the 12-hour wall clock (<= 11.5 h for immediate submission,
    or <= 17.25 h with a measured 4xL4 panel summary).
@@ -79,10 +79,10 @@ def generate_preflight_report(finalists: list[str], output_report: Path) -> dict
         "## Pre-Flight Invariants Verified",
         "- [x] Exactly one allowed model per candidate bundle.",
         "- [x] Zero audit warnings on sampling, tools, or timeout settings.",
-        "- [x] Lean-Fit finalists (`S13`–`S17`, `S20`–`S21`, `E12`–`E17`) satisfy `worst_case_hours = 11.25 <= 11.5 h` for unconditional immediate submission.",
-        "- [x] Proven-Budget finalists (`S11`–`S12`, `S18`–`S19`, `S22`–`S23`, `E11`) are staged and ready for 4xL4 panel confirmation.",
-        "- [x] Small-Model LoRA finalists (`E15`, `E17`) embed `adapters/swe_lora/adapter_config.json` + `adapter_model.safetensors` wired via `adapter: swe_lora` in `agent.yaml`.",
-        "- [x] Closed-Loop Engineering (L1–L4) verified on `S20`–`S23` and `E16`–`E17` via `harness.loop_engineering`.",
+        "- [x] Lean-Fit finalists (`S13`–`S17`, `S20`–`S21`, `S24`–`S25`, `E12`–`E19`) satisfy `worst_case_hours = 11.25 <= 11.5 h` for unconditional immediate submission.",
+        "- [x] Proven-Budget finalists (`S11`–`S12`, `S18`–`S19`, `S22`–`S23`, `S26`–`S27`, `E11`) are staged and ready for 4xL4 panel confirmation.",
+        "- [x] Small-Model LoRA finalists (`E15`, `E17`, `E19`) embed `adapters/swe_lora/adapter_config.json` + `adapter_model.safetensors` wired via `adapter: swe_lora` in `agent.yaml`.",
+        "- [x] Closed-Loop & Private-Set Hardening (L1–L4 v7) verified on `S24`–`S27` and `E18`–`E19` via `harness.loop_engineering`.",
         "- [x] Bundles compiled cleanly with official ADK runner.",
         "",
     ])
@@ -99,7 +99,8 @@ def main() -> int:
         nargs="+",
         default=[
             "S11", "S12", "S13", "S14", "S15", "S16", "S17", "S18", "S19", "S20", "S21", "S22", "S23",
-            "E11", "E12", "E13", "E14", "E15", "E16", "E17",
+            "S24", "S25", "S26", "S27",
+            "E11", "E12", "E13", "E14", "E15", "E16", "E17", "E18", "E19",
         ],
     )
     ap.add_argument("--out", type=Path, default=ROOT / "reports" / "FINALS_PREFLIGHT_REPORT.md")

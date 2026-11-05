@@ -283,6 +283,31 @@ def _body_start_lineno(node: ast.AST, default_start: int) -> int:
     return default_start
 
 
+def _is_overload_stub(node: ast.AST) -> bool:
+    """True when `node` is a @typing.overload / @overload stub whose body is only ellipsis/pass/docstring."""
+    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        return False
+    decs = getattr(node, "decorator_list", ()) or ()
+    has_overload = False
+    for d in decs:
+        dname = d.id if isinstance(d, ast.Name) else d.attr if isinstance(d, ast.Attribute) else ""
+        if dname == "overload":
+            has_overload = True
+            break
+    if not has_overload:
+        return False
+    stmts = list(getattr(node, "body", ()) or ())
+    for st in stmts:
+        if isinstance(st, ast.Pass):
+            continue
+        if isinstance(st, ast.Expr) and isinstance(getattr(st, "value", None), ast.Constant):
+            val = st.value.value
+            if val is Ellipsis or isinstance(val, str):
+                continue
+        return False
+    return True
+
+
 def symbols_of(path: str, src: str) -> list[Sym]:
     aux = bool(AUX_RX.search(path))
     mod = module_name(path)
@@ -295,12 +320,19 @@ def symbols_of(path: str, src: str) -> list[Sym]:
     covered: set[int] = set()
 
     def visit(body, prefix: list[str]):
+        non_stub_names = {
+            n.name
+            for n in body
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and not _is_overload_stub(n)
+        }
         for node in body:
             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 continue
             start = min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])])
             end = getattr(node, "end_lineno", None) or node.lineno
             covered.update(range(start, end + 1))
+            if _is_overload_stub(node) and node.name in non_stub_names:
+                continue
             names = prefix + [node.name]
             try:
                 doc = (ast.get_docstring(node) or "").strip().splitlines()

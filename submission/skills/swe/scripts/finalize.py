@@ -340,6 +340,24 @@ def import_errors(root: str, changed_py: list[str]) -> tuple[list[str], list[str
     return caused, other
 
 
+def empty_patch_recovery_hint(root: str) -> str:
+    """When finalize.py sees an empty patch, surface cached SOURCE OF #1 from localize.txt for 1-call recovery."""
+    tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
+    loc_file = os.path.join(tr_dir, "localize.txt")
+    try:
+        if os.path.isfile(loc_file):
+            with open(loc_file, encoding="utf-8", errors="replace") as fh:
+                txt = fh.read()
+            idx = txt.find("SOURCE OF #1")
+            if idx >= 0:
+                end_idx = txt.find("----- end -----", idx)
+                snippet = txt[idx : (end_idx + len("----- end -----") if end_idx >= 0 else idx + 1500)]
+                return "\nCACHED LOCALIZATION FOR IMMEDIATE 1-CALL EDIT:\n" + snippet.strip()
+    except OSError:
+        pass
+    return ""
+
+
 def run_finalize_smoke_check(root: str, changed_py: list[str], dry_run: bool = False) -> str:
     """Return cached passing smoke status or run a fast 5s pre-submit smoke check."""
     tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
@@ -452,7 +470,8 @@ def main(argv: list[str] | None = None) -> int:
         print("note: import failures that do not run through your changed files (probably pre-existing):\n  "
               + "\n  ".join(other))
     if not stat and not kept_new:
-        print("WARNING: the patch is EMPTY. Make the source change before calling submit_patch.\n" + install_editor(root))
+        rec_hint = empty_patch_recovery_hint(root)
+        print("WARNING: the patch is EMPTY. Make the source change before calling submit_patch.\n" + install_editor(root) + rec_hint)
     else:
         print("PATCH:\n" + (stat or "(only new files)"))
     if not errors and (stat or kept_new):
