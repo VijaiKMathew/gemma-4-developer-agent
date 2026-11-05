@@ -20,19 +20,9 @@
 
 ## Phase 5 — Pending Operational Kaggle & Finals Execution Tasks (Active Queue)
 
-- [ ] **K-1 Sync in-flight `S15` leaderboard score (`ref: 57990215`).** Poll Kaggle once `S15` completes its ~20–26 h evaluation run and record the public score in `runs.csv` and `CHAMPION.json`:
-  ```bash
-  .venv/bin/python -m harness.sync_score
-  ```
-  If `S15` returns a platform `ERROR` or blank score (`scorer_watch.check_submission_health`), trigger a byte-identical resubmit before advancing. Gate: `S15` status = `COMPLETE` in `runs.csv`.
-- [ ] **K-2 Submit `S28` (Main-Track Primary Final-A, 31B Lean-Fit `11.25 h <= 11.5 h`, `T=0.2`, `sha: 765963c9e313`).** Immediately after `S15` clears the single-pending-submission lock, submit `S28` (shipping all 14 closed-loop bug fixes including adaptive `SOURCE_MAX_CHARS`, `Class.__init__` test resolution, `@overload` stub filtering, and `12s` workspace-first `PYTHONPATH` smoke verification):
-  ```bash
-  .venv/bin/python -m harness.submit --tag S28 --hypothesis "ARGON/FABLE v8 all 14 structural bugs closed: adaptive SOURCE_MAX_CHARS, Class.__init__ test match, 12s smoke"
-  ```
-  Gate: `S28` logged in `runs.csv` and scored on the 58-task public leaderboard (target `>= 0.24`).
-- [ ] **K-3 Submit `S29` (Main-Track Decorrelated Final-B, 31B Lean-Fit `11.25 h <= 11.5 h`, `T=1.0, top_k=64`, `sha: fae36bb220a6`).** Submit the high-entropy decorrelated v8 bundle so both final slots (`max(S28, S29)`) hedge against the 15% per-task evaluation variance across the 120 private hidden tasks:
-  ```bash
-  .venv/bin/python -m harness.submit --tag S29 --hypothesis "ARGON/FABLE v8 Decorrelated Final-B (T=1.0, top_k=64) for 120-task private union hedge"
+- [x] **K-1 Sync in-flight `S15` leaderboard score (`ref: 57990215`).** Completed on 2026-11-05: `S15` finished evaluation with public score `0.12` (7/58 tasks). Recorded in `runs.csv` and `CHAMPION.json`.
+- [x] **K-2 Submit next primary finalist (`S24`, 31B Lean-Fit `11.25 h <= 11.5 h`, `T=0.2`, `sha: 076609da50c2`, ref `58016747`).** Submitted on 2026-11-05 08:40 UTC with ARGON/FABLE v7 Gold Hardening (L1 fault slicing, L2 anti-oscillation, L3 failure frame, L4 smoke recovery). Currently in flight on Kaggle scorer (`PENDING`).
+- [ ] **K-3 Sync `S24` evaluation results and submit `S25` (Decorrelated Final-B, `T=1.0, top_k=64`, sha `b0d08e14bf67`) or `S28` (v8 Primary).** Once `S24` completes its run, log score and submit the next scheduled candidate.
   ```
   Gate: `S29` logged in `runs.csv` and scored on the public leaderboard.
 - [ ] **K-4 Push the 25-minute 4xL4 E4B LoRA training kernel (`vijaikm/g4-lora-train`) when GPU quota is available.** Execute the 120-step rank-16 QAT-aligned LoRA SFT run on the leak-filtered, panel-disjoint dataset (`build/sft_train_clean.jsonl`):
