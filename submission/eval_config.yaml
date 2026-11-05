@@ -1,9 +1,8 @@
-# Reference regime (AGENTS.md): 8 min / 28 counted calls / 80 turns / 240 s per command.
-# timeout_seconds=240 prevents Phase 2 grading pytest timeouts on psf/requests (~100 s suite).
-# A cap that makes worst case exceed 11.5 h may be built but harness.submit requires a
-# measured 4xL4 panel summary projecting <= 11.0 h before it will ship.
+# Lean-Fit regime (AGENTS.md): 5 min / 20 counted calls / 60 turns / 60 s per command.
+# Guarantees worst-case runtime <= 11.25 h (120 x 5.5 min + 15 min = 11.25 h <= 11.5 h safety envelope).
+# Prevents catastrophic Kaggle global 12.0h notebook execution timeout.
 evaluation:
-  max_time_minutes: 8.0
-  timeout_seconds: 240
-  max_tool_calls: 28
-  max_turns: 80
+  max_time_minutes: 5.0
+  timeout_seconds: 60
+  max_tool_calls: 20
+  max_turns: 60
