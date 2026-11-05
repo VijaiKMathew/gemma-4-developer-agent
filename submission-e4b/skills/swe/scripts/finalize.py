@@ -389,7 +389,7 @@ def run_finalize_smoke_check(root: str, changed_py: list[str], dry_run: bool = F
         cmd.extend(["-k", tfn])
     label = f"{tpath}" + (f" -k {tfn}" if tfn else "")
     try:
-        r = subprocess.run(cmd, cwd=root, env=_workspace_env(root), capture_output=True, text=True, errors="replace", timeout=5)
+        r = subprocess.run(cmd, cwd=root, env=_workspace_env(root), capture_output=True, text=True, errors="replace", timeout=12)
         status_str = f"PASSED ({label})" if r.returncode == 0 else f"FAILED ({label})"
         os.makedirs(tr_dir, exist_ok=True)
         with open(sm_file, "w", encoding="utf-8") as fh:

@@ -652,7 +652,7 @@ def import_warning(root: str, rel: str) -> str:
         return ""
 
 
-SMOKE_TIMEOUT_S = 5
+SMOKE_TIMEOUT_S = 12
 
 
 def _resolve_smoke_target(root: str, rel: str) -> tuple[str, str] | None:

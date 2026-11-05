@@ -20,12 +20,12 @@
     "mean_agent_s": 201.9,
     "projected_hours": 7.98
   },
-  "primary_next_candidate": "S24",
+  "primary_next_candidate": "S28",
   "proven_primary_candidate": "S26",
-  "decorrelated_final_b_candidate": "S25",
+  "decorrelated_final_b_candidate": "S29",
   "proven_decorrelated_final_b_candidate": "S27",
   "small_model_primary_candidate": "E18",
-  "small_model_lora_candidate": "E19",
+  "small_model_lora_candidate": "E20",
   "proven_small_model_candidate": "E11",
   "arm_candidates": [
     "S2",
@@ -53,7 +53,9 @@
     "S24",
     "S25",
     "S26",
-    "S27"
+    "S27",
+    "S28",
+    "S29"
   ],
   "small_model_candidates": [
     "E1",
@@ -73,7 +75,8 @@
     "E16",
     "E17",
     "E18",
-    "E19"
+    "E19",
+    "E20"
   ],
   "notes": "S1 scored 0.15 on public LB (16/21 on gold-solvable panel). S15 (ref 57990215) is currently in flight on the Kaggle scorer. S24 (31B Lean-Fit 11.25h T=0.2 Primary), S25 (31B Lean-Fit 11.25h Decorrelated Final-B T=1.0, top_k=64), S26 (31B Proven 8-min T=0.2), S27 (31B Proven 8-min Decorrelated Final-B T=1.0, top_k=64), E18 (E4B Lean-Fit 11.25h T=0.2), and E19 (E4B Lean-Fit 11.25h + wired swe_lora PEFT adapter) ship ARGON & FABLE v7 Public+Private Gold Hardening: Loop L1 fault-window SOURCE OF #1 slicing + @overload stub filtering for typed private repos, Loop L2 in-edit AST undefined-name warning + edit_hashes.txt anti-oscillation guard + single-line (>=24 chars, >=0.94) fuzzy matching, Loop L3 FAILURE FRAME traceback line extraction on auto-smoke failure, and Loop L4 active pre-submit smoke verification + empty-patch SOURCE OF #1 recovery in finalize.py."
 }

@@ -540,10 +540,11 @@ _TEST_FN_RX = re.compile(r"(?m)^\s*(?:async\s+)?def\s+(test_[A-Za-z0-9_]+)\s*\("
 def related_tests(top: list[Sym], test_texts: dict[str, str], query: str = "") -> list[str]:
     names = []
     stems = set()
+    dunder_skip = {"<module>", "__init__", "__new__", "__call__", "__repr__", "__str__", "__enter__", "__exit__"}
     for s in top[:6]:
-        tail = s.short.rsplit(".", 1)[-1]
-        if tail != "<module>" and len(tail) >= 4 and tail not in names:
-            names.append(tail)
+        for part in reversed(s.short.split(".")):
+            if part not in dunder_skip and len(part) >= 4 and part not in names:
+                names.append(part)
         stem = os.path.splitext(os.path.basename(s.path))[0].lstrip("_")
         if stem and stem != "init" and len(stem) >= 3:
             stems.add(stem.lower())
@@ -710,14 +711,15 @@ def _render_sym_source(
     src_texts: dict[str, list[str]],
     max_lines: int,
     lit_found: list[str] | None = None,
+    max_chars: int = SOURCE_MAX_CHARS,
 ) -> tuple[str, int, int]:
     if s.short == "<module>":
         return "", 0, 0
     lo, hi = s.start, s.end
     if (hi - lo + 1) > max_lines and s.body_start > s.start:
         lo = s.body_start
+    anchors = _extract_anchor_lines(s.path, s.start, s.end, lit_found)
     if (hi - lo + 1) > max_lines:
-        anchors = _extract_anchor_lines(s.path, s.start, s.end, lit_found)
         if anchors:
             center = anchors[0]
             half = max_lines // 2
@@ -725,14 +727,22 @@ def _render_sym_source(
             lo, hi = win_lo, min(s.end, win_lo + max_lines - 1)
         else:
             hi = lo + max_lines - 1
-    body = "\n".join(src_texts.get(s.path, [])[lo - 1:hi])
-    if not body.strip():
-        return "", 0, 0
-    header = (
-        f"\nSOURCE OF #{rank_label} {s.path} lines {lo}-{hi} (exact text; if this is the place to fix, copy the SEARCH "
-        f"lines from it and edit without reading the file again):\n----- begin -----\n{body}\n----- end -----"
-    )
-    return header, lo, hi
+    file_lines = src_texts.get(s.path, [])
+    while hi >= lo:
+        body = "\n".join(file_lines[lo - 1 : hi])
+        if not body.strip():
+            return "", 0, 0
+        header = (
+            f"\nSOURCE OF #{rank_label} {s.path} lines {lo}-{hi} (exact text; if this is the place to fix, copy the SEARCH "
+            f"lines from it and edit without reading the file again):\n----- begin -----\n{body}\n----- end -----"
+        )
+        if len(header) <= max_chars or (hi - lo) <= 8:
+            return header, lo, hi
+        if anchors and lo < anchors[0] < hi and (hi - anchors[0]) <= (anchors[0] - lo):
+            lo += 2
+        else:
+            hi -= 2
+    return "", 0, 0
 
 
 def source_block(top: list[Sym], mode: str, src_texts: dict[str, list[str]], lit_found: list[str] | None = None) -> str:
