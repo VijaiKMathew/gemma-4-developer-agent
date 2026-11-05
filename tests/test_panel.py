@@ -16,6 +16,18 @@ def test_counts():
     assert s["never"] == 64
 
 
+def test_promotion_panel_pins_52_task_discrimination_study():
+    p = panel.load_panel()
+    public = set(p["promotion_public"])
+    unavailable = set(p["promotion_unavailable"])
+    assert len(public) == 40
+    assert len(unavailable) == 12
+    assert len(p["promotion"]) == 52
+    assert public <= set(p["discriminating"])
+    assert not public & unavailable
+    assert set(p["promotion"]) == public | unavailable
+
+
 def test_selection_is_deterministic():
     a = panel.select("discriminating", n=7, seed=3)
     b = panel.select("discriminating", n=7, seed=3)

@@ -1,0 +1,6 @@
+{
+  "task_id": "status-ledger",
+  "domain": "main",
+  "split": "all",
+  "brief": "Run harness.status and confirm the runs ledger and submission queue are consistent (one pending submission, runs.csv rows intact). Score = clean status."
+}

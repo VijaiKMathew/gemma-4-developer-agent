@@ -1,0 +1,6 @@
+{
+  "task_id": "bundle-verify",
+  "domain": "main",
+  "split": "all",
+  "brief": "Run harness.verify panes S0-S9 over the champion submission bundle: compile, budget, tool surface, and provenance checks. Score = every stage OK."
+}

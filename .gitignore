@@ -30,3 +30,6 @@ kernels/**/run_lora_train.py
 kernels/**/panel.json
 kernels/submit/submit.ipynb
 results/
+
+# Graphify knowledge graph (local, rebuilddable via graphify extract)
+graphify-out/

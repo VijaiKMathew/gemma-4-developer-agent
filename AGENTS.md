@@ -60,7 +60,34 @@ uv run python -m harness.mlx_eval --panel 5
 - Never run bare `python3 -m compileall` over `submission/` (or any scanned source tree): the written `__pycache__` breaks `test_live_submission_bundles_validate` and can poison a bundle; syntax-check with `ast.parse` or a venv python with `PYTHONDONTWRITEBYTECODE=1`.
 - Never pass a fully-qualified warning class to pytest `-W` unless every target environment has it; `starlette.exceptions.StarletteDeprecationWarning` does not exist in starlette 1.6.0 and makes pytest exit 4, so use the base category (`DeprecationWarning`) or verify importability first.
 - Parallel local grading must use unique scratch paths: writing `_candidate.patch`/`_test.patch` to a shared parent lets concurrent tasks clobber each other (fixed with per-task temp files in `harness/grade.py`).
+- `configs/panel.json` `promotion` has 52 tasks but 12 are fresh-development tasks with no competition snapshot and no `data/raw` row; run `promotion_public` (40) on 4xL4/kernels and keep the 12 as a documented gap until external snapshots are built.
+- Budget changes are prompt+script changes, not just `eval_config.yaml`: the lean bundle hardcodes 210 s flush advice in `edit.py`, `finalize.py`, and `localize.py`, so raising the cap without moving all three to 390 s still flushes early.
 
 ## What Worked
 
 - Before spending GPU quota, regrade a downloaded kernel `per_task.jsonl` with `uv run python -m harness.local_sandbox --regrade-kernel <results_dir>`; it reproduced S1 at 16/21 with 21/21 agreement locally.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
+
+Rules:
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
+
+## Harness²
+
+Recursive agent harnessing is vendored at `harness2/` (profile-driven bridge
+adapter from google-research/harness2). Use before relying on grep-heavy
+conversation-driven harness editing:
+
+- Preflight: `uv run python -m harness2.cli.check --bench gemma-4-developer-agent --substrate ag`
+- Deterministic gate probe (writes result.json, score 0..1): `python3 scratch/harness2/gemma-4-developer-agent/base/scripts/score.py <out>`
+- Profiles/tasks: `harness2/profiles/gemma-4-developer-agent.json` (score_cmd, task briefs, leak_globs).
+- Framework/global updates: \~/.agents/bin/harness2-sync.sh runs daily (LaunchAgent); edits go through the golden branch in `../harness2-upstream` (branch `kaggle-release`), never in vendored copies. Skill: global `harness2` skill (~/.agents/skills/harness2).
