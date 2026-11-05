@@ -353,7 +353,7 @@ def _sandbox_marker(workdir: Path, task_id: str) -> Path:
 
 
 def grade_sandbox(task: dict, patch: str, workdir: Path, timeout: int = 300, snapshots: Path = SNAPSHOTS_RL, reuse: bool = True) -> grade.GradeResult:
-    task_id = task["instance_id"]
+    task_id = grade.safe_task_id(task["instance_id"])
     base = workdir / f"{task_id}_sbox"
     marker = _sandbox_marker(workdir, task_id)
     key = _snapshot_key(task_id, snapshots)
@@ -424,10 +424,21 @@ def regrade_captured_row(
 
     live_checked = False
     live_resolved: bool | None = None
-    if run_live_if_snapshot and tasks and tid in tasks and (snapshots / f"{tid}.tgz").is_file() and clean_patch.strip():
+    try:
+        safe_tid = grade.safe_task_id(tid)
+    except ValueError:
+        safe_tid = None
+    if (
+        run_live_if_snapshot
+        and safe_tid
+        and tasks
+        and safe_tid in tasks
+        and (snapshots / f"{safe_tid}.tgz").is_file()
+        and clean_patch.strip()
+    ):
         live_checked = True
         sbox_dir = (workdir or (ROOT / "build" / "scorerlike")) / "regrade"
-        res = grade_sandbox(tasks[tid], clean_patch, sbox_dir, snapshots=snapshots)
+        res = grade_sandbox(tasks[safe_tid], clean_patch, sbox_dir, snapshots=snapshots)
         live_resolved = res.resolved
 
     if not clean_patch.strip():

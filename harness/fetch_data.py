@@ -13,6 +13,8 @@ import sys
 import zipfile
 from pathlib import Path
 
+from harness.grade import safe_task_id
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 COMP = "gemma-4-developer-agent"
@@ -143,6 +145,7 @@ def fetch_snapshots(ids: list[str], force: bool = False) -> list[Path]:
     dest_dir.mkdir(parents=True, exist_ok=True)
     out = []
     for task_id in ids:
+        task_id = safe_task_id(task_id)
         dest = dest_dir / f"{task_id}.tgz"
         if dest.exists() and not force:
             out.append(dest)

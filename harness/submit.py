@@ -90,6 +90,8 @@ def _lock_stale() -> bool:
         pid = int(LOCK.read_text().strip())
     except (OSError, ValueError):
         return True
+    if pid <= 0:
+        return True
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -197,18 +199,38 @@ def submit(tag: str, hypothesis: str, dry_run: bool = False, measured_summary: P
     except build_submission.BundleError as e:
         raise SystemExit(str(e)) from None
     cand = CANDIDATES / tag
+    if cand.is_symlink() or (cand.exists() and not cand.is_dir()):
+        raise SystemExit(f"candidate {tag}: {cand} is not a regular directory")
+    if not cand.is_dir():
+        raise SystemExit(f"no frozen candidate {tag}; run harness.build_submission --tag {tag} first")
+    bundle = cand / "bundle"
+    if bundle.is_symlink() or (bundle.exists() and not bundle.is_dir()):
+        raise SystemExit(f"candidate {tag}: {bundle} is not a regular directory")
+    if not bundle.is_dir():
+        raise SystemExit(f"candidate {tag}: missing bundle directory")
     man = cand / "MANIFEST.json"
+    if man.is_symlink():
+        raise SystemExit(f"candidate {tag}: MANIFEST.json is a symlink; refusing to trust it")
     if not man.exists():
         raise SystemExit(f"no frozen candidate {tag}; run harness.build_submission --tag {tag} first")
-    manifest = json.loads(man.read_text(encoding="utf-8"))
-    bundle = cand / "bundle"
+    try:
+        manifest = json.loads(man.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise SystemExit(f"candidate {tag}: corrupt MANIFEST.json ({e}); rebuild or repair it") from None
+    if not isinstance(manifest, dict):
+        raise SystemExit(f"candidate {tag}: MANIFEST.json must be a JSON object")
+    sha = manifest.get("zip_sha256")
+    if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha):
+        raise SystemExit(f"candidate {tag}: MANIFEST.json has no valid zip_sha256")
+    if manifest.get("tag") not in (None, tag):
+        raise SystemExit(f"candidate {tag}: MANIFEST.json tag {manifest.get('tag')!r} does not match")
 
     # Rebuild from the frozen bundle into an isolated dir (never the shared
     # build/ tree) and require the recorded sha.
     with tempfile.TemporaryDirectory(prefix="g4-submit-") as td:
         info = build_submission.build(bundle, Path(td), "dev")
-        if info["zip_sha256"] != manifest["zip_sha256"]:
-            raise SystemExit(f"rebuilt sha {info['zip_sha256'][:12]} != frozen {manifest['zip_sha256'][:12]}")
+        if info["zip_sha256"] != sha:
+            raise SystemExit(f"rebuilt sha {info['zip_sha256'][:12]} != frozen {sha[:12]}")
         summary = measured_summary or (ROOT / "build" / f"kernel_{tag}" / "agent_eval" / "summary.json")
         ok, why = budget_gate(info, summary, expected_tag=tag, expected_sha=info["zip_sha256"])
         print(f"budget gate for {tag}: {'OK' if ok else 'REFUSED'} - {why}")
