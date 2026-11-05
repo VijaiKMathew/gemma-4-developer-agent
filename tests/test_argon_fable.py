@@ -413,6 +413,10 @@ def test_submission_variants_parity_and_zero_audit_warnings():
         ROOT / "candidates" / "S21" / "bundle",
         ROOT / "candidates" / "S22" / "bundle",
         ROOT / "candidates" / "S23" / "bundle",
+        ROOT / "candidates" / "S24" / "bundle",
+        ROOT / "candidates" / "S25" / "bundle",
+        ROOT / "candidates" / "S26" / "bundle",
+        ROOT / "candidates" / "S27" / "bundle",
         ROOT / "candidates" / "E11" / "bundle",
         ROOT / "candidates" / "E12" / "bundle",
         ROOT / "candidates" / "E13" / "bundle",
@@ -420,6 +424,8 @@ def test_submission_variants_parity_and_zero_audit_warnings():
         ROOT / "candidates" / "E15" / "bundle",
         ROOT / "candidates" / "E16" / "bundle",
         ROOT / "candidates" / "E17" / "bundle",
+        ROOT / "candidates" / "E18" / "bundle",
+        ROOT / "candidates" / "E19" / "bundle",
     ):
         rep = audit_config.audit(target)
         assert not rep["warnings"], f"unexpected audit warnings on {target}: {rep['warnings']}"

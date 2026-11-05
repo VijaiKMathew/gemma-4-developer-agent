@@ -390,12 +390,14 @@ def find(lines: list[str], search: list[str]) -> tuple[str, list[tuple[int, int,
         if scaled:
             k = scaled[0][2].factor
             return f"backslash count (the file has {k} for each of yours; the replacement was scaled the same way)", scaled
-    if len(nb_core) >= 2:
+    if len(nb_core) >= 2 or (len(nb_core) == 1 and len(nb_core[0].strip()) >= 24):
+        min_thresh = FUZZY_THRESHOLD if len(nb_core) >= 2 else 0.94
+        min_margin = FUZZY_MARGIN if len(nb_core) >= 2 else 0.05
         cands = _fuzzy_candidates(lines, core)
-        if cands and cands[0][0] >= FUZZY_THRESHOLD:
+        if cands and cands[0][0] >= min_thresh:
             best_r, lo, hi = cands[0]
             non_overlapping = [c for c in cands[1:] if c[2] <= lo or c[1] >= hi]
-            if not non_overlapping or (best_r - non_overlapping[0][0]) >= FUZZY_MARGIN:
+            if not non_overlapping or (best_r - non_overlapping[0][0]) >= min_margin:
                 return f"fuzzy similarity ({best_r:.2f})", [(lo, hi, _fuzzy_reindent(core, lines[lo:hi]))]
     return "none", []
 
