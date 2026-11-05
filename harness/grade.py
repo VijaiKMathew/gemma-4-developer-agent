@@ -14,7 +14,7 @@ import subprocess
 import tarfile
 import tempfile
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
 SNAPSHOTS = ROOT / "data" / "snapshots"
@@ -27,6 +27,44 @@ PROTECTED = (
     re.compile(r"(^|/)[^/]*_test\.py$"),
     re.compile(r"(^|/)(conftest|pytest|tox|setup|sitecustomize|usercustomize)\.py$|(^|/)(pytest|tox)\.ini$|(^|/)setup\.cfg$|(^|/)pyproject\.toml$|\.pth$"),
 )
+SAFE_TASK_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+UNSAFE_MODE = re.compile(r"\bmode (120000|160000)\b")
+
+
+def safe_task_id(task_id: object) -> str:
+    """Reject task ids that would escape data/snapshots or a build directory."""
+    tid = str(task_id or "")
+    if not SAFE_TASK_ID.match(tid):
+        raise ValueError(f"unsafe task id {tid!r}: must match {SAFE_TASK_ID.pattern}")
+    return tid
+
+
+def _diff_targets(patch: str):
+    for line in patch.splitlines():
+        if line.startswith(("+++ ", "--- ")):
+            target = line[4:].split("\t", 1)[0].strip()
+        elif line.startswith(("rename from ", "rename to ")):
+            target = line.split(" ", 2)[2].strip()
+        else:
+            continue
+        if target in ("/dev/null", ""):
+            continue
+        if target.startswith(("a/", "b/")):
+            target = target[2:]
+        yield target
+
+
+def unsafe_patch_reason(patch: str) -> str | None:
+    """Find paths/modes that could write outside the workspace or plant a symlink."""
+    for line in patch.splitlines():
+        if line.startswith(("new file mode ", "old mode ", "new mode ")) and UNSAFE_MODE.search(line):
+            return f"patch creates a symlink or submodule ({line.strip()})"
+    for target in _diff_targets(patch):
+        if target.startswith("/") or re.match(r"^[A-Za-z]:[\\/]", target):
+            return f"absolute path {target!r}"
+        if ".." in PurePosixPath(target.replace("\\", "/")).parts:
+            return f"path traversal in {target!r}"
+    return None
 
 
 @dataclass
@@ -82,6 +120,7 @@ def find_workspace(root: Path) -> Path:
 
 
 def extract_snapshot(task_id: str, dest: Path, snapshots: Path = SNAPSHOTS) -> Path:
+    task_id = safe_task_id(task_id)
     tgz = snapshots / f"{task_id}.tgz"
     if not tgz.exists():
         raise FileNotFoundError(f"missing snapshot {tgz}; run harness.fetch_data --snapshots {task_id}")
@@ -121,6 +160,9 @@ def apply_patch(workspace: Path, patch: str) -> tuple[bool, str]:
     patch = normalize_patch_newline(patch)
     if not patch:
         return False, "empty patch"
+    reason = unsafe_patch_reason(patch)
+    if reason:
+        return False, f"unsafe patch rejected: {reason}"
     with tempfile.NamedTemporaryFile(
         "w", prefix="_candidate.", suffix=".patch", dir=workspace.parent, delete=False, encoding="utf-8"
     ) as f:
@@ -129,9 +171,9 @@ def apply_patch(workspace: Path, patch: str) -> tuple[bool, str]:
     try:
         last = ""
         for args in (
-            ["apply", "--unsafe-paths", "-p1", str(pf)],
-            ["apply", "--unsafe-paths", "-p1", "-3", str(pf)],
-            ["apply", "--unsafe-paths", "-p1", "--ignore-space-change", "--ignore-whitespace", str(pf)],
+            ["apply", "-p1", str(pf)],
+            ["apply", "-p1", "-3", str(pf)],
+            ["apply", "-p1", "--ignore-space-change", "--ignore-whitespace", str(pf)],
         ):
             r = git(workspace, *args)
             if r.returncode == 0:
@@ -195,7 +237,7 @@ def run_tests(workspace: Path, test_patch: str, python: Path, timeout: int = 300
         f.write(test_patch)
         pf = Path(f.name)
     try:
-        r = git(workspace, "apply", "--unsafe-paths", "-p1", str(pf))
+        r = git(workspace, "apply", "-p1", str(pf))
         if r.returncode != 0:
             r = subprocess.run(["patch", "-p1", "--batch", "--forward", "-i", str(pf)], cwd=workspace, capture_output=True, text=True, check=False)
             if r.returncode != 0:
@@ -210,7 +252,7 @@ def run_tests(workspace: Path, test_patch: str, python: Path, timeout: int = 300
 
 
 def grade(task: dict, agent_patch: str, workdir: Path, snapshots: Path = SNAPSHOTS, timeout: int = 300) -> GradeResult:
-    task_id = task["instance_id"]
+    task_id = safe_task_id(task["instance_id"])
     base = workdir / f"{task_id}_grade"
     workspace = extract_snapshot(task_id, base, snapshots)
     prepare_baseline(workspace)

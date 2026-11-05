@@ -100,11 +100,14 @@ def _resolve_includes(obj, base: Path, bundle: Path, depth: int = 0):
     if depth > 10:
         raise BundleError("!include depth > 10")
     if isinstance(obj, dict) and set(obj) == {"__include__"}:
-        target = (base / obj["__include__"]).resolve()
+        include = obj["__include__"]
+        if not isinstance(include, str) or not include.strip():
+            raise BundleError(f"!include target must be a non-empty string, got {include!r}")
+        target = (base / include).resolve()
         if target != bundle and bundle not in target.parents:
-            raise BundleError(f"!include {obj['__include__']} escapes the bundle")
+            raise BundleError(f"!include {include} escapes the bundle")
         if not target.is_file():
-            raise BundleError(f"!include {obj['__include__']} does not exist")
+            raise BundleError(f"!include {include} does not exist")
         if target.suffix in (".yaml", ".yml"):
             loaded = yaml.load(_read_text(target, obj["__include__"]), Loader=Loader)
             return _resolve_includes(loaded, target.parent, bundle, depth + 1)
@@ -116,16 +119,38 @@ def _resolve_includes(obj, base: Path, bundle: Path, depth: int = 0):
     return obj
 
 
+def _config_ref(kind: str, value, name) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise BundleError(f"agent {name}: {kind} must be a non-empty string, got {value!r}")
+    return value
+
+
 def _agents(cfg: dict, base: Path, bundle: Path):
     yaml, Loader = _yaml()
+    if not isinstance(cfg, dict):
+        raise BundleError(f"agent config must be a mapping, got {type(cfg).__name__}")
     yield cfg
-    refs = [s.get("config_path") for s in cfg.get("sub_agents") or [] if isinstance(s, dict)]
-    refs += [
-        t["agent_tool"].get("config_path")
-        for t in cfg.get("tools") or []
-        if isinstance(t, dict) and "agent_tool" in t
-    ]
-    for ref in filter(None, refs):
+    sub_agents = cfg.get("sub_agents") or []
+    if not isinstance(sub_agents, list):
+        raise BundleError(f"agent {cfg.get('name')}: sub_agents must be a list")
+    refs: list[str] = []
+    for sub in sub_agents:
+        if not isinstance(sub, dict):
+            raise BundleError(f"agent {cfg.get('name')}: each sub_agent must be a mapping")
+        if sub.get("config_path") is not None:
+            refs.append(_config_ref("sub_agent config_path", sub.get("config_path"), cfg.get("name")))
+    tools = cfg.get("tools") or []
+    if not isinstance(tools, list):
+        raise BundleError(f"agent {cfg.get('name')}: tools must be a list")
+    for tool in tools:
+        if not isinstance(tool, dict) or "agent_tool" not in tool:
+            continue
+        agent_tool = tool["agent_tool"]
+        if not isinstance(agent_tool, dict):
+            raise BundleError(f"agent {cfg.get('name')}: agent_tool must be a mapping")
+        if agent_tool.get("config_path") is not None:
+            refs.append(_config_ref("agent_tool config_path", agent_tool.get("config_path"), cfg.get("name")))
+    for ref in refs:
         p = (base / ref).resolve()
         if p != bundle and bundle not in p.parents:
             raise BundleError(f"config_path {ref} escapes the bundle")
@@ -156,7 +181,10 @@ def validate_bundle(bundle: Path, allow_unproven: bool = False) -> dict:
             try:
                 compile(p.read_bytes(), rel, "exec", dont_inherit=True)
             except SyntaxError as e:
-                problems.append(f"{rel}:{e.lineno}: {e.msg}")
+                where = f"{rel}:{e.lineno}" if e.lineno else rel
+                problems.append(f"{where}: {e.msg}")
+            except (TypeError, ValueError) as e:
+                problems.append(f"{rel}: not compilable Python source ({e})")
     total = sum(p.lstat().st_size for p in files)
     if total >= MAX_BYTES:
         problems.append(f"bundle {total} bytes >= 3 GiB")
@@ -168,25 +196,54 @@ def validate_bundle(bundle: Path, allow_unproven: bool = False) -> dict:
         )
     except yaml.YAMLError as e:
         raise BundleError(f"root config {roots[0]} is not valid YAML: {e}") from None
-    agents = list(_agents(root_cfg, bundle, bundle))
-    models = {re.sub(r"^(openai|google|hosted_vllm|custom)/", "", a["model"]) for a in agents if a.get("model")}
-    if len(models) != 1 or not models <= ALLOWED_MODELS:
+    if not isinstance(root_cfg, dict):
+        problems.append(f"root config {roots[0]} must be a mapping, got {type(root_cfg).__name__}")
+        agents = []
+    else:
+        agents = list(_agents(root_cfg, bundle, bundle))
+    models: set[str] = set()
+    for a in agents:
+        model = a.get("model")
+        if not model:
+            continue
+        if not isinstance(model, str):
+            problems.append(f"agent {a.get('name')}: model must be a string, got {model!r}")
+            continue
+        models.add(re.sub(r"^(openai|google|hosted_vllm|custom)/", "", model))
+    if agents and (len(models) != 1 or not models <= ALLOWED_MODELS):
         problems.append(f"models must be exactly one allowed model, got {sorted(models)}")
     for a in agents:
-        gc = a.get("generate_content_config") or {}
+        gc = a.get("generate_content_config")
+        if gc is None:
+            gc = {}
+        if not isinstance(gc, dict):
+            problems.append(f"agent {a.get('name')}: generate_content_config must be a mapping")
+            gc = {}
         if set(gc) - SAMPLING_KEYS:
             problems.append(f"agent {a.get('name')}: disallowed sampling keys {sorted(set(gc) - SAMPLING_KEYS)}")
-        if "thinking_level" in (gc.get("thinking_config") or {}):
+        tc = gc.get("thinking_config")
+        if tc is not None and not isinstance(tc, dict):
+            problems.append(f"agent {a.get('name')}: thinking_config must be a mapping")
+            tc = {}
+        tc = tc or {}
+        if "thinking_level" in tc:
             problems.append(f"agent {a.get('name')}: thinking_level is not forwarded correctly on vLLM")
         mot = _cfg_num(gc.get("max_output_tokens", 16384), "max_output_tokens", a.get("name"), problems)
-        tb = _cfg_num((gc.get("thinking_config") or {}).get("thinking_budget", 4096), "thinking_budget", a.get("name"), problems)
+        tb = _cfg_num(tc.get("thinking_budget", 4096), "thinking_budget", a.get("name"), problems)
         if mot is not None and not 1 <= mot <= 32768:
             problems.append(f"agent {a.get('name')}: max_output_tokens out of [1, 32768]")
         if tb is not None and not 0 <= tb <= 32768:
             problems.append(f"agent {a.get('name')}: thinking_budget out of [0, 32768]")
         if not isinstance(a.get("instruction"), str) or not a["instruction"].strip():
             problems.append(f"agent {a.get('name')}: empty instruction")
-        for skill in a.get("skills") or []:
+        skills = a.get("skills") or []
+        if not isinstance(skills, list):
+            problems.append(f"agent {a.get('name')}: skills must be a list")
+            skills = []
+        for skill in skills:
+            if not isinstance(skill, str):
+                problems.append(f"agent {a.get('name')}: skill entry must be a string, got {skill!r}")
+                continue
             d = (bundle / skill).resolve()
             md = d / "SKILL.md"
             if d != bundle and bundle not in d.parents:
@@ -205,7 +262,10 @@ def validate_bundle(bundle: Path, allow_unproven: bool = False) -> dict:
     ev: dict = {}
     cap = 60.0
     if (bundle / "eval_config.yaml").exists():
-        raw = yaml.safe_load(_read_text(bundle / "eval_config.yaml", "eval_config.yaml")) or {}
+        try:
+            raw = yaml.safe_load(_read_text(bundle / "eval_config.yaml", "eval_config.yaml")) or {}
+        except yaml.YAMLError as e:
+            raise BundleError(f"eval_config.yaml is not valid YAML: {e}") from None
         if not isinstance(raw, dict):
             problems.append("eval_config.yaml must be a mapping")
             raw = {}
@@ -249,8 +309,15 @@ def validate_bundle(bundle: Path, allow_unproven: bool = False) -> dict:
     }
 
 
+def _reject_symlinks(bundle: Path) -> None:
+    for p in bundle.rglob("*"):
+        if p.is_symlink():
+            raise BundleError(f"symlink not allowed: {p.relative_to(bundle).as_posix()}")
+
+
 def bundle_digest(bundle: Path) -> str:
     """SHA-256 over sorted relative paths and file contents of a staged bundle."""
+    _reject_symlinks(bundle)
     h = hashlib.sha256()
     for p in sorted(bundle.rglob("*")):
         if not p.is_file():
@@ -335,6 +402,7 @@ def stage(src: Path, dst: Path) -> Path:
 
 
 def build_zip(bundle: Path) -> bytes:
+    _reject_symlinks(bundle)
     buf = io.BytesIO()
     names = sorted(p.relative_to(bundle).as_posix() for p in bundle.rglob("*") if p.is_file())
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -356,7 +424,11 @@ def freeze(tag: str, staged: Path, manifest: dict) -> None:
     if tag == "dev":
         return
     cand = CANDIDATES / tag
+    if cand.is_symlink() or (cand.exists() and not cand.is_dir()):
+        raise BundleError(f"tag {tag}: candidate path {cand} is not a regular directory")
     man = cand / "MANIFEST.json"
+    if man.is_symlink():
+        raise BundleError(f"tag {tag}: MANIFEST.json is a symlink; refusing to trust it")
     if man.exists():
         try:
             old = json.loads(man.read_text(encoding="utf-8"))["zip_sha256"]
@@ -366,6 +438,8 @@ def freeze(tag: str, staged: Path, manifest: dict) -> None:
             raise BundleError(f"tag {tag} is frozen with sha {old[:12]}; use a new tag")
         return
     frozen_bundle = cand / "bundle"
+    if frozen_bundle.is_symlink():
+        raise BundleError(f"tag {tag}: frozen bundle is a symlink; refusing to replace it")
     if frozen_bundle.exists():
         # A bundle dir without MANIFEST.json is a partial freeze from a crashed
         # run; it was never validated, so replace it instead of dying on FileExistsError.
