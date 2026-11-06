@@ -43,6 +43,28 @@ TOOLS_DIR = os.environ.get("SWE_TOOLS_DIR")  # tests only; the default is the wo
 EDITOR_CMD = "/workspace/.git/swe/edit.py"
 
 
+def _detect_flush_threshold() -> float:
+    env_flush = os.environ.get("SWE_FLUSH_S")
+    if env_flush:
+        try:
+            return float(env_flush)
+        except ValueError:
+            pass
+    here = os.path.dirname(os.path.abspath(__file__))
+    cand_cfg = os.path.abspath(os.path.join(here, "..", "..", "..", "eval_config.yaml"))
+    if os.path.isfile(cand_cfg):
+        try:
+            with open(cand_cfg, encoding="utf-8") as fh:
+                txt = fh.read()
+            m = re.search(r"max_time_minutes:\s*([\d.]+)", txt)
+            if m:
+                mins = float(m.group(1))
+                return max(60.0, mins * 60.0 - 90.0)
+        except Exception:
+            pass
+    return 210.0
+
+
 def install_editor(root: str) -> str:
     """Copy the sibling edit.py and finalize.py (materialized next to this script by run_skill_script) to
     <workspace>/.git/swe/, where run_command can call them after this script's temporary directory is gone.
@@ -68,6 +90,10 @@ def install_editor(root: str) -> str:
         if not os.path.exists(calls_file):
             with open(calls_file, "w") as fh:
                 fh.write("0")
+        flush_file = os.path.join(d, "flush_s")
+        if not os.path.exists(flush_file):
+            with open(flush_file, "w") as fh:
+                fh.write(str(_detect_flush_threshold()))
         old = None
         if os.path.isfile(dst):
             with open(dst, "rb") as fh:
@@ -96,6 +122,7 @@ def telemetry_footer(root: str, advice: str = "") -> str:
     d = TOOLS_DIR or os.path.join(root, ".git", "swe")
     t0_file = os.path.join(d, "t0")
     calls_file = os.path.join(d, "calls")
+    flush_file = os.path.join(d, "flush_s")
     elapsed = 0.0
     calls = 1
     try:
@@ -109,9 +136,22 @@ def telemetry_footer(root: str, advice: str = "") -> str:
                 fh.write(str(calls))
     except Exception:
         pass
-    if elapsed >= 210.0:
+    flush_s = 210.0
+    try:
+        if os.path.exists(flush_file):
+            with open(flush_file) as fh:
+                flush_s = float(fh.read().strip())
+        else:
+            flush_s = _detect_flush_threshold()
+    except Exception:
+        flush_s = 210.0
+    if elapsed >= flush_s:
         advice = "EMERGENCY FLUSH (T-90s): run finalize.py and call submit_patch immediately"
     msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
+    if advice:
+        msg += f" | {advice}"
+    msg += "]"
+    return msg
     if advice:
         msg += f" | {advice}"
     msg += "]"
@@ -130,13 +170,23 @@ _PR_BOILERPLATE_RX = re.compile(
     r"(?ms)^##+\s*(?:Type of changes|Checklist)\b.*?(?=^##+\s+(?!Type of changes|Checklist)|\Z)"
     r"|^-\s*\[[xX ]\]\s*[^\n]+$"
     r"|Please describe your changes here\.[^\n]*"
-    r"|https?://github\.com/[^\s)\"'>]+"
 )
+_URL_RX = re.compile(r"https?://github\.com/[^\s)\"'>]+")
 
 
 def clean_query(text: str) -> str:
-    """Strip GitHub PR template checklists and repository URLs so issue keywords are never diluted."""
+    """Strip GitHub PR template checklists and repository URLs so issue keywords are never diluted,
+    preserving any .py file path embedded in permalinks."""
     norm = (text or "").replace("\r\n", "\n")
+
+    def _preserve_py(m: re.Match) -> str:
+        url = m.group(0)
+        py_match = re.search(r"/(?:blob|tree|raw)/[^/]+/([^\s#\"'>]+?\.py)", url)
+        if py_match:
+            return f" {py_match.group(1)} "
+        return " "
+
+    norm = _URL_RX.sub(_preserve_py, norm)
     cleaned = _PR_BOILERPLATE_RX.sub(" ", norm)
     return cleaned.strip() or norm
 
@@ -147,6 +197,7 @@ def toks(s: str) -> list[str]:
 
 _IDENT = [re.compile(p) for p in (r"`([^`\n]{2,80})`", r"\b([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+)\b",
                                   r"\b([A-Z]+[a-z0-9]+(?:[A-Z]+[a-z0-9]+)+|[A-Z]{2,}[a-z0-9]*)\b",
+                                  r"\b([A-Z][a-z0-9]{3,})\b",
                                   r"\b(_?[a-z][a-z0-9]*_[a-z0-9_]+)\b",
                                   r"\b(__[a-z][a-z0-9_]*__)\b", r"\b([A-Za-z_]\w{2,})\(")]
 _TRACE = re.compile(r'File "([^"]+?\.py)", line \d+, in (\w+)')
@@ -728,8 +779,8 @@ def top_test_target(rt: list[str]) -> tuple[str, str] | None:
         return None
     first = rt[0]
     path = first.split(" (", 1)[0].strip()
-    m = re.search(r"\[-k\s+([A-Za-z0-9_]+)", first)
-    fn = m.group(1) if m else ""
+    m = re.search(r"\[-k\s+([^\]]+)\]", first)
+    fn = m.group(1).strip() if m else ""
     return (path, fn) if path else None
 
 
@@ -843,8 +894,9 @@ def localize(query: str, k: int, root: str) -> int:
     text = "\n".join(out)
     if len(text) > MAX_OUT_CHARS:
         text = text[:MAX_OUT_CHARS - 20] + "\n...[truncated]"
+    flush_s = _detect_flush_threshold()
     full_out = text + source_block(top, mode, src_texts, lit_found) + telemetry_footer(
-        root, advice="MANDATORY EDIT CHECKPOINT: edit by call 8; if >210s elapsed, finalize and submit"
+        root, advice=f"MANDATORY EDIT CHECKPOINT: edit by call 8; if >{int(flush_s)}s elapsed, finalize and submit"
     )
     try:
         tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
@@ -905,12 +957,20 @@ def _render_sym_source(
             f"\nSOURCE OF #{rank_label} {s.path} lines {lo}-{hi} (exact text; if this is the place to fix, copy the SEARCH "
             f"lines from it and edit without reading the file again):\n----- begin -----\n{body}\n----- end -----"
         )
-        if len(header) <= max_chars or (hi - lo) <= 8:
+        if len(header) <= max_chars:
+            return header, lo, hi
+        if (hi - lo) <= 0:
+            allowed_body = max(100, max_chars - 250)
+            body = body[:allowed_body] + "\n...[line truncated]"
+            header = (
+                f"\nSOURCE OF #{rank_label} {s.path} lines {lo}-{hi} (exact text; if this is the place to fix, copy the SEARCH "
+                f"lines from it and edit without reading the file again):\n----- begin -----\n{body}\n----- end -----"
+            )
             return header, lo, hi
         if anchors and lo < anchors[0] < hi and (hi - anchors[0]) <= (anchors[0] - lo):
-            lo += 2
+            lo += 1
         else:
-            hi -= 2
+            hi -= 1
     return "", 0, 0
 
 
@@ -920,8 +980,10 @@ def source_block(top: list[Sym], mode: str, src_texts: dict[str, list[str]], lit
     if not top:
         return ""
     blk1, lo1, hi1 = _render_sym_source(top[0], "1", src_texts, SOURCE_MAX_LINES, lit_found=lit_found)
-    if not blk1 or len(blk1) > SOURCE_MAX_CHARS:
+    if not blk1:
         return ""
+    if len(blk1) > SOURCE_MAX_CHARS:
+        blk1 = blk1[:SOURCE_MAX_CHARS - 30] + "\n----- end -----"
     rem_chars = SOURCE_MAX_CHARS - len(blk1)
     if len(top) >= 2 and rem_chars >= 450:
         for s2 in top[1:5]:

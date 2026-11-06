@@ -71,6 +71,24 @@ TEMPLATE = (f"python3 {EDITOR} path/to/file.py <<'EOF'\n<<<<<<< SEARCH\nexact cu
 TOOLS_DIR = os.environ.get("SWE_TOOLS_DIR")
 
 
+def _get_flush_threshold(root: str) -> float:
+    env_flush = os.environ.get("SWE_FLUSH_S")
+    if env_flush:
+        try:
+            return float(env_flush)
+        except ValueError:
+            pass
+    d = TOOLS_DIR or os.path.join(root, ".git", "swe")
+    f_path = os.path.join(d, "flush_s")
+    if os.path.exists(f_path):
+        try:
+            with open(f_path) as fh:
+                return float(fh.read().strip())
+        except Exception:
+            pass
+    return EMERGENCY_FLUSH_S
+
+
 def _telemetry(root: str, advice: str = "") -> str:
     d = TOOLS_DIR or os.path.join(root, ".git", "swe")
     t0_file = os.path.join(d, "t0")
@@ -88,7 +106,8 @@ def _telemetry(root: str, advice: str = "") -> str:
                 fh.write(str(calls))
     except Exception:
         pass
-    if elapsed >= EMERGENCY_FLUSH_S and not advice:
+    flush_s = _get_flush_threshold(root)
+    if elapsed >= flush_s and not advice:
         advice = "EMERGENCY FLUSH (T-90s): run finalize.py and call submit_patch immediately"
     msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
     if advice:
@@ -611,11 +630,24 @@ def importable(root: str, path: str) -> str | None:
     return ".".join(parts)
 
 
-def _workspace_env(root: str) -> dict[str, str]:
-    """Environment with PYTHONDONTWRITEBYTECODE=1 and workspace (/src + root) prepended to PYTHONPATH so
-    pre-installed site-packages wheels never shadow the edited workspace source."""
-    src_dir = os.path.join(root, "src")
-    paths = [src_dir, root] if os.path.isdir(src_dir) else [root]
+def _workspace_env(root: str, rel: str = "") -> dict[str, str]:
+    """Environment with PYTHONDONTWRITEBYTECODE=1 and workspace (/src + package roots + root) prepended to PYTHONPATH so
+    pre-installed site-packages wheels never shadow the edited workspace source across flat, src/, or monorepo layouts."""
+    paths: list[str] = []
+    if rel:
+        parts = rel.replace(os.sep, "/").split("/")
+        if len(parts) >= 3 and parts[0] in ("packages", "libs", "projects"):
+            sub_src = os.path.join(root, parts[0], parts[1], "src")
+            sub_root = os.path.join(root, parts[0], parts[1])
+            for cand in (sub_src, sub_root):
+                if os.path.isdir(cand) and cand not in paths:
+                    paths.append(cand)
+    for dname in ("src", "lib"):
+        cand = os.path.join(root, dname)
+        if os.path.isdir(cand) and cand not in paths:
+            paths.append(cand)
+    if root not in paths:
+        paths.append(root)
     old_pp = os.environ.get("PYTHONPATH", "")
     if old_pp:
         paths.append(old_pp)
@@ -633,7 +665,7 @@ def import_warning(root: str, rel: str) -> str:
         if not mod:
             return ""
         cwd = os.path.join(root, "src") if rel.startswith("src/") else root
-        env = _workspace_env(root)
+        env = _workspace_env(root, rel)
         r = subprocess.run([sys.executable, "-c", f"import {mod}"], cwd=cwd, env=env, capture_output=True,
                            text=True, errors="replace", timeout=IMPORT_TIMEOUT_S)
         lines = r.stderr.strip().splitlines()
@@ -652,7 +684,7 @@ def import_warning(root: str, rel: str) -> str:
         return ""
 
 
-SMOKE_TIMEOUT_S = 5
+SMOKE_TIMEOUT_S = 12
 
 
 def _resolve_smoke_target(root: str, rel: str) -> tuple[str, str] | None:
@@ -670,8 +702,19 @@ def _resolve_smoke_target(root: str, rel: str) -> tuple[str, str] | None:
         except OSError:
             pass
     stem = os.path.splitext(os.path.basename(rel))[0].lstrip("_")
+    pkg = rel.replace(os.sep, "/").split("/")[0]
+    if pkg in ("src", "lib") and len(rel.replace(os.sep, "/").split("/")) > 1:
+        pkg = rel.replace(os.sep, "/").split("/")[1]
     if len(stem) >= 3 and stem != "init":
-        for cand in (f"tests/test_{stem}.py", f"test_{stem}.py", f"testing/test_{stem}.py"):
+        for cand in (
+            f"tests/test_{stem}.py",
+            f"test_{stem}.py",
+            f"testing/test_{stem}.py",
+            f"tests/{stem}_test.py",
+            f"tests/{stem}_tests.py",
+            f"{pkg}/tests/test_{stem}.py",
+            f"tests/unit/test_{stem}.py",
+        ):
             if os.path.isfile(os.path.join(root, cand)):
                 return cand, ""
     return None
@@ -700,12 +743,17 @@ def _target_names(node: ast.AST) -> set[str]:
     return {sub.id for sub in ast.walk(node) if isinstance(sub, ast.Name) and isinstance(sub.ctx, (ast.Store, ast.Del))}
 
 
+def _type_param_names(node: ast.AST) -> set[str]:
+    return {getattr(tp, "name", "") for tp in (getattr(node, "type_params", None) or ()) if getattr(tp, "name", "")}
+
+
 def _scope_bindings(nodes: list[ast.AST], stop_at_defs: bool = True) -> set[str]:
     bound: set[str] = set()
 
     def walk_stmt(n: ast.AST) -> None:
         if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             bound.add(n.name)
+            bound.update(_type_param_names(n))
             if not stop_at_defs:
                 for child in n.body:
                     walk_stmt(child)
@@ -752,7 +800,7 @@ def ast_undefined_errors(src_bytes: bytes | str, path: str = "<module>") -> list
             for a in (*args.posonlyargs, *args.args, *args.kwonlyargs,
                       *([args.vararg] if args.vararg else []),
                       *([args.kwarg] if args.kwarg else []))
-        }
+        } | _type_param_names(fn_node)
         visible = mod_bound | enclosing | arg_names | _scope_bindings(fn_node.body, stop_at_defs=True)
 
         def walk_expr(n: ast.AST, comp_bound: set[str]) -> None:
@@ -760,7 +808,7 @@ def ast_undefined_errors(src_bytes: bytes | str, path: str = "<module>") -> list
                 check_fn(n, visible | comp_bound)
                 return
             if isinstance(n, ast.ClassDef):
-                cls_b = _scope_bindings(n.body, stop_at_defs=True)
+                cls_b = _scope_bindings(n.body, stop_at_defs=True) | _type_param_names(n)
                 for sub in n.body:
                     if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
                         check_fn(sub, visible | comp_bound | {n.name} | cls_b)
@@ -810,7 +858,7 @@ def ast_undefined_errors(src_bytes: bytes | str, path: str = "<module>") -> list
         if isinstance(top_node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             check_fn(top_node, set())
         elif isinstance(top_node, ast.ClassDef):
-            cls_names = {top_node.name}
+            cls_names = {top_node.name} | _type_param_names(top_node)
             for sub_node in top_node.body:
                 if isinstance(sub_node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     check_fn(sub_node, cls_names)
@@ -877,7 +925,7 @@ def extract_failure_frame(root: str, rel: str, output_text: str) -> str:
 
 
 def auto_smoke_test(root: str, rel: str) -> str:
-    """Run a fast 5-second targeted pytest smoke check after a clean source edit. Never raises or blocks."""
+    """Run a fast 12-second targeted pytest smoke check after a clean source edit. Never raises or blocks."""
     if os.environ.get("SWE_DISABLE_AUTO_SMOKE") == "1" or not rel.endswith(".py"):
         return ""
     try:
@@ -885,19 +933,33 @@ def auto_smoke_test(root: str, rel: str) -> str:
         if not target:
             return ""
         tpath, tfn = target
-        cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", tpath]
+        base_cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", "-o", "addopts=", tpath]
         if tfn:
-            cmd.extend(["-k", tfn])
+            base_cmd.extend(["-k", tfn])
         label = f"{tpath}" + (f" -k {tfn}" if tfn else "")
-        env = _workspace_env(root)
-        r = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace",
+        env = _workspace_env(root, rel)
+        r = subprocess.run(base_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace",
                            timeout=SMOKE_TIMEOUT_S)
+        if r.returncode in (2, 4):
+            fallback_cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", tpath]
+            if tfn:
+                fallback_cmd.extend(["-k", tfn])
+            r = subprocess.run(fallback_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace",
+                               timeout=SMOKE_TIMEOUT_S)
+        if r.returncode == 5 and tfn:
+            retry_cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", "-o", "addopts=", tpath]
+            r = subprocess.run(retry_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace",
+                               timeout=SMOKE_TIMEOUT_S)
+            label = tpath
         if r.returncode == 0:
             _save_smoke_trace(root, f"PASSED ({label})")
-            return f"\nAUTO-VERIFY: PASSED ({label}) — run finalize.py and call submit_patch if complete."
+            return f"\nAUTO-VERIFY: PASSED ({label}) — regression check passed. Ensure your change also handles the issue's literal edge cases; if complete, run finalize.py and call submit_patch."
         if r.returncode == 1:
-            _save_smoke_trace(root, f"FAILED ({label})")
             raw_out = r.stdout + "\n" + r.stderr
+            low_out = raw_out.lower()
+            if " failed" not in low_out and (" error in " in low_out or " errors in " in low_out):
+                return ""
+            _save_smoke_trace(root, f"FAILED ({label})")
             combined = [ln.strip() for ln in raw_out.splitlines() if ln.strip()]
             tail = "\n    ".join(ln[:200] for ln in combined[-6:])
             frame = extract_failure_frame(root, rel, raw_out)
@@ -931,8 +993,10 @@ def run(argv: list[str], payload: str, root: str) -> int:
         if err:
             raise EditError(f"NOT WRITTEN: new file {rel} would not compile ({err})")
         write_atomic(full, content, "\n", True)
+        warn = import_warning(root, rel)
+        smoke = "" if warn else auto_smoke_test(root, rel)
         print(f"CREATED {rel} ({len(content)} lines). If it defines public names, export them where the package does "
-              "(for example in __init__.py)." + import_warning(root, rel))
+              f"(for example in __init__.py).{warn}{smoke}{_telemetry(root)}")
         return 0
     lines, eol, final_nl = read_text(full)
     before_ok = compile_error(lines, rel) is None

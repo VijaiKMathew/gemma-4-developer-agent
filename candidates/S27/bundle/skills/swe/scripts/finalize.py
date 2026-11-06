@@ -45,6 +45,28 @@ TOOLS_DIR = os.environ.get("SWE_TOOLS_DIR")  # tests only; the default is the wo
 EDITOR_CMD = "/workspace/.git/swe/edit.py"
 
 
+def _detect_flush_threshold() -> float:
+    env_flush = os.environ.get("SWE_FLUSH_S")
+    if env_flush:
+        try:
+            return float(env_flush)
+        except ValueError:
+            pass
+    here = os.path.dirname(os.path.abspath(__file__))
+    cand_cfg = os.path.abspath(os.path.join(here, "..", "..", "..", "eval_config.yaml"))
+    if os.path.isfile(cand_cfg):
+        try:
+            with open(cand_cfg, encoding="utf-8") as fh:
+                txt = fh.read()
+            m = re.search(r"max_time_minutes:\s*([\d.]+)", txt)
+            if m:
+                mins = float(m.group(1))
+                return max(60.0, mins * 60.0 - 90.0)
+        except Exception:
+            pass
+    return 210.0
+
+
 def install_editor(root: str) -> str:
     """Copy the sibling edit.py and finalize.py (materialized next to this script by run_skill_script) to
     <workspace>/.git/swe/, where run_command can call them after this script's temporary directory is gone.
@@ -70,6 +92,10 @@ def install_editor(root: str) -> str:
         if not os.path.exists(calls_file):
             with open(calls_file, "w") as fh:
                 fh.write("0")
+        flush_file = os.path.join(d, "flush_s")
+        if not os.path.exists(flush_file):
+            with open(flush_file, "w") as fh:
+                fh.write(str(_detect_flush_threshold()))
         old = None
         if os.path.isfile(dst):
             with open(dst, "rb") as fh:
@@ -98,6 +124,7 @@ def telemetry_footer(root: str, advice: str = "") -> str:
     d = TOOLS_DIR or os.path.join(root, ".git", "swe")
     t0_file = os.path.join(d, "t0")
     calls_file = os.path.join(d, "calls")
+    flush_file = os.path.join(d, "flush_s")
     elapsed = 0.0
     calls = 1
     try:
@@ -111,7 +138,16 @@ def telemetry_footer(root: str, advice: str = "") -> str:
                 fh.write(str(calls))
     except Exception:
         pass
-    if elapsed >= 210.0:
+    flush_s = 210.0
+    try:
+        if os.path.exists(flush_file):
+            with open(flush_file) as fh:
+                flush_s = float(fh.read().strip())
+        else:
+            flush_s = _detect_flush_threshold()
+    except Exception:
+        flush_s = 210.0
+    if elapsed >= flush_s:
         advice = "EMERGENCY FLUSH (T-90s): run finalize.py and call submit_patch immediately"
     msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
     if advice:
@@ -128,12 +164,17 @@ def _target_names(node: ast.AST) -> set[str]:
     return names
 
 
+def _type_param_names(node: ast.AST) -> set[str]:
+    return {getattr(tp, "name", "") for tp in (getattr(node, "type_params", None) or ()) if getattr(tp, "name", "")}
+
+
 def _scope_bindings(nodes: list[ast.AST], stop_at_defs: bool = True) -> set[str]:
     bound: set[str] = set()
 
     def walk_stmt(n: ast.AST) -> None:
         if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             bound.add(n.name)
+            bound.update(_type_param_names(n))
             if not stop_at_defs:
                 for child in n.body:
                     walk_stmt(child)
@@ -184,7 +225,7 @@ def ast_undefined_errors(src_bytes: bytes | str, path: str = "<module>") -> list
             for a in (*args.posonlyargs, *args.args, *args.kwonlyargs,
                       *([args.vararg] if args.vararg else []),
                       *([args.kwarg] if args.kwarg else []))
-        }
+        } | _type_param_names(fn_node)
         local_bound = arg_names | _scope_bindings(fn_node.body, stop_at_defs=True)
         visible = mod_bound | enclosing | local_bound
 
@@ -193,7 +234,7 @@ def ast_undefined_errors(src_bytes: bytes | str, path: str = "<module>") -> list
                 check_fn(n, visible | comp_bound)
                 return
             if isinstance(n, ast.ClassDef):
-                cls_bound = _scope_bindings(n.body, stop_at_defs=True)
+                cls_bound = _scope_bindings(n.body, stop_at_defs=True) | _type_param_names(n)
                 for sub in n.body:
                     if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
                         check_fn(sub, visible | comp_bound | {n.name} | cls_bound)
@@ -244,7 +285,7 @@ def ast_undefined_errors(src_bytes: bytes | str, path: str = "<module>") -> list
         if isinstance(top_node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             check_fn(top_node, set())
         elif isinstance(top_node, ast.ClassDef):
-            cls_names = {top_node.name}
+            cls_names = {top_node.name} | _type_param_names(top_node)
             for sub_node in top_node.body:
                 if isinstance(sub_node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     check_fn(sub_node, cls_names)
@@ -253,7 +294,7 @@ def ast_undefined_errors(src_bytes: bytes | str, path: str = "<module>") -> list
 
 
 def find_root() -> str:
-    cands = [os.environ.get("SWE_WORKSPACE"), os.environ.get("PWD"),
+    cands = [os.environ.get("SWE_WORKSPACE"), os.getcwd(), os.environ.get("PWD"),
              *os.environ.get("PYTHONPATH", "").split(os.pathsep), "/workspace"]
     for c in cands:
         if c and os.path.isdir(os.path.join(c, ".git")):
@@ -303,11 +344,22 @@ def importable(root: str, path: str) -> str | None:
     return ".".join(parts)
 
 
-def _workspace_env(root: str) -> dict[str, str]:
-    """Environment with PYTHONDONTWRITEBYTECODE=1 and workspace (/src + root) prepended to PYTHONPATH so
+def _workspace_env(root: str, changed_py: list[str] | None = None) -> dict[str, str]:
+    """Environment with PYTHONDONTWRITEBYTECODE=1 and workspace (/src + package roots + root) prepended to PYTHONPATH so
     pre-installed site-packages wheels never shadow the edited workspace source."""
-    src_dir = os.path.join(root, "src")
-    paths = [src_dir, root] if os.path.isdir(src_dir) else [root]
+    paths: list[str] = []
+    for rel in changed_py or ():
+        parts = rel.replace(os.sep, "/").split("/")
+        if len(parts) >= 3 and parts[0] in ("packages", "libs", "projects"):
+            for cand in (os.path.join(root, parts[0], parts[1], "src"), os.path.join(root, parts[0], parts[1])):
+                if os.path.isdir(cand) and cand not in paths:
+                    paths.append(cand)
+    for dname in ("src", "lib"):
+        cand = os.path.join(root, dname)
+        if os.path.isdir(cand) and cand not in paths:
+            paths.append(cand)
+    if root not in paths:
+        paths.append(root)
     old_pp = os.environ.get("PYTHONPATH", "")
     if old_pp:
         paths.append(old_pp)
@@ -317,7 +369,7 @@ def _workspace_env(root: str) -> dict[str, str]:
 def import_errors(root: str, changed_py: list[str]) -> tuple[list[str], list[str]]:
     """(errors caused by the change, other import failures) for up to IMPORT_MAX_MODULES changed modules."""
     caused, other = [], []
-    env = _workspace_env(root)
+    env = _workspace_env(root, changed_py)
     mods = [(p, m) for p in changed_py if (m := importable(root, p))][:IMPORT_MAX_MODULES]
     for path, mod in mods:
         cwd = os.path.join(root, "src") if path.startswith("src/") else root
@@ -359,7 +411,7 @@ def empty_patch_recovery_hint(root: str) -> str:
 
 
 def run_finalize_smoke_check(root: str, changed_py: list[str], dry_run: bool = False) -> str:
-    """Return cached passing smoke status or run a fast 5s pre-submit smoke check."""
+    """Return cached passing smoke status or run a fast 12s pre-submit smoke check."""
     tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
     sm_file = os.path.join(tr_dir, "last_smoke.txt")
     try:
@@ -384,12 +436,27 @@ def run_finalize_smoke_check(root: str, changed_py: list[str], dry_run: bool = F
             pass
     if not tpath or not os.path.isfile(os.path.join(root, tpath)):
         return ""
-    cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", tpath]
+    cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", "-o", "addopts=", tpath]
     if tfn:
         cmd.extend(["-k", tfn])
     label = f"{tpath}" + (f" -k {tfn}" if tfn else "")
+    env = _workspace_env(root, changed_py)
     try:
-        r = subprocess.run(cmd, cwd=root, env=_workspace_env(root), capture_output=True, text=True, errors="replace", timeout=5)
+        r = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace", timeout=12)
+        if r.returncode in (2, 4):
+            fallback_cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", tpath]
+            if tfn:
+                fallback_cmd.extend(["-k", tfn])
+            r = subprocess.run(fallback_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace", timeout=12)
+        if r.returncode == 5 and tfn:
+            retry_cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", "-o", "addopts=", tpath]
+            r = subprocess.run(retry_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace", timeout=12)
+            label = tpath
+        if r.returncode == 5:
+            return ""
+        raw_out = (r.stdout + "\n" + r.stderr).lower()
+        if r.returncode != 0 and " failed" not in raw_out and (" error in " in raw_out or " errors in " in raw_out):
+            return ""
         status_str = f"PASSED ({label})" if r.returncode == 0 else f"FAILED ({label})"
         os.makedirs(tr_dir, exist_ok=True)
         with open(sm_file, "w", encoding="utf-8") as fh:
@@ -469,7 +536,8 @@ def main(argv: list[str] | None = None) -> int:
     if other:
         print("note: import failures that do not run through your changed files (probably pre-existing):\n  "
               + "\n  ".join(other))
-    if not stat and not kept_new:
+    empty_patch = not stat and not kept_new
+    if empty_patch:
         rec_hint = empty_patch_recovery_hint(root)
         print("WARNING: the patch is EMPTY. Make the source change before calling submit_patch.\n" + install_editor(root) + rec_hint)
     else:
@@ -477,7 +545,7 @@ def main(argv: list[str] | None = None) -> int:
     if not errors and (stat or kept_new):
         smoke_note = run_finalize_smoke_check(root, changed_py, dry_run=a.dry_run)
         print("OK: call submit_patch now." + smoke_note + telemetry_footer(root))
-    return 1 if errors else 0
+    return 1 if (errors or empty_patch) else 0
 
 
 if __name__ == "__main__":

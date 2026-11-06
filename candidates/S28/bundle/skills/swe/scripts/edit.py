@@ -71,6 +71,24 @@ TEMPLATE = (f"python3 {EDITOR} path/to/file.py <<'EOF'\n<<<<<<< SEARCH\nexact cu
 TOOLS_DIR = os.environ.get("SWE_TOOLS_DIR")
 
 
+def _get_flush_threshold(root: str) -> float:
+    env_flush = os.environ.get("SWE_FLUSH_S")
+    if env_flush:
+        try:
+            return float(env_flush)
+        except ValueError:
+            pass
+    d = TOOLS_DIR or os.path.join(root, ".git", "swe")
+    f_path = os.path.join(d, "flush_s")
+    if os.path.exists(f_path):
+        try:
+            with open(f_path) as fh:
+                return float(fh.read().strip())
+        except Exception:
+            pass
+    return EMERGENCY_FLUSH_S
+
+
 def _telemetry(root: str, advice: str = "") -> str:
     d = TOOLS_DIR or os.path.join(root, ".git", "swe")
     t0_file = os.path.join(d, "t0")
@@ -88,7 +106,8 @@ def _telemetry(root: str, advice: str = "") -> str:
                 fh.write(str(calls))
     except Exception:
         pass
-    if elapsed >= EMERGENCY_FLUSH_S and not advice:
+    flush_s = _get_flush_threshold(root)
+    if elapsed >= flush_s and not advice:
         advice = "EMERGENCY FLUSH (T-90s): run finalize.py and call submit_patch immediately"
     msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
     if advice:
@@ -934,7 +953,7 @@ def auto_smoke_test(root: str, rel: str) -> str:
             label = tpath
         if r.returncode == 0:
             _save_smoke_trace(root, f"PASSED ({label})")
-            return f"\nAUTO-VERIFY: PASSED ({label}) — run finalize.py and call submit_patch if complete."
+            return f"\nAUTO-VERIFY: PASSED ({label}) — regression check passed. Ensure your change also handles the issue's literal edge cases; if complete, run finalize.py and call submit_patch."
         if r.returncode == 1:
             raw_out = r.stdout + "\n" + r.stderr
             low_out = raw_out.lower()

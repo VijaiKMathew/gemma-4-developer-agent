@@ -19,7 +19,7 @@ BREAKTHROUGH EXECUTION SCHEDULE (Target: Global Optima)
 - Calls 5-7 [MANDATORY FIRST EDIT CHECKPOINT]: You MUST apply your best-guess source edit by Call 7. Solved tasks edit early (~106s); procrastinating causes session timeout and zero score. A flawed edit can be tested and refined; zero edits guarantees 0.0.
 - Calls 8-14 (Targeted FAIL -> PASS Verification): Check AUTO-VERIFY output or run one isolated test method (using the [-k test_name] hint in RELATED TESTS) and refine if needed.
 - Calls 15-18 (Finalize & Submit): Run finalize.py, verify clean syntax and imports, and call submit_patch before Call 19.
-- EMERGENCY FLUSH (T - 90s or elapsed >= 210s): If 90 seconds remain on the clock (or BUDGET shows elapsed >= 210s) and an edit exists, stop exploring immediately, run finalize.py, and call submit_patch.
+- EMERGENCY FLUSH (T - 90s): If 90 seconds remain on the clock (or the BUDGET footer shows EMERGENCY FLUSH) and an edit exists, stop exploring immediately, run finalize.py, and call submit_patch.
 
 PROCEDURE
 
@@ -53,7 +53,7 @@ EOF
 - For documentation-code tasks (for example FastAPI), edit the executable code under docs_src/.
 
 4. Verify (at most 1 to 2 calls).
-- edit.py automatically checks function bodies for undefined names (WARNING (UNDEFINED NAME)), detects cyclic edit oscillations (LOOP WARNING), and runs a 12-second smoke check on the top related test (printing AUTO-VERIFY: PASSED or AUTO-VERIFY: FAILED with a FAILURE FRAME source window). If AUTO-VERIFY: PASSED appears and your fix is complete, proceed directly to finalize.py and submit_patch without re-running pytest manually.
+- edit.py automatically checks function bodies for undefined names (WARNING (UNDEFINED NAME)), detects cyclic edit oscillations (LOOP WARNING), and runs a 12-second smoke check on the top related test (printing AUTO-VERIFY: PASSED or AUTO-VERIFY: FAILED with a FAILURE FRAME source window). AUTO-VERIFY: PASSED confirms existing tests did not regress; ensure your change also handles all literal requirements, error conditions, and edge cases from the issue before proceeding to finalize.py and submit_patch.
 - If AUTO-VERIFY: FAILED prints a FAILURE FRAME in your edited file, use those numbered lines to apply a targeted 1-turn repair immediately without calling read_file again.
 - Otherwise, identify the single test file and function related to the change (from RELATED TESTS) and run:
   cd /workspace && timeout 60 python3 -m pytest tests/path/test_x.py -x -q -k keyword 2>&1 | tail -25

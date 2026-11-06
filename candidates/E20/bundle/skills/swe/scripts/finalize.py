@@ -45,6 +45,28 @@ TOOLS_DIR = os.environ.get("SWE_TOOLS_DIR")  # tests only; the default is the wo
 EDITOR_CMD = "/workspace/.git/swe/edit.py"
 
 
+def _detect_flush_threshold() -> float:
+    env_flush = os.environ.get("SWE_FLUSH_S")
+    if env_flush:
+        try:
+            return float(env_flush)
+        except ValueError:
+            pass
+    here = os.path.dirname(os.path.abspath(__file__))
+    cand_cfg = os.path.abspath(os.path.join(here, "..", "..", "..", "eval_config.yaml"))
+    if os.path.isfile(cand_cfg):
+        try:
+            with open(cand_cfg, encoding="utf-8") as fh:
+                txt = fh.read()
+            m = re.search(r"max_time_minutes:\s*([\d.]+)", txt)
+            if m:
+                mins = float(m.group(1))
+                return max(60.0, mins * 60.0 - 90.0)
+        except Exception:
+            pass
+    return 210.0
+
+
 def install_editor(root: str) -> str:
     """Copy the sibling edit.py and finalize.py (materialized next to this script by run_skill_script) to
     <workspace>/.git/swe/, where run_command can call them after this script's temporary directory is gone.
@@ -70,6 +92,10 @@ def install_editor(root: str) -> str:
         if not os.path.exists(calls_file):
             with open(calls_file, "w") as fh:
                 fh.write("0")
+        flush_file = os.path.join(d, "flush_s")
+        if not os.path.exists(flush_file):
+            with open(flush_file, "w") as fh:
+                fh.write(str(_detect_flush_threshold()))
         old = None
         if os.path.isfile(dst):
             with open(dst, "rb") as fh:
@@ -98,6 +124,7 @@ def telemetry_footer(root: str, advice: str = "") -> str:
     d = TOOLS_DIR or os.path.join(root, ".git", "swe")
     t0_file = os.path.join(d, "t0")
     calls_file = os.path.join(d, "calls")
+    flush_file = os.path.join(d, "flush_s")
     elapsed = 0.0
     calls = 1
     try:
@@ -111,7 +138,16 @@ def telemetry_footer(root: str, advice: str = "") -> str:
                 fh.write(str(calls))
     except Exception:
         pass
-    if elapsed >= 210.0:
+    flush_s = 210.0
+    try:
+        if os.path.exists(flush_file):
+            with open(flush_file) as fh:
+                flush_s = float(fh.read().strip())
+        else:
+            flush_s = _detect_flush_threshold()
+    except Exception:
+        flush_s = 210.0
+    if elapsed >= flush_s:
         advice = "EMERGENCY FLUSH (T-90s): run finalize.py and call submit_patch immediately"
     msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
     if advice:
@@ -412,6 +448,12 @@ def run_finalize_smoke_check(root: str, changed_py: list[str], dry_run: bool = F
             if tfn:
                 fallback_cmd.extend(["-k", tfn])
             r = subprocess.run(fallback_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace", timeout=12)
+        if r.returncode == 5 and tfn:
+            retry_cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", "-o", "addopts=", tpath]
+            r = subprocess.run(retry_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace", timeout=12)
+            label = tpath
+        if r.returncode == 5:
+            return ""
         raw_out = (r.stdout + "\n" + r.stderr).lower()
         if r.returncode != 0 and " failed" not in raw_out and (" error in " in raw_out or " errors in " in raw_out):
             return ""
@@ -494,7 +536,8 @@ def main(argv: list[str] | None = None) -> int:
     if other:
         print("note: import failures that do not run through your changed files (probably pre-existing):\n  "
               + "\n  ".join(other))
-    if not stat and not kept_new:
+    empty_patch = not stat and not kept_new
+    if empty_patch:
         rec_hint = empty_patch_recovery_hint(root)
         print("WARNING: the patch is EMPTY. Make the source change before calling submit_patch.\n" + install_editor(root) + rec_hint)
     else:
@@ -502,7 +545,7 @@ def main(argv: list[str] | None = None) -> int:
     if not errors and (stat or kept_new):
         smoke_note = run_finalize_smoke_check(root, changed_py, dry_run=a.dry_run)
         print("OK: call submit_patch now." + smoke_note + telemetry_footer(root))
-    return 1 if errors else 0
+    return 1 if (errors or empty_patch) else 0
 
 
 if __name__ == "__main__":
