@@ -15,7 +15,7 @@ Below is the verified historical record of all submissions sent to the Kaggle ev
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **2026-11-03 14:54** | **`S1`** | `57951601` | `9445ab062e20` | `gemma-4-31b` | `COMPLETE` | **`0.15`** | **9 / 58** | Audited 4-tool baseline, lean 5min/20call budget, $T=0.2$, AST+BM25 localizer, heredoc editor. (16/21 on gold solvable panel). |
 | **2026-11-04 15:45** | **`S15`** | `57990215` | `8cede24d1403` | `gemma-4-31b` | `COMPLETE` | **`0.12`** | **7 / 58** | S15 ARGON/FABLE v4: Added auto-smoke test, reverse-caller indexing, and AST undefined-name checks. Suffered from empty diffs on budget timeouts and `@overload` stub collisions. |
-| **2026-11-05 08:40** | **`S24`** | `58016747` | `076609da50c2` | `gemma-4-31b` | `PENDING` | *In Flight* | *TBD* | **ARGON / FABLE v7 Gold Hardening:** Lean-Fit 11.25h budget, L1 fault slicing + stub filtering, L2 anti-oscillation + 6-tier fuzzy match, L3 failure frame extraction, L4 smoke recovery. |
+| **2026-11-05 08:40** | **`S24`** | `58016747` | `076609da50c2` | `gemma-4-31b` | `COMPLETE` | **`0.10`** | **6 / 58** | **ARGON / FABLE v7:** Lean-Fit 11.25h budget. Regressed due to unweighted ident+calls RRF diluting lexical BM25 signal on 81 tasks. S1 (0.15) retained as champion. |
 
 ---
 

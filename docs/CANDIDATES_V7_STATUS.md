@@ -1,8 +1,8 @@
 # Candidate Tracking & State Ledger: v7 Bundles (S24, S25, S26, S27, E18, E19)
 
-**Last Updated:** 2026-11-05 19:42:00+05:30  
-**Current Active Candidate In Flight:** `S24` (Submission Ref `58016747`, PENDING on Kaggle Scorer)  
-**Previous Submissions:** `S15` (Ref `57990215`, Public Score `0.12`), `S1` (Ref `57951601`, Public Score `0.15`)  
+**Last Updated:** 2026-11-06 07:56:00+05:30  
+**Current Active Champion:** `S1` (Public Score `0.15`, 16/21 on gold-solvable panel)  
+**Previous Submissions:** `S24` (Ref `58016747`, Public Score `0.10`), `S15` (Ref `57990215`, Public Score `0.12`), `S1` (Ref `57951601`, Public Score `0.15`)  
 **Track Focus:** Google - The Gemma 4 Developer Agent Competition (Featured, $75k, Final Deadline 2026-12-02)
 
 ---
@@ -24,7 +24,7 @@ All v7 candidates incorporate the **Public + Private Gold Hardening Framework**:
 
 | Candidate | Base Model | Temperature & Sampling | Budget Regime (Time / Calls / Turns / Timeout) | Worst-Case Hours | Role in Portfolio | Current Lifecycle State | SHA-256 (Bundle Zip) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`S24`** | `gemma-4-31b-it-qat-w4a16-ct` | $T=0.2, p=1.0$ | 5.0 min / 20 calls / 60 turns / 60 s | **11.25 h** (fits 12h) | Primary 31B Candidate (Lean-Fit) | **SUBMITTED / PENDING (Ref 58016747)** | `076609da50c2` |
+| **`S24`** | `gemma-4-31b-it-qat-w4a16-ct` | $T=0.2, p=1.0$ | 5.0 min / 20 calls / 60 turns / 60 s | **11.25 h** (fits 12h) | Primary 31B Candidate (Lean-Fit) | **EVALUATED (Score 0.10)** | `076609da50c2` |
 | **`S25`** | `gemma-4-31b-it-qat-w4a16-ct` | $T=1.0, \text{top\_k}=64$ | 5.0 min / 20 calls / 60 turns / 60 s | **11.25 h** (fits 12h) | Decorrelated Final-B Candidate | **READY / STAGED (Final B Pick)** | `b0d08e14bf67` |
 | **`S26`** | `gemma-4-31b-it-qat-w4a16-ct` | $T=0.2, p=1.0$ | 8.0 min / 28 calls / 80 turns / 240 s | 17.25 h (needs panel) | Proven 8-min Reference Candidate | **STAGED (Pending Panel Gate)** | `9ffab45f9248` |
 | **`S27`** | `gemma-4-31b-it-qat-w4a16-ct` | $T=1.0, \text{top\_k}=64$ | 8.0 min / 28 calls / 80 turns / 240 s | 17.25 h (needs panel) | Proven 8-min Decorrelated Final-B | **STAGED (Pending Panel Gate)** | `a69b665de172` |
@@ -71,10 +71,10 @@ Whenever a candidate transitions (e.g. evaluated, promoted, archived, or reverte
 ```
 [LIFECYCLE TRANSITION LOG]
 - 2026-11-04 15:45: S15 submitted to Kaggle (Ref: 57990215). Status: COMPLETE, Score: 0.12.
-- 2026-11-05 08:40: S24 submitted to Kaggle (Ref: 58016747). Status: PENDING.
+- 2026-11-05 08:40: S24 submitted to Kaggle (Ref: 58016747). Status: COMPLETE, Score: 0.10.
 - 2026-11-05 11:47: S24, S25, S26, S27, E18, E19 frozen and audited under ARGON/FABLE v7.
 - 2026-11-05 13:54: Created live candidates tracking registry (docs/CANDIDATES_V7_STATUS.md).
-- 2026-11-05 19:42: Verified S24 in-flight on Kaggle; S15 finished at 0.12; daily status audit complete.
+- 2026-11-06 07:56: S24 completed at 0.10. Retained S1 (0.15) as active champion. Advanced to v11 candidate suite (S28, S29, S30, E20).
 ```
 
 ### Update Triggers & Rules of Engagement:

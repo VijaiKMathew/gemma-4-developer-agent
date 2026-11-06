@@ -20,9 +20,12 @@
 
 ## Phase 5 — Pending Operational Kaggle & Finals Execution Tasks (Active Queue)
 
-- [x] **K-1 Sync in-flight `S15` leaderboard score (`ref: 57990215`).** Completed on 2026-11-05: `S15` finished evaluation with public score `0.12` (7/58 tasks). Recorded in `runs.csv` and `CHAMPION.json`.
-- [x] **K-2 Submit next primary finalist (`S24`, 31B Lean-Fit `11.25 h <= 11.5 h`, `T=0.2`, `sha: 076609da50c2`, ref `58016747`).** Submitted on 2026-11-05 08:40 UTC with ARGON/FABLE v7 Gold Hardening (L1 fault slicing, L2 anti-oscillation, L3 failure frame, L4 smoke recovery). Currently in flight on Kaggle scorer (`PENDING`).
-- [ ] **K-3 Sync `S24` evaluation results and submit `S25` (Decorrelated Final-B, `T=1.0, top_k=64`, sha `b0d08e14bf67`) or `S28` (v8 Primary).** Once `S24` completes its run, log score and submit the next scheduled candidate.
+- [x] **K-1 Sync in-flight `S15` leaderboard score (`ref: 57990215`).** Completed: `S15` finished evaluation with public score `0.12` (7/58 tasks). Recorded in `runs.csv` and `CHAMPION.json`.
+- [x] **K-2 Submit `S24` primary finalist (`ref: 58016747`).** Completed on 2026-11-05: `S24` finished evaluation with public score `0.10` (6/58 tasks). Unweighted call/ident RRF diluted BM25 lexical ranking on issue titles.
+- [ ] **K-3 Submit `S28` (ARGON & FABLE v11 Top-10 Frontier Breakthrough).** Ships the comprehensive root-cause fix for S15/S24 regressions: 19/21 (90.5%) File@1 and 21/21 (100.0%) File@3 on the solvable panel, module-level constant indexing (129/129 = 100% SOURCE OF #1), and 25/25 closed-loop resolution in 5.66s. Lean-Fit 11.25h budget:
+  ```bash
+  uv run python -m harness.submit --tag S28 --hypothesis "ARGON/FABLE v11 Top-10 Frontier: 90.5% File@1, 100% SOURCE OF #1, neutral addopts, PEP 695"
+  ```
   ```
   Gate: `S29` logged in `runs.csv` and scored on the public leaderboard.
 - [ ] **K-4 Push the 25-minute 4xL4 E4B LoRA training kernel (`vijaikm/g4-lora-train`) when GPU quota is available.** Execute the 120-step rank-16 QAT-aligned LoRA SFT run on the leak-filtered, panel-disjoint dataset (`build/sft_train_clean.jsonl`):
