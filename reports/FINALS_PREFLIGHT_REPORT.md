@@ -24,6 +24,9 @@
 | `S25` | `gemma-4-31b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `b0d08e14bf67` | `READY` |
 | `S26` | `gemma-4-31b-it-qat-w4a16-ct` | 17.25 h | Needs 4xL4 Summary | `9ffab45f9248` | `READY` |
 | `S27` | `gemma-4-31b-it-qat-w4a16-ct` | 17.25 h | Needs 4xL4 Summary | `a69b665de172` | `READY` |
+| `S28` | `gemma-4-31b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `822405580f75` | `READY` |
+| `S29` | `gemma-4-31b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `bc16058995c2` | `READY` |
+| `S30` | `gemma-4-31b-it-qat-w4a16-ct` | 17.25 h | Needs 4xL4 Summary | `d9ff5ac75fbe` | `READY` |
 | `E11` | `gemma-4-e4b-it-qat-w4a16-ct` | 17.25 h | Needs 4xL4 Summary | `1ceb76310db3` | `READY` |
 | `E12` | `gemma-4-e4b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `af5b27d035cd` | `READY` |
 | `E13` | `gemma-4-e4b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `79d478d42a1f` | `READY` |
@@ -33,6 +36,7 @@
 | `E17` | `gemma-4-e4b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `3baaf59dbb61` | `READY` |
 | `E18` | `gemma-4-e4b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `82e1ed659be9` | `READY` |
 | `E19` | `gemma-4-e4b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `99ac641e214a` | `READY` |
+| `E20` | `gemma-4-e4b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `3706e9dcc11e` | `READY` |
 
 ## Pre-Flight Invariants Verified
 - [x] Exactly one allowed model per candidate bundle.

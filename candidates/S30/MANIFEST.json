@@ -1,6 +1,6 @@
 {
  "files": 8,
- "bytes": 116412,
+ "bytes": 128706,
  "agents": [
   "swe_agent"
  ],
@@ -27,7 +27,7 @@
    "load_skill_resource",
    "run_skill_script"
   ],
-  "instruction_chars": 9135,
+  "instruction_chars": 10500,
   "sub_agents": [],
   "generate_content_config": {
    "temperature": 0.2,
@@ -40,6 +40,6 @@
   }
  },
  "tag": "S30",
- "zip_sha256": "14788fa3be6426c13fb056362ec6acfc5ff17d6b595eafb4ace993170a0b1044",
- "zip_bytes": 40607
+ "zip_sha256": "d9ff5ac75fbe85448d1adea5ffb62428927b362c98711d81186c945a8c7675ca",
+ "zip_bytes": 44144
 }

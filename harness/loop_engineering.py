@@ -89,13 +89,36 @@ def verify_inner_loops(bundle_dir: Path | None = None) -> dict[str, Any]:
     # L4 check: finalize.py has active smoke re-verification helper + empty_patch_recovery_hint
     l4_ok = hasattr(fin, "run_finalize_smoke_check") and hasattr(fin, "empty_patch_recovery_hint")
 
+    # v9 Private-LB generalization checks:
+    # 1. @property / @setter span merging in Index.by_qual
+    prop_src = (
+        "class Console:\n"
+        "    @property\n"
+        "    def size(self) -> tuple[int, int]:\n"
+        "        return (80, 24)\n"
+        "    @size.setter\n"
+        "    def size(self, val: tuple[int, int]) -> None:\n"
+        "        self._size = val\n"
+    )
+    prop_idx = loc.Index(loc.symbols_of("rich/console.py", prop_src))
+    prop_sym = prop_idx.by_qual["rich.console.Console.size"]
+    v9_prop_merge = prop_sym.start == 2 and prop_sym.end == 7
+
+    # 2. Module-level constant/table indexing + PEP 695 generic type_params in ast_undefined_errors
+    const_syms = loc.symbols_of("rich/_export.py", 'CONSOLE_HTML_FORMAT = "<html>{code}</html>"\n')
+    v9_const_ok = any(s.short == "CONSOLE_HTML_FORMAT" for s in const_syms)
+    pep695_undef = edit.ast_undefined_errors("def identity[T](val: T) -> T:\n    return val\n", "pkg/gen.py")
+    v9_pep695_ok = pep695_undef == []
+    v9_ok = bool(v9_prop_merge and v9_const_ok and v9_pep695_ok)
+
     return {
         "bundle": str(target),
         "loop_l1_fault_window_and_overload_filter": l1_ok,
         "loop_l2_edit_undef_oscillation_and_1line_fuzzy": l2_ok,
         "loop_l3_smoke_failure_frame_pinpointing": l3_ok,
         "loop_l4_finalize_active_smoke_and_empty_recovery": l4_ok,
-        "all_loops_verified": bool(l1_ok and l2_ok and l3_ok and l4_ok),
+        "v9_private_lb_generalization": v9_ok,
+        "all_loops_verified": bool(l1_ok and l2_ok and l3_ok and l4_ok and v9_ok),
     }
 
 

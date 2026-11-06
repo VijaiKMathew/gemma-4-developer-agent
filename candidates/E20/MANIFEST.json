@@ -1,6 +1,6 @@
 {
  "files": 10,
- "bytes": 121252,
+ "bytes": 133546,
  "agents": [
   "swe_agent"
  ],
@@ -27,7 +27,7 @@
    "load_skill_resource",
    "run_skill_script"
   ],
-  "instruction_chars": 9135,
+  "instruction_chars": 10500,
   "sub_agents": [],
   "generate_content_config": {
    "temperature": 0.2,
@@ -40,6 +40,6 @@
   }
  },
  "tag": "E20",
- "zip_sha256": "8cdc76e863b7a137842c044616f3c1a4b0cb62872ad75b72743585546e2245ae",
- "zip_bytes": 41337
+ "zip_sha256": "3706e9dcc11ed58fc2af5ca3d0f1a10b6828bbb3fc3f863e1cbcc6538fca4946",
+ "zip_bytes": 44874
 }
