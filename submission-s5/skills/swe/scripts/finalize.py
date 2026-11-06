@@ -412,6 +412,12 @@ def run_finalize_smoke_check(root: str, changed_py: list[str], dry_run: bool = F
             if tfn:
                 fallback_cmd.extend(["-k", tfn])
             r = subprocess.run(fallback_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace", timeout=12)
+        if r.returncode == 5 and tfn:
+            retry_cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", "-o", "addopts=", tpath]
+            r = subprocess.run(retry_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace", timeout=12)
+            label = tpath
+        if r.returncode == 5:
+            return ""
         raw_out = (r.stdout + "\n" + r.stderr).lower()
         if r.returncode != 0 and " failed" not in raw_out and (" error in " in raw_out or " errors in " in raw_out):
             return ""
@@ -494,7 +500,8 @@ def main(argv: list[str] | None = None) -> int:
     if other:
         print("note: import failures that do not run through your changed files (probably pre-existing):\n  "
               + "\n  ".join(other))
-    if not stat and not kept_new:
+    empty_patch = not stat and not kept_new
+    if empty_patch:
         rec_hint = empty_patch_recovery_hint(root)
         print("WARNING: the patch is EMPTY. Make the source change before calling submit_patch.\n" + install_editor(root) + rec_hint)
     else:
@@ -502,7 +509,7 @@ def main(argv: list[str] | None = None) -> int:
     if not errors and (stat or kept_new):
         smoke_note = run_finalize_smoke_check(root, changed_py, dry_run=a.dry_run)
         print("OK: call submit_patch now." + smoke_note + telemetry_footer(root))
-    return 1 if errors else 0
+    return 1 if (errors or empty_patch) else 0
 
 
 if __name__ == "__main__":

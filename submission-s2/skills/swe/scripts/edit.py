@@ -927,6 +927,11 @@ def auto_smoke_test(root: str, rel: str) -> str:
                 fallback_cmd.extend(["-k", tfn])
             r = subprocess.run(fallback_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace",
                                timeout=SMOKE_TIMEOUT_S)
+        if r.returncode == 5 and tfn:
+            retry_cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", "-o", "addopts=", tpath]
+            r = subprocess.run(retry_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace",
+                               timeout=SMOKE_TIMEOUT_S)
+            label = tpath
         if r.returncode == 0:
             _save_smoke_trace(root, f"PASSED ({label})")
             return f"\nAUTO-VERIFY: PASSED ({label}) — run finalize.py and call submit_patch if complete."
@@ -969,8 +974,10 @@ def run(argv: list[str], payload: str, root: str) -> int:
         if err:
             raise EditError(f"NOT WRITTEN: new file {rel} would not compile ({err})")
         write_atomic(full, content, "\n", True)
+        warn = import_warning(root, rel)
+        smoke = "" if warn else auto_smoke_test(root, rel)
         print(f"CREATED {rel} ({len(content)} lines). If it defines public names, export them where the package does "
-              "(for example in __init__.py)." + import_warning(root, rel))
+              f"(for example in __init__.py).{warn}{smoke}{_telemetry(root)}")
         return 0
     lines, eol, final_nl = read_text(full)
     before_ok = compile_error(lines, rel) is None

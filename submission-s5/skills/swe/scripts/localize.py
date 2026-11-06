@@ -130,13 +130,23 @@ _PR_BOILERPLATE_RX = re.compile(
     r"(?ms)^##+\s*(?:Type of changes|Checklist)\b.*?(?=^##+\s+(?!Type of changes|Checklist)|\Z)"
     r"|^-\s*\[[xX ]\]\s*[^\n]+$"
     r"|Please describe your changes here\.[^\n]*"
-    r"|https?://github\.com/[^\s)\"'>]+"
 )
+_URL_RX = re.compile(r"https?://github\.com/[^\s)\"'>]+")
 
 
 def clean_query(text: str) -> str:
-    """Strip GitHub PR template checklists and repository URLs so issue keywords are never diluted."""
+    """Strip GitHub PR template checklists and repository URLs so issue keywords are never diluted,
+    preserving any .py file path embedded in permalinks."""
     norm = (text or "").replace("\r\n", "\n")
+
+    def _preserve_py(m: re.Match) -> str:
+        url = m.group(0)
+        py_match = re.search(r"/(?:blob|tree|raw)/[^/]+/([^\s#\"'>]+?\.py)", url)
+        if py_match:
+            return f" {py_match.group(1)} "
+        return " "
+
+    norm = _URL_RX.sub(_preserve_py, norm)
     cleaned = _PR_BOILERPLATE_RX.sub(" ", norm)
     return cleaned.strip() or norm
 
@@ -147,6 +157,7 @@ def toks(s: str) -> list[str]:
 
 _IDENT = [re.compile(p) for p in (r"`([^`\n]{2,80})`", r"\b([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+)\b",
                                   r"\b([A-Z]+[a-z0-9]+(?:[A-Z]+[a-z0-9]+)+|[A-Z]{2,}[a-z0-9]*)\b",
+                                  r"\b([A-Z][a-z0-9]{3,})\b",
                                   r"\b(_?[a-z][a-z0-9]*_[a-z0-9_]+)\b",
                                   r"\b(__[a-z][a-z0-9_]*__)\b", r"\b([A-Za-z_]\w{2,})\(")]
 _TRACE = re.compile(r'File "([^"]+?\.py)", line \d+, in (\w+)')
@@ -728,8 +739,8 @@ def top_test_target(rt: list[str]) -> tuple[str, str] | None:
         return None
     first = rt[0]
     path = first.split(" (", 1)[0].strip()
-    m = re.search(r"\[-k\s+([A-Za-z0-9_]+)", first)
-    fn = m.group(1) if m else ""
+    m = re.search(r"\[-k\s+([^\]]+)\]", first)
+    fn = m.group(1).strip() if m else ""
     return (path, fn) if path else None
 
 
@@ -905,12 +916,20 @@ def _render_sym_source(
             f"\nSOURCE OF #{rank_label} {s.path} lines {lo}-{hi} (exact text; if this is the place to fix, copy the SEARCH "
             f"lines from it and edit without reading the file again):\n----- begin -----\n{body}\n----- end -----"
         )
-        if len(header) <= max_chars or (hi - lo) <= 8:
+        if len(header) <= max_chars:
+            return header, lo, hi
+        if (hi - lo) <= 0:
+            allowed_body = max(100, max_chars - 250)
+            body = body[:allowed_body] + "\n...[line truncated]"
+            header = (
+                f"\nSOURCE OF #{rank_label} {s.path} lines {lo}-{hi} (exact text; if this is the place to fix, copy the SEARCH "
+                f"lines from it and edit without reading the file again):\n----- begin -----\n{body}\n----- end -----"
+            )
             return header, lo, hi
         if anchors and lo < anchors[0] < hi and (hi - anchors[0]) <= (anchors[0] - lo):
-            lo += 2
+            lo += 1
         else:
-            hi -= 2
+            hi -= 1
     return "", 0, 0
 
 
@@ -920,8 +939,10 @@ def source_block(top: list[Sym], mode: str, src_texts: dict[str, list[str]], lit
     if not top:
         return ""
     blk1, lo1, hi1 = _render_sym_source(top[0], "1", src_texts, SOURCE_MAX_LINES, lit_found=lit_found)
-    if not blk1 or len(blk1) > SOURCE_MAX_CHARS:
+    if not blk1:
         return ""
+    if len(blk1) > SOURCE_MAX_CHARS:
+        blk1 = blk1[:SOURCE_MAX_CHARS - 30] + "\n----- end -----"
     rem_chars = SOURCE_MAX_CHARS - len(blk1)
     if len(top) >= 2 and rem_chars >= 450:
         for s2 in top[1:5]:
