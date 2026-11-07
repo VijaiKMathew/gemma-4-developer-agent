@@ -19,6 +19,7 @@
 | `S28` | `gemma-4-31b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `3fcddaf262c5` | `READY` |
 | `S29` | `gemma-4-31b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `38588881b2a8` | `READY` |
 | `S31` | `gemma-4-31b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `179c79392935` | `READY` |
+| `S32` | `gemma-4-31b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `d420bcd082ee` | `READY` |
 | `E12` | `gemma-4-e4b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `af5b27d035cd` | `READY` |
 | `E13` | `gemma-4-e4b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `79d478d42a1f` | `READY` |
 | `E14` | `gemma-4-e4b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `8d402cad738d` | `READY` |

@@ -27,7 +27,7 @@
     "mean_agent_s": 201.9,
     "projected_hours": 7.98
   },
-  "primary_next_candidate": "S31",
+  "primary_next_candidate": "S32",
   "proven_primary_candidate": "S30",
   "decorrelated_final_b_candidate": "S29",
   "proven_decorrelated_final_b_candidate": "S27",
@@ -86,7 +86,7 @@
     "E19",
     "E20"
   ],
-  "notes": "S31 (31B Lean-Fit 11.25h T=0.2, sha256 179c79392935...) engineered as high-impact champion candidate. S28 completed at 0.13, showing positive rebound from S24 (0.10). S1 remains baseline champion at 0.15. | S31 ARGON/FABLE v12 Breakthrough",
+  "notes": "S32 (31B Lean-Fit 11.25h T=0.2, timeout_seconds=240, max_tool_calls=28, sha256 d420bcd082ee...) engineered for 150% score improvement. S31 is pending on Kaggle (ref 58077853). S1 remains baseline champion at 0.15. | S32 Hyper-Boost 150% Target",
   "s24_score": 0.1,
   "s15_score": 0.12
 }

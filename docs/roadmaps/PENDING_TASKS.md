@@ -1,6 +1,6 @@
 # Pending Tasks — gemma-4-developer-agent
 
-**Updated:** 2026-11-05. Derived from `research/reports/2026-11-03-top10-deep-research.md` (§6 milestones), `research/notes/2026-11-03-harness-gap-audit.md` (§Known gaps), `docs/roadmaps/2026-11-03_TOP10_STRATEGY.md` phases, `docs/breakthrough_argon_fable_roadmap.md` (`ARGON` & `FABLE` implementation), and `LOOP_ENGINEERING_STRUCTURAL_BUGS_TOP10.md` (14-bug closed-loop audit & `v8` finalists `S28`/`S29`/`E20`). Each task names its verification gate.
+**Updated:** 2026-11-07. Derived from `reports/SCORE_GAP_ANALYSIS_AND_022_FIXES.md` (Deep Forensic Root-Cause Audit of `S1`–`S31` and 5 Structural Fixes for `0.22+` Target), `LOOP_ENGINEERING_STRUCTURAL_BUGS_TOP10.md`, and `docs/SUBMISSIONS_HISTORY_AND_ANALYSIS.md`. Each task names its verification gate.
 
 ## Overall Progress Rollup
 
@@ -13,21 +13,41 @@
 | **Environment & Intel** | 6/6 (100%) | COMPLETE |
 | **Local Sandbox Parity** | 3/3 (100%) | COMPLETE |
 | **Phase 4 (Closed-Loop Engineering v5–v8)** | 4/4 (100%) | COMPLETE |
-| **Phase 5 (Live Kaggle Queue, GPU Runs & Finals Lock)** | 0/8 (0%) | **PENDING (OPERATIONAL EXECUTION)** |
-| **Total Engineering & Operational Progress** | **29/37 (78.4%)** | **100% CODE COMPLETE · 8 KAGGLE OPERATIONAL TASKS PENDING** |
+| **Phase 5 (0.22+ Score-Breakthrough Fixes — S32)** | 5/5 (100%) | **COMPLETE (CODE APPLIED)** |
+| **Phase 6 (Live Kaggle Queue, GPU Runs & Finals Lock)** | 3/9 (33.3%) | **PENDING (6 OPERATIONAL TASKS)** |
+| **Total Engineering & Operational Progress** | **37/43 (86.0%)** | **100% CODE COMPLETE · 6 KAGGLE OPERATIONAL TASKS PENDING** |
 
 ---
 
-## Phase 5 — Pending Operational Kaggle & Finals Execution Tasks (Active Queue)
+## Phase 5 — 0.22+ Score-Breakthrough Structural Fixes (Completed 2026-11-07)
 
-- [x] **K-1 Sync in-flight `S15` leaderboard score (`ref: 57990215`).** Completed: `S15` finished evaluation with public score `0.12` (7/58 tasks). Recorded in `runs.csv` and `CHAMPION.json`.
-- [x] **K-2 Submit `S24` primary finalist (`ref: 58016747`).** Completed on 2026-11-05: `S24` finished evaluation with public score `0.10` (6/58 tasks). Unweighted call/ident RRF diluted BM25 lexical ranking on issue titles.
-- [ ] **K-3 Submit `S28` (ARGON & FABLE v11 Top-10 Frontier Breakthrough).** Ships the comprehensive root-cause fix for S15/S24 regressions: 19/21 (90.5%) File@1 and 21/21 (100.0%) File@3 on the solvable panel, module-level constant indexing (129/129 = 100% SOURCE OF #1), and 25/25 closed-loop resolution in 5.66s. Lean-Fit 11.25h budget:
+- [x] **F-1 Fix Phase-2 Grading Timeout (`timeout_seconds: 60 -> 240` in `submission/eval_config.yaml`).** `swegemma/harness/verification.py` reuses `timeout_seconds` as the process timeout for Phase 2 grading `pytest` runs ([Aleksei Provorov's Working Baseline](https://www.kaggle.com/code/leoprovorov/gemma-4-agent-working-baseline)). Raising `timeout_seconds` from `60` to `240` eliminates false Phase-2 grading timeouts on `95–115s` test suites (`psf/requests`, integration suites) while keeping `worst_case_hours = 11.25h <= 11.5h` and `0` warnings in `harness/audit_config.py`. Expected lift: `+1.5 to +2.5` public tasks (`+0.03 to +0.04` LB).
+- [x] **F-2 Eliminate Call-20 Hard Aborts (`max_tool_calls: 20 -> 28`, `max_turns: 60 -> 80` in `submission/eval_config.yaml` & `submission/prompts/system.md`).** `swegemma/harness/agent_runner.py` aborts execution (`exit 0`) when the agent exceeds `max_tool_calls: 20` ([Discussion #750713](https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/750713)). Raising `max_tool_calls` to `28` and `max_turns` to `80` aligns with the `PROVEN` family in `harness/build_submission.py` while keeping `worst_case_hours = 11.25h`. Expected lift: `+1.5 to +2.0` public tasks (`+0.03` LB).
+- [x] **F-3 Wire `bm_qual_scores=bm_qual` into `rank_ident()` at line 421 of `localize.py`.** `rank_ident(idx, query, bm_qual_scores=None)` gated module-stem anchoring (`+0.35`) on `bm_qual_scores.get(s.qual, 0.0) > 0`, but `main()` called `rank_ident(idx, q_clean)` without passing `bm_qual_scores=bm_qual`. Fixed across `submission/` and all variant folders (`submission-e4b`, `submission-s2`, `submission-s3`, `submission-s5`). Expected lift: `+1.0` public task (`+0.02` LB).
+- [x] **F-4 Trim Turn-1 `localize.py` Context Bloat (`10,400 -> 7,200` chars) & Preserve Body-Trimmed Signatures.** Lowered `MAX_OUT_CHARS` (`5800 -> 3800`) and `SOURCE_MAX_CHARS` (`4600 -> 3400`; `SOURCE_MAX_LINES = 65`, `SOURCE2_MAX_LINES = 45`) to delay ADK's `14,336`-token compaction cliff by 2–3 tool calls; added `; sig: {s.sig}` header when `lo = s.body_start > s.start` skips long docstrings; removed dead duplicate code after `return msg` in `telemetry_footer()`. Expected lift: `+1.0` public task (`+0.02` LB).
+- [x] **F-5 Guard Whole-File Pytest Retry in `edit.py::auto_smoke_test()`.** When `pytest -k <tfn>` returned exit code `5` (no tests collected), `edit.py` retried the entire test file without `-k`, hanging for `12s` on large monolithic suites (`tests/test_requests.py`). Added `os.path.getsize(full_tpath) <= 30_000` guard across all 5 submission folders. Expected lift: `+0.5 to +1.0` public task (`+0.01` LB).
+
+---
+
+## Phase 6 — Pending Operational Kaggle & Finals Execution Tasks (Active Queue)
+
+- [x] **K-1 Sync in-flight `S15` leaderboard score (`ref: 57990215`).** Completed: `S15` finished evaluation with public score `0.12` (`7/58` tasks). Recorded in `runs.csv` and `CHAMPION.json`.
+- [x] **K-2 Submit `S24` primary finalist (`ref: 58016747`).** Completed on 2026-11-05: `S24` finished evaluation with public score `0.10` (`6/58` tasks). Unweighted call/ident RRF diluted BM25 lexical ranking on issue titles.
+- [x] **K-3 Submit `S28` (`ref: 58050120`) and `S31` (`ref: 58077853`).** Completed: `S28` scored `0.13` (`8/58` tasks). `S31` was submitted on `2026-11-06 16:40:26Z` (`ref: 58077853`, status `PENDING`), carrying only a 169-byte diff over `S28`.
+- [ ] **K-3a Sync in-flight `S31` (`ref: 58077853`) leaderboard score & check queue unlock.** Poll `harness.sync_score` and `harness.queue_tracker` until `ref: 58077853` transitions from `PENDING` to `COMPLETE`:
   ```bash
-  uv run python -m harness.submit --tag S28 --hypothesis "ARGON/FABLE v11 Top-10 Frontier: 90.5% File@1, 100% SOURCE OF #1, neutral addopts, PEP 695"
+  uv run python -m harness.sync_score
+  uv run python -m harness.queue_tracker
   ```
+  Gate: `S31` score recorded in `runs.csv` and Kaggle submission queue unlocked (`PENDING == 0`).
+- [ ] **K-3b Build, audit, and submit `S32` (0.22+ Target Fix Bundle: `timeout_seconds=240`, `max_tool_calls=28`, `bm_qual_scores` wired, `7.2KB` compaction-safe `localize.py`, bounded smoke retry).** Build and verify `candidates/S32/submission.zip` and submit immediately once `S31` clears:
+  ```bash
+  uv run python -m harness.build_submission --tag S32
+  uv run python -m harness.audit_config submission candidates/S32/bundle
+  uv run pytest -q
+  uv run python -m harness.submit --tag S32 --hypothesis "S32 0.22+ Breakthrough: timeout_seconds=240 Phase-2 fix, max_tool_calls=28, bm_qual_scores wired, 7.2KB compaction-safe localize, bounded smoke retry"
   ```
-  Gate: `S29` logged in `runs.csv` and scored on the public leaderboard.
+  Gate: `S32` logged in `runs.csv` with `0` audit warnings and `worst_case_hours == 11.25h <= 11.5h`.
 - [ ] **K-4 Push the 25-minute 4xL4 E4B LoRA training kernel (`vijaikm/g4-lora-train`) when GPU quota is available.** Execute the 120-step rank-16 QAT-aligned LoRA SFT run on the leak-filtered, panel-disjoint dataset (`build/sft_train_clean.jsonl`):
   ```bash
   .venv/bin/python kernels/lora_train/build.py --model e4b --r 16 --steps 120 --push
@@ -39,16 +59,16 @@
   .venv/bin/python -m harness.submit --tag E20 --hypothesis "ARGON/FABLE v8 Small-Model E4B + rank-16 QAT swe_lora adapter wired in agent.yaml"
   ```
   Gate: `E20` logged in `runs.csv` and scored on the official Small-Model Leaderboard.
-- [ ] **K-6 Run 3-seed 21-task 4xL4 solvable-panel evaluation on `S28` and `S26` (`8.0 min / 28 calls` Proven family) upon weekly GPU quota reset.** Push the evaluation kernel to measure `resolved_on_solvable` mean and `projected_hours`:
+- [ ] **K-6 Run 3-seed 21-task 4xL4 solvable-panel evaluation on `S32` and `S30` (`8.0 min / 28 calls` Proven family) upon weekly GPU quota reset.** Push the evaluation kernel to measure `resolved_on_solvable` mean and `projected_hours`:
   ```bash
-  .venv/bin/python -m harness.eval_candidate --tag S28 --panel solvable --n 21 --push
-  .venv/bin/python -m harness.eval_candidate --tag S26 --panel solvable --n 21 --push
+  .venv/bin/python -m harness.eval_candidate --tag S32 --panel solvable --n 21 --push
+  .venv/bin/python -m harness.eval_candidate --tag S30 --panel solvable --n 21 --push
   ```
-  Gate: `build/kernel_S26/agent_eval/summary.json` downloaded and `harness.guard` verifies `projected_hours <= 11.0 h` (unlocking `S26`/`S27` if 8-min outperforms 5-min).
-- [ ] **K-7 Execute Endgame Variance & Scorer-Failure Reserve Runs (`2026-11-20` to `2026-11-24`).** Freeze all code changes by Nov 20; use remaining daily submission slots to measure run-to-run variance on the top finalist (`S28`) and keep 1 slot open for byte-identical resubmission in case of a platform scorer wave. Gate: `harness.variance_audit` & `runs.csv` confirm stable mean `>= 0.24`.
+  Gate: `build/kernel_S32/agent_eval/summary.json` downloaded and `harness.guard` verifies `projected_hours <= 11.0 h`.
+- [ ] **K-7 Execute Endgame Variance & Scorer-Failure Reserve Runs (`2026-11-20` to `2026-11-24`).** Freeze all code changes by Nov 20; use remaining daily submission slots to measure run-to-run variance on the top finalist (`S32`) and keep 1 slot open for byte-identical resubmission in case of a platform scorer wave. Gate: `harness.variance_audit` & `runs.csv` confirm stable mean `>= 0.22`.
 - [ ] **K-8 Lock the Two Final Submissions in the Kaggle UI before `2026-11-25` Entry/Merge Close.** Run `.venv/bin/python -m harness.finals_check`, verify `ALL SYSTEMS GO` in `reports/FINALS_PREFLIGHT_REPORT.md`, and manually check the two final boxes in the Kaggle Submissions UI:
-  - **Final Slot A:** Best 3-run panel & LB verified 31B deterministic bundle (`S28` or `S26`).
-  - **Final Slot B:** Decorrelated 31B bundle (`S29` or `S27`) **or** Small-Model Bonus contender (`E20`).
+  - **Final Slot A:** Best 3-run panel & LB verified 31B deterministic bundle (`S32`).
+  - **Final Slot B:** Decorrelated 31B bundle (`S29` / `S30`) **or** Small-Model Bonus contender (`E20`).
   Gate: Both final submission checkboxes confirmed before `2026-11-25 23:59 UTC`.
 
 ---

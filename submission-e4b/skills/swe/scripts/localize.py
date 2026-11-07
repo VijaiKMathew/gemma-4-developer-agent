@@ -30,9 +30,9 @@ T0 = time.monotonic()
 TIME_BUDGET_S = 30.0         # stop indexing new files after this; ranking still runs on what was indexed
 MAX_FILES = 6000
 MAX_FILE_BYTES = 800_000
-MAX_OUT_CHARS = 5800          # ranked list, files, literals, tests (compaction-safe cap, restored from S1)
-SOURCE_MAX_LINES, SOURCE_MAX_CHARS = 80, 4600  # rank-1 (and compact rank-2) source shown inline
-SOURCE2_MAX_LINES = 55
+MAX_OUT_CHARS = 3800          # ranked list, files, literals, tests (compaction-safe cap below 14,336-token cliff)
+SOURCE_MAX_LINES, SOURCE_MAX_CHARS = 65, 3400  # rank-1 (and compact rank-2) source shown inline
+SOURCE2_MAX_LINES = 45
 SKIP_DIRS = frozenset({".git", ".hg", ".svn", "node_modules", ".venv", "venv", "env", ".env", "build", "dist",
                        "site-packages", "__pycache__", ".tox", ".nox", ".eggs", ".mypy_cache", ".pytest_cache",
                        ".ruff_cache", "htmlcov", ".idea", ".vscode"})
@@ -148,10 +148,6 @@ def telemetry_footer(root: str, advice: str = "") -> str:
     if elapsed >= flush_s:
         advice = "EMERGENCY FLUSH (T-90s): run finalize.py and call submit_patch immediately"
     msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
-    if advice:
-        msg += f" | {advice}"
-    msg += "]"
-    return msg
     if advice:
         msg += f" | {advice}"
     msg += "]"
@@ -845,7 +841,7 @@ def localize(query: str, k: int, root: str) -> int:
     sc = bm.scores(qtok)
     bm_qual = {syms[i].qual: v for i, v in sc.items()}
     bm25 = [syms[i].qual for i, _ in sorted(sc.items(), key=lambda x: (-x[1], syms[x[0]].qual))][:300]
-    ident, anchors = rank_ident(idx, q_clean)
+    ident, anchors = rank_ident(idx, q_clean, bm_qual_scores=bm_qual)
     calls = rank_call_graph(idx, ident, query=q_clean, bm_qual_scores=bm_qual) if ident else []
     lits = literals(q_clean)
     literal, lit_found = rank_literal(idx, lits, src_texts) if lits else ([], [])
@@ -949,12 +945,13 @@ def _render_sym_source(
         else:
             hi = lo + max_lines - 1
     file_lines = src_texts.get(s.path, [])
+    sig_note = f"; sig: {s.sig}" if lo > s.start and s.sig else ""
     while hi >= lo:
         body = "\n".join(file_lines[lo - 1 : hi])
         if not body.strip():
             return "", 0, 0
         header = (
-            f"\nSOURCE OF #{rank_label} {s.path} lines {lo}-{hi} (exact text; if this is the place to fix, copy the SEARCH "
+            f"\nSOURCE OF #{rank_label} {s.path} lines {lo}-{hi} (exact text{sig_note}; if this is the place to fix, copy the SEARCH "
             f"lines from it and edit without reading the file again):\n----- begin -----\n{body}\n----- end -----"
         )
         if len(header) <= max_chars:
@@ -963,7 +960,7 @@ def _render_sym_source(
             allowed_body = max(100, max_chars - 250)
             body = body[:allowed_body] + "\n...[line truncated]"
             header = (
-                f"\nSOURCE OF #{rank_label} {s.path} lines {lo}-{hi} (exact text; if this is the place to fix, copy the SEARCH "
+                f"\nSOURCE OF #{rank_label} {s.path} lines {lo}-{hi} (exact text{sig_note}; if this is the place to fix, copy the SEARCH "
                 f"lines from it and edit without reading the file again):\n----- begin -----\n{body}\n----- end -----"
             )
             return header, lo, hi

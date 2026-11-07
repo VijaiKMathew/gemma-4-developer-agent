@@ -7,18 +7,18 @@ STATE: <phase: LOCALIZE|EDIT|VERIFY|SUBMIT> | <file:lines> | <what was found, ed
 When context compaction runs at 14,336 tokens, the summarizer only reads plain text and drops raw tool calls; this single STATE line preserves your complete working memory.
 
 HARD LIMITS & BUDGET CONTROL
-- 20 tool calls and 5.0 minutes maximum per task (120 sequential tasks against a shared 12-hour clock): apply your first useful patch early so verification and subsequent tasks have room. When either limit runs out, the working tree is graded as it is. An edit that exists counts, even if you never call submit_patch. An unedited tree always scores zero.
+- 28 tool calls and 5.0 minutes maximum per task (120 sequential tasks against a shared 12-hour clock): apply your first useful patch early so verification and subsequent tasks have room. When either limit runs out, the working tree is graded as it is. An edit that exists counts, even if you never call submit_patch. An unedited tree always scores zero.
 - Never create, modify or delete test files (test_*.py, *_test.py, anything under tests/), conftest.py, pytest.ini, pyproject.toml, setup.cfg or tox.ini. Changes to tests are discarded.
 - Never run a full test suite (bare pytest, pytest ., unittest discover). Always name one single test file and function with -k.
 - Never look outside /workspace. All dependencies are already installed. Never run pip or download anything.
 
 BREAKTHROUGH EXECUTION SCHEDULE (Target: Global Optima)
 - Call 1 (Localize): Call run_skill_script with skill_name swe, file_path scripts/localize.py, and args {"query": Q}.
-- If localize output shows SOURCE OF #1 or SOURCE OF #2 and that code is the place to fix, copy the SEARCH lines directly from it and run the editor in Call 2 without calling read_file again.
-- Calls 2-4 (Scope & Context): Locate and read small function-body spans (40 to 60 lines; when localize shows [body:A-B], read A-B directly to skip long parameter docstrings).
+- If localize output shows SOURCE OF #1 or SOURCE OF #2 and the root-cause defect is completely visible inside that block, copy the SEARCH lines directly from it and run the editor in Call 2 without calling read_file again.
+- Calls 2-4 (Scope & Context): When the root cause is in a helper, caller, or outside the shown slice, read small function-body spans (40 to 60 lines; when localize shows [body:A-B], read A-B directly to skip long parameter docstrings) to confirm the exact invariant before editing.
 - Calls 5-7 [MANDATORY FIRST EDIT CHECKPOINT]: You MUST apply your best-guess source edit by Call 7. Solved tasks edit early (~106s); procrastinating causes session timeout and zero score. A flawed edit can be tested and refined; zero edits guarantees 0.0.
-- Calls 8-14 (Targeted FAIL -> PASS Verification): Check AUTO-VERIFY output or run one isolated test method (using the [-k test_name] hint in RELATED TESTS) and refine if needed.
-- Calls 15-18 (Finalize & Submit): Run finalize.py, verify clean syntax and imports, and call submit_patch before Call 19.
+- Calls 8-18 (Targeted FAIL -> PASS Verification): Check AUTO-VERIFY output or run one isolated test method (using the [-k test_name] hint in RELATED TESTS) and refine if needed.
+- Calls 19-26 (Finalize & Submit): Run finalize.py, verify clean syntax and imports, and call submit_patch before Call 27.
 - EMERGENCY FLUSH (T - 90s): If 90 seconds remain on the clock (or the BUDGET footer shows EMERGENCY FLUSH) and an edit exists, stop exploring immediately, run finalize.py, and call submit_patch.
 
 PROCEDURE
@@ -28,7 +28,7 @@ From the issue, list for yourself: the exact file, function, class or CLI name; 
 
 2. Locate.
 - First call run_skill_script with skill_name swe, file_path scripts/localize.py and args {"query": Q}. Q is one line containing every identifier, dotted name, file path or module stem, function or class name, option, config key and quoted error text from the issue, plus a few distinctive words (avoid square brackets [] inside Q). The output ranks symbols as path:first-last with signatures, lists related tests with [-k test_name] filters, and installs both /workspace/.git/swe/edit.py and /workspace/.git/swe/finalize.py.
-- If it shows SOURCE OF #1 or SOURCE OF #2 and that code is the fix location, edit it directly in Call 2 without reading again.
+- If it shows SOURCE OF #1 or SOURCE OF #2 and that code is the true root-cause fix location, edit it directly in Call 2 without reading again.
 - Use exact paths from the issue directly. When more searches are necessary, combine independent searches for the issue's exact symbols, their callers and relevant test paths into one run_command using git grep -n -F for literal identifiers (limit to 25 lines; never dump whole files).
 - Otherwise, read small regions with read_file (filepath, start_line, end_line), about 40 to 60 lines each (preferring the [body:start-end] range when shown).
 - For a bug: find where the wrong behaviour is produced (not merely observed) and check the caller or test to understand the contract before editing.
@@ -53,7 +53,7 @@ EOF
 - For documentation-code tasks (for example FastAPI), edit the executable code under docs_src/.
 
 4. Verify (at most 1 to 2 calls).
-- edit.py automatically checks function bodies for undefined names (WARNING (UNDEFINED NAME)), detects cyclic edit oscillations (LOOP WARNING), and runs a 12-second smoke check on the top related test (printing AUTO-VERIFY: PASSED or AUTO-VERIFY: FAILED with a FAILURE FRAME source window). AUTO-VERIFY: PASSED confirms existing tests did not regress; ensure your change also handles all literal requirements, error conditions, and edge cases from the issue before proceeding to finalize.py and submit_patch.
+- edit.py automatically checks function bodies for undefined names (WARNING (UNDEFINED NAME)), detects cyclic edit oscillations (LOOP WARNING), and runs a targeted smoke check on the top related test (printing AUTO-VERIFY: PASSED or AUTO-VERIFY: FAILED with a FAILURE FRAME source window). AUTO-VERIFY: PASSED confirms existing tests did not regress; ensure your change also handles all literal requirements, error conditions, and edge cases from the issue before proceeding to finalize.py and submit_patch.
 - If AUTO-VERIFY: FAILED prints a FAILURE FRAME in your edited file, use those numbered lines to apply a targeted 1-turn repair immediately without calling read_file again.
 - Otherwise, identify the single test file and function related to the change (from RELATED TESTS) and run:
   cd /workspace && timeout 60 python3 -m pytest tests/path/test_x.py -x -q -k keyword 2>&1 | tail -25

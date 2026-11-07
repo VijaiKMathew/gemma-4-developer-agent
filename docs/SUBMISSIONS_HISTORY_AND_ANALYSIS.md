@@ -1,9 +1,9 @@
-# Kaggle Submissions History & Pre/Post Evaluation Analysis: S1, S15, and S24
+# Kaggle Submissions History & Pre/Post Evaluation Analysis: S1, S15, S24, S28, S31, and S32
 
 **Competition:** Google - The Gemma 4 Developer Agent Competition ($75,000, Deadline: 2026-12-02)  
 **Evaluator Environment:** 4× Nvidia L4 GPUs, vLLM `max_model_len=32768`, TP=4, Google ADK 1.36 runtime  
 **Test Set:** ~120 sequential hidden SWE-bench tasks (58 Public / 58 Private split)  
-**Document Generated:** 2026-11-05 14:11:30+05:30  
+**Document Updated:** 2026-11-07 13:15:00+05:30 (See also [`reports/SCORE_GAP_ANALYSIS_AND_022_FIXES.md`](file:///Users/vijaikm/Documents/Other-AI-stuff/kaggle/gemma-4-developer-agent/reports/SCORE_GAP_ANALYSIS_AND_022_FIXES.md))  
 
 ---
 
@@ -15,7 +15,10 @@ Below is the verified historical record of all submissions sent to the Kaggle ev
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **2026-11-03 14:54** | **`S1`** | `57951601` | `9445ab062e20` | `gemma-4-31b` | `COMPLETE` | **`0.15`** | **9 / 58** | Audited 4-tool baseline, lean 5min/20call budget, $T=0.2$, AST+BM25 localizer, heredoc editor. (16/21 on gold solvable panel). |
 | **2026-11-04 15:45** | **`S15`** | `57990215` | `8cede24d1403` | `gemma-4-31b` | `COMPLETE` | **`0.12`** | **7 / 58** | S15 ARGON/FABLE v4: Added auto-smoke test, reverse-caller indexing, and AST undefined-name checks. Suffered from empty diffs on budget timeouts and `@overload` stub collisions. |
-| **2026-11-05 08:40** | **`S24`** | `58016747` | `076609da50c2` | `gemma-4-31b` | `COMPLETE` | **`0.10`** | **6 / 58** | **ARGON / FABLE v7:** Lean-Fit 11.25h budget. Regressed due to unweighted ident+calls RRF diluting lexical BM25 signal on 81 tasks. S1 (0.15) retained as champion. |
+| **2026-11-05 08:40** | **`S24`** | `58016747` | `076609da50c2` | `gemma-4-31b` | `COMPLETE` | **`0.10`** | **6 / 58** | **ARGON / FABLE v7:** Lean-Fit 11.25h budget. Regressed due to unweighted ident+calls RRF diluting lexical BM25 signal on 81 tasks. |
+| **2026-11-06 01:44** | **`S28`** | `58050120` | `c18e677a9449` | `gemma-4-31b` | `COMPLETE` | **`0.13`** | **8 / 58** | **ARGON / FABLE v11:** Restored `90.5%` File@1 (`+3` tasks over `S24`), but capped by `timeout_seconds: 60` Phase-2 grading timeouts, `max_tool_calls: 20` hard aborts, unpassed `bm_qual_scores`, and `10.4KB` Turn-1 compaction bloat. |
+| **2026-11-06 16:40** | **`S31`** | `58077853` | `ffef03e37c21` | `gemma-4-31b` | `PENDING` | *In Flight* | *Pending* | **ARGON / FABLE v12:** 169-byte diff over `S28` (`SOURCE OF #2` in lexical mode). |
+| **2026-11-07 (Staged)** | **`S32`** | *Next Slot* | *Working Tree* | `gemma-4-31b` | `STAGED` | **Target `0.22+`** | **Target `13–15 / 58`** | **0.22+ Fix Bundle:** `timeout_seconds: 240`, `max_tool_calls: 28`, `max_turns: 80`, `bm_qual_scores` wired, `7.2KB` compaction-safe `localize.py` + `; sig:` header, bounded `<=30KB` smoke retry in `edit.py`. |
 
 ---
 

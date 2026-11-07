@@ -947,10 +947,12 @@ def auto_smoke_test(root: str, rel: str) -> str:
             r = subprocess.run(fallback_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace",
                                timeout=SMOKE_TIMEOUT_S)
         if r.returncode == 5 and tfn:
-            retry_cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", "-o", "addopts=", tpath]
-            r = subprocess.run(retry_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace",
-                               timeout=SMOKE_TIMEOUT_S)
-            label = tpath
+            full_tpath = os.path.join(root, tpath)
+            if os.path.isfile(full_tpath) and os.path.getsize(full_tpath) <= 30_000:
+                retry_cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", "-o", "addopts=", tpath]
+                r = subprocess.run(retry_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace",
+                                   timeout=SMOKE_TIMEOUT_S)
+                label = tpath
         if r.returncode == 0:
             _save_smoke_trace(root, f"PASSED ({label})")
             return f"\nAUTO-VERIFY: PASSED ({label}) — regression check passed. Ensure your change also handles the issue's literal edge cases; if complete, run finalize.py and call submit_patch."
