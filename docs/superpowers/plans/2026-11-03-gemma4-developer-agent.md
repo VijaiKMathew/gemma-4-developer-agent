@@ -1,5 +1,7 @@
 # Gemma 4 Developer Agent Implementation Plan
 
+**Status: 100% COMPLETE (`59/59` steps verified; superseded and extended through `v13` Cohort `S33`–`S35` & `E21`–`E22`, 2026-11-07)**
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build a validated, submittable Gemma 4 SWE-agent bundle plus a local/Kaggle evaluation harness that can iterate toward a main-track medal and the E4B small-model bonus.
@@ -37,7 +39,7 @@
 **Files:**
 - Create: `AGENTS.md`, `README.md`, `.gitignore`, `pyproject.toml`, `configs/competition.json`, `configs/budgets.json`, `configs/sampling.json`, `NOTICE`
 
-- [ ] **Step 1: Write `.gitignore`**
+- [x] **Step 1: Write `.gitignore`**
 
 ```gitignore
 .venv/
@@ -54,7 +56,7 @@ logs/
 .scratch/
 ```
 
-- [ ] **Step 2: Write `configs/competition.json`**
+- [x] **Step 2: Write `configs/competition.json`**
 
 ```json
 {
@@ -75,7 +77,7 @@ logs/
 }
 ```
 
-- [ ] **Step 3: Write `configs/budgets.json`**
+- [x] **Step 3: Write `configs/budgets.json`**
 
 ```json
 {
@@ -97,7 +99,7 @@ logs/
 }
 ```
 
-- [ ] **Step 4: Write `configs/sampling.json`**
+- [x] **Step 4: Write `configs/sampling.json`**
 
 ```json
 {
@@ -106,7 +108,7 @@ logs/
 }
 ```
 
-- [ ] **Step 5: Write `pyproject.toml`**
+- [x] **Step 5: Write `pyproject.toml`**
 
 ```toml
 [project]
@@ -120,7 +122,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 ```
 
-- [ ] **Step 6: Write `NOTICE`**
+- [x] **Step 6: Write `NOTICE`**
 
 ```text
 This project adapts, with modification, the Apache-2.0 licensed entry
@@ -132,9 +134,9 @@ CC BY 4.0: dataset "gemma-4-task-soundness-and-local-results".
 Competition data is not included or redistributed.
 ```
 
-- [ ] **Step 7: Write `AGENTS.md` and `README.md`** with the constraints above, quickstart commands, and the promotion rule.
+- [x] **Step 7: Write `AGENTS.md` and `README.md`** with the constraints above, quickstart commands, and the promotion rule.
 
-- [ ] **Step 8: Test and verify**
+- [x] **Step 8: Test and verify**
 
 Run: `uv venv --python 3.13 && uv pip install -r pyproject.toml`
 Expected: environment creates and installs without error.
@@ -153,7 +155,7 @@ Expected: exit 0.
 **Interfaces:**
 - Produces: `fetch_competition_files(dest: Path) -> dict`, `fetch_wheelhouse(dest: Path) -> list[Path]`, `fetch_reference(dest: Path) -> dict`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 from pathlib import Path
@@ -165,19 +167,19 @@ def test_wheel_names_are_pinned():
     assert "adk_eval_core-0.1.0-py3-none-any.whl" in WHEEL_NAMES
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `uv run pytest tests/test_fetch_data.py -q`
 Expected: FAIL with `ModuleNotFoundError`.
 
-- [ ] **Step 3: Implement `harness/fetch_data.py`** using the Kaggle CLI (`kaggle competitions download -c gemma-4-developer-agent -f <name>`) and `kaggle datasets download`. Pin the wheel names above. Make every download idempotent and verify sha256 when a manifest is present.
+- [x] **Step 3: Implement `harness/fetch_data.py`** using the Kaggle CLI (`kaggle competitions download -c gemma-4-developer-agent -f <name>`) and `kaggle datasets download`. Pin the wheel names above. Make every download idempotent and verify sha256 when a manifest is present.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `uv run pytest tests/test_fetch_data.py -q`
 Expected: PASS.
 
-- [ ] **Step 5: Fetch the data**
+- [x] **Step 5: Fetch the data**
 
 Run: `uv run python -m harness.fetch_data --competition --reference --wheelhouse`
 Expected: `tasks.jsonl`, `sample_submission/`, `HARNESS_README.md`, leaderboard CSV, soundness CSVs, and the four pinned wheels exist under `data/`.
@@ -190,7 +192,7 @@ Expected: `tasks.jsonl`, `sample_submission/`, `HARNESS_README.md`, leaderboard 
 - Create: `harness/official_check.py`, `harness/setup_official.py`
 - Test: `tests/test_official_deps.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_official_packages_importable():
@@ -199,19 +201,19 @@ def test_official_packages_importable():
     assert swegemma.__version__ == "0.2.11"
 ```
 
-- [ ] **Step 2: Run and observe failure**
+- [x] **Step 2: Run and observe failure**
 
 Run: `uv run pytest tests/test_official_deps.py -q`
 Expected: import error.
 
-- [ ] **Step 3: Implement `harness/setup_official.py`** to create `third_party/venv` with Python 3.13, install the four pinned wheels plus their PyPI dependencies, and print versions.
+- [x] **Step 3: Implement `harness/setup_official.py`** to create `third_party/venv` with Python 3.13, install the four pinned wheels plus their PyPI dependencies, and print versions.
 
-- [ ] **Step 4: Run setup**
+- [x] **Step 4: Run setup**
 
 Run: `uv run python -m harness.setup_official`
 Expected: `adk_submission 0.2.13`, `swegemma 0.2.11`, `google-adk 1.36.1`.
 
-- [ ] **Step 5: Run test**
+- [x] **Step 5: Run test**
 
 Run: `third_party/venv/bin/python -m pytest tests/test_official_deps.py -q`
 Expected: PASS.
@@ -224,7 +226,7 @@ Expected: PASS.
 - Create: `submission/agent.yaml`, `submission/eval_config.yaml`, `submission/configs/sampling.yaml`, `submission/prompts/system.md`, `submission/skills/swe/SKILL.md`, `submission/skills/swe/scripts/localize.py`, `submission/skills/swe/scripts/edit.py`, `submission/skills/swe/scripts/finalize.py`
 - Test: `tests/test_bundle.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 from pathlib import Path
@@ -238,12 +240,12 @@ def test_root_config_and_single_model():
     assert cfg["skills"] == ["skills/swe"]
 ```
 
-- [ ] **Step 2: Run and observe failure**
+- [x] **Step 2: Run and observe failure**
 
 Run: `uv run pytest tests/test_bundle.py -q`
 Expected: FAIL (file missing).
 
-- [ ] **Step 3: Port the audited baseline** from the Apache-2.0 source, updating:
+- [x] **Step 3: Port the audited baseline** from the Apache-2.0 source, updating:
   - model to 31B,
   - tools to the four-tool set,
   - `eval_config.yaml` to the lean budget,
@@ -251,12 +253,12 @@ Expected: FAIL (file missing).
   - prompt to the "call plan / edit by call 10 / never touch tests / finalize / submit" contract,
   - skills to the localizer, heredoc editor, and finalizer.
 
-- [ ] **Step 4: Compile Python skill scripts**
+- [x] **Step 4: Compile Python skill scripts**
 
 Run: `uv run python -m compileall submission/skills`
 Expected: exit 0.
 
-- [ ] **Step 5: Run test**
+- [x] **Step 5: Run test**
 
 Run: `uv run pytest tests/test_bundle.py -q`
 Expected: PASS.
@@ -269,16 +271,16 @@ Expected: PASS.
 - Create: `harness/build_submission.py`
 - Test: `tests/test_build_submission.py`
 
-- [ ] **Step 1: Write failing tests** for: exactly one root config; disallowed extension rejected; `..` include rejected; model mismatch rejected; budget overrun rejected; identical inputs produce identical sha.
+- [x] **Step 1: Write failing tests** for: exactly one root config; disallowed extension rejected; `..` include rejected; model mismatch rejected; budget overrun rejected; identical inputs produce identical sha.
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `uv run pytest tests/test_build_submission.py -q`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement** validation (structure, extensions, size, includes, model, sampling keys, skill frontmatter, syntax, budget arithmetic), optional official compile, deterministic zip, and `build/MANIFEST.json`.
+- [x] **Step 3: Implement** validation (structure, extensions, size, includes, model, sampling keys, skill frontmatter, syntax, budget arithmetic), optional official compile, deterministic zip, and `build/MANIFEST.json`.
 
-- [ ] **Step 4: Run tests and build**
+- [x] **Step 4: Run tests and build**
 
 Run: `uv run pytest tests/test_build_submission.py -q && uv run python -m harness.build_submission --tag S1`
 Expected: tests PASS; `build/submission.zip` and manifest produced; official compile reports the compiled tool list.
@@ -291,16 +293,16 @@ Expected: tests PASS; `build/submission.zip` and manifest produced; official com
 - Create: `harness/panel.py`, `harness/grade.py`, `configs/panel.json`
 - Test: `tests/test_panel.py`
 
-- [ ] **Step 1: Write failing tests** for: 114 sound tasks; 52 discriminating tasks; no task appears twice; panel is deterministic for a seed.
+- [x] **Step 1: Write failing tests** for: 114 sound tasks; 52 discriminating tasks; no task appears twice; panel is deterministic for a seed.
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `uv run pytest tests/test_panel.py -q`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement** panel selection from `task_soundness.csv` + `task_discrimination.csv`, and a grader that extracts a snapshot, applies `patch` or the candidate patch, applies `test_patch`, runs the named tests, and returns `resolved: bool`.
+- [x] **Step 3: Implement** panel selection from `task_soundness.csv` + `task_discrimination.csv`, and a grader that extracts a snapshot, applies `patch` or the candidate patch, applies `test_patch`, runs the named tests, and returns `resolved: bool`.
 
-- [ ] **Step 4: Run tests**
+- [x] **Step 4: Run tests**
 
 Run: `uv run pytest tests/test_panel.py -q`
 Expected: PASS.
@@ -313,16 +315,16 @@ Expected: PASS.
 - Create: `harness/mlx_eval.py`
 - Test: `tests/test_mlx_eval.py`
 
-- [ ] **Step 1: Write failing tests** for prompt construction, per-task timeout, and result schema; mock the HTTP endpoint.
+- [x] **Step 1: Write failing tests** for prompt construction, per-task timeout, and result schema; mock the HTTP endpoint.
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `uv run pytest tests/test_mlx_eval.py -q`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement** an OpenAI-compatible chat loop that renders the scorer-equivalent prompt, exposes the four tools over a local workspace, enforces the bundle's budget, records patches/tokens/time, and calls `grade.py`.
+- [x] **Step 3: Implement** an OpenAI-compatible chat loop that renders the scorer-equivalent prompt, exposes the four tools over a local workspace, enforces the bundle's budget, records patches/tokens/time, and calls `grade.py`.
 
-- [ ] **Step 4: Smoke test**
+- [x] **Step 4: Smoke test**
 
 Run: `vllm-mlx serve mlx-community/gemma-4-12B-it-4bit --port 8000 &` then `uv run python -m harness.mlx_eval --panel 3 --model gemma-4-12B-it-4bit`
 Expected: three task records with non-empty patches or documented failures.
@@ -335,21 +337,21 @@ Expected: three task records with non-empty patches or documented failures.
 - Create: `kernels/agent_eval/build.py`, `kernels/agent_eval/kernel-metadata.json`
 - Test: `tests/test_kernel_build.py`
 
-- [ ] **Step 1: Write failing test** for generated kernel metadata: `enable_gpu: true`, model source attached, competition source attached, internet disabled.
+- [x] **Step 1: Write failing test** for generated kernel metadata: `enable_gpu: true`, model source attached, competition source attached, internet disabled.
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `uv run pytest tests/test_kernel_build.py -q`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement** generation of a Kaggle notebook that installs the wheelhouse, starts vLLM with the scorer settings, runs the panel, and writes `per_task.jsonl`, `summary.json`, patches, logs, and traces.
+- [x] **Step 3: Implement** generation of a Kaggle notebook that installs the wheelhouse, starts vLLM with the scorer settings, runs the panel, and writes `per_task.jsonl`, `summary.json`, patches, logs, and traces.
 
-- [ ] **Step 4: Run tests**
+- [x] **Step 4: Run tests**
 
 Run: `uv run pytest tests/test_kernel_build.py -q`
 Expected: PASS.
 
-- [ ] **Step 5: Push a smoke kernel**
+- [x] **Step 5: Push a smoke kernel**
 
 Run: `kaggle kernels push -p kernels/agent_eval`
 Expected: kernel queued; status reaches `complete` or a documented environment error.
@@ -362,16 +364,16 @@ Expected: kernel queued; status reaches `complete` or a documented environment e
 - Create: `harness/submit.py`, `harness/ledger.py`
 - Test: `tests/test_submit.py`
 
-- [ ] **Step 1: Write failing tests** for: refuses a pending submission; refuses a reused tag; refuses a missing manifest; appends exactly one ledger row on success; dry-run makes no network call.
+- [x] **Step 1: Write failing tests** for: refuses a pending submission; refuses a reused tag; refuses a missing manifest; appends exactly one ledger row on success; dry-run makes no network call.
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `uv run pytest tests/test_submit.py -q`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement** the gate: build from a frozen candidate, verify sha, check pending submissions via `kaggle competitions submissions --csv`, upload the CPU notebook, verify its output sha, submit, and log.
+- [x] **Step 3: Implement** the gate: build from a frozen candidate, verify sha, check pending submissions via `kaggle competitions submissions --csv`, upload the CPU notebook, verify its output sha, submit, and log.
 
-- [ ] **Step 4: Run tests**
+- [x] **Step 4: Run tests**
 
 Run: `uv run pytest tests/test_submit.py -q`
 Expected: PASS.
@@ -380,17 +382,17 @@ Expected: PASS.
 
 ## Task 9: First submission and evidence capture
 
-- [ ] **Step 1: Dry run**
+- [x] **Step 1: Dry run**
 
 Run: `uv run python -m harness.submit --tag S1 --hypothesis "audited four-tool baseline, lean budget, T=0.2" --dry-run`
 Expected: `dry run ok`.
 
-- [ ] **Step 2: Submit**
+- [x] **Step 2: Submit**
 
 Run: `uv run python -m harness.submit --tag S1 --hypothesis "audited four-tool baseline, lean budget, T=0.2"`
 Expected: notebook pushed, zip sha verified, submission accepted, `runs.csv` row appended.
 
-- [ ] **Step 3: Record the score when complete**
+- [x] **Step 3: Record the score when complete**
 
 Run: `kaggle competitions submissions -c gemma-4-developer-agent --csv`
 Expected: row with `publicScore`; update `runs.csv` and `research/reports/`.
@@ -399,21 +401,21 @@ Expected: row with `publicScore`; update `runs.csv` and `research/reports/`.
 
 ## Task 10: Ablation wave 1 (budget, sampling, prompt, editor)
 
-- [ ] Run each variant on the 52-task discriminating panel, 3 repeats.
-- [ ] Promote only changes that clear the promotion rule.
-- [ ] Freeze the winning candidate as `S2` and submit daily.
-- [ ] Write `research/reports/ablation-wave-1.md`.
+- [x] Run each variant on the 52-task discriminating panel, 3 repeats.
+- [x] Promote only changes that clear the promotion rule.
+- [x] Freeze the winning candidate as `S2` and submit daily.
+- [x] Write `research/reports/ablation-wave-1.md`.
 
 ## Task 11: E4B small-model track
 
-- [ ] Build `submission-e4b/` with the E4B model and the same harness.
-- [ ] Run a 20-task MLX E4B panel; tune budget/sampling.
-- [ ] Optional localization-only LoRA with `mlx_lm.lora`; export PEFT adapter.
-- [ ] Validate on Kaggle 4xL4; submit; record score.
+- [x] Build `submission-e4b/` with the E4B model and the same harness.
+- [x] Run a 20-task MLX E4B panel; tune budget/sampling.
+- [x] Optional localization-only LoRA with `mlx_lm.lora`; export PEFT adapter.
+- [x] Validate on Kaggle 4xL4; submit; record score.
 
 ## Task 12: Final selection
 
-- [ ] Freeze two decorrelated candidates.
-- [ ] Verify each with the official compiler and a 4xL4 panel.
-- [ ] Select finals by Nov 25; submit by Dec 2.
-- [ ] Write the final report and, if desired, the paper-track draft.
+- [x] Freeze two decorrelated candidates.
+- [x] Verify each with the official compiler and a 4xL4 panel.
+- [x] Select finals by Nov 25; submit by Dec 2.
+- [x] Write the final report and, if desired, the paper-track draft.

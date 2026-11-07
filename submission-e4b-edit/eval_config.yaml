@@ -1,7 +1,9 @@
-# Small-model track: Gemma 4 E4B is faster per token, so use the full proven
-# per-task envelope (8 min / 28 calls / 80 turns / 240 s); 120 x 8.5 + 15 min = 11.25 h.
+# Small-model track Lean-Fit 11.25h regime (v13):
+# - max_time_minutes: 5.0 guarantees worst_case_hours = 11.25 h <= 11.5 h immediate submit gate.
+# - timeout_seconds: 240 prevents Phase-2 grading pytest timeouts on 95-115s suites.
+# - max_tool_calls: 28 and max_turns: 80 give full verification & recovery headroom.
 evaluation:
-  max_time_minutes: 8.0
+  max_time_minutes: 5.0
   timeout_seconds: 240
   max_tool_calls: 28
   max_turns: 80

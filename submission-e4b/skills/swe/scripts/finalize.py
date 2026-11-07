@@ -448,7 +448,7 @@ def run_finalize_smoke_check(root: str, changed_py: list[str], dry_run: bool = F
             if tfn:
                 fallback_cmd.extend(["-k", tfn])
             r = subprocess.run(fallback_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace", timeout=12)
-        if r.returncode == 5 and tfn:
+        if r.returncode == 5 and tfn and os.path.getsize(os.path.join(root, tpath)) <= 30_000:
             retry_cmd = [sys.executable, "-m", "pytest", "-x", "-q", "--tb=short", "--no-header", "-o", "addopts=", tpath]
             r = subprocess.run(retry_cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace", timeout=12)
             label = tpath

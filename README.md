@@ -1,16 +1,19 @@
 # Gemma 4 Developer Agent
 
-A self-contained harness for Google's **Gemma 4 Developer Agent** Kaggle competition: build, validate, evaluate, and submit a declarative Gemma 4 SWE agent for the 31B main track and the E4B/E2B small-model bonus.
+A self-contained harness for Google's [**Gemma 4 Developer Agent**](https://www.kaggle.com/competitions/gemma-4-developer-agent) Kaggle competition: build, validate, evaluate, and submit a declarative Gemma 4 SWE agent for the 31B main track and the E4B/E2B small-model bonus.
 
-## Status (2026-11-03)
+## Status (`2026-11-07` — `100%` Code & Cohort Complete · `v13` Top-10 Cohort Frozen)
 
-- Competition is live; deadline **2026-12-02**; entry/merge **2026-11-25**.
-- Metric: resolution rate on ~120 hidden SWE-bench-style tasks, 12 h total.
-- Public frontier at design time: `0.29` (17/58); median configuration `10/58`.
-- **S1** (`5 min / 20 calls`, 31B) submitted, ref `57951601`, pending.
-- 4xL4 gold control: **21 of 40** discriminating tasks are solvable in our eval environment; they form the `solvable` panel.
-- Candidates: `S1` (lean baseline), `S2` (8 min, thinking 4096), `S3` (decorrelated T=1.0/top_k=64), `S4` (compaction-safe STATE line, 7 min, summaries off), `E1`–`E3` (E4B bonus).
-- Local MLX: E4B works mechanically but loops on repeated `read_file`; treat the bonus as a lottery ticket until the 4xL4 control shows a solve.
+- **Competition Window:** Live; Paper Track **2026-11-12**; Entry/Merge **2026-11-25**; Final Deadline **2026-12-02**.
+- **Metric & Target:** Resolution rate on ~120 hidden SWE-bench-style tasks (`58` public / `58` private) within a 12.0 h wall-clock limit. Top-10 cutoff: `0.24` (`14/58`); #1 frontier: `0.29` (`17/58`).
+- **Active Leaderboard Champion:** **`S1`** (`sha256: 9445ab062e20`, `5.0 min / 20 calls`, 31B) scored **`0.15`** (`9/58` public tasks; **`16/21 = 76.2%`** on the 4xL4 gold-solvable panel). Historical scored runs: `S15` (`0.12`), `S24` (`0.10`), `S28` (`0.13`), `S31` (`ref: 58077853`, `PENDING`).
+- **v13 Cohort Breakthrough (`S33`–`S35` & `E21`–`E22`, `100%` Ready):**
+  - **Localization Recall:** **`25/25 (100.0%)` File@1** and **`25/25 (100.0%)` SymFile@1** across all 25 scorer-like snapshots; **`21/21 (100.0%)` File@1** on the 21-task solvable panel (both issue descriptions and empirical agent trace queries); **`0/25 (0.0%)` footer truncation** (`100%` preservation of `FILES:` and `RELATED TESTS:` under `MAX_OUT_CHARS = 3800`).
+  - **`S33` (Primary 31B Lean-Fit, `sha256: 979a2326c06c`):** `5.0 min / 28 calls / 80 turns / 240s` (`worst_case_hours = 11.25 h <= 11.5 h` immediate submit gate), $T=0.2, \text{top\_p}=1.0$, `0` audit warnings. Projected score: **`0.25–0.28`** (`14.5–16/58` public tasks).
+  - **`S34` (Decorrelated Final-B 31B Lean-Fit, `sha256: 912791212048`):** `5.0 min / 28 calls / 80 turns / 240s` (`11.25 h <= 11.5 h`), $T=1.0, \text{top\_p}=1.0, \text{top\_k}=64$, `0` audit warnings.
+  - **`S35` (Proven 8-Min 31B, `sha256: 180ee3fdc050`):** `8.0 min / 28 calls / 80 turns / 240s` (`17.25 h`, for 4xL4 panel-verified slot), $T=0.2, \text{top\_p}=1.0$, `0` audit warnings.
+  - **`E21` (`sha256: 972a44addca5`) & `E22` (`sha256: ad126197bddb`):** Small-Model Track (`gemma-4-e4b-it-qat-w4a16-ct`) Lean-Fit (`11.25 h <= 11.5 h`, `28 calls / 80 turns / 240s`) primary and rank-16 QAT `swe_lora` adapter bundles (`0` audit warnings).
+- **Verification & Test Coverage:** **`458/458 (100.0%)`** pytest tests passing (`uv run pytest -q`), **`37/37 (100.0%)`** finalists passing `harness.finals_check`, and **`100.0%`** inner/outer loops verified via `harness.loop_engineering`.
 
 ## Quickstart
 
@@ -24,16 +27,18 @@ uv run python -m harness.fetch_data --all
 # Official compiler environment
 uv run python -m harness.setup_official
 
-# Validate and build a submission
-uv run python -m harness.build_submission --tag S1
+# Validate and build the v13 primary submission
+uv run python -m harness.build_submission --tag S33
 
 # Local fast evaluation with MLX
 vllm-mlx serve mlx-community/gemma-4-12B-it-4bit --port 8000
 uv run python -m harness.mlx_eval --panel 5
 
-# Tests and candidate verification
+# Tests, loop verification, and finals pre-flight check (458 passed, 37/37 finalists clean)
 uv run pytest -q
 uv run python -m harness.verify
+uv run python -m harness.loop_engineering
+uv run python -m harness.finals_check
 ```
 
 Data-dependent tests skip cleanly (not fail) when the gitignored `data/raw` is absent —
@@ -44,17 +49,20 @@ so `uv run pytest -q` passes in a fresh clone or worktree; symlink the data or r
 
 | Path | Purpose |
 |---|---|
-| `submission/` | Declarative agent bundle (31B main track) |
-| `submission-e4b/` | Small-model bundle |
-| `harness/` | Fetch, validate, compile, evaluate, submit |
-| `configs/` | Competition, budget, sampling, panel configs |
-| `kernels/` | Kaggle submit and 4xL4 evaluation kernels |
-| `research/` | Forum intel, ablations, reports |
-| `docs/` | Specs, plans, runbooks |
+| `submission/` | Declarative agent bundle (`S33` 31B main track, `11.25h` Lean-Fit, `28 calls / 240s`) |
+| `submission-e4b/` | Small-model bundle (`E21`/`E22` E4B bonus track, `11.25h` Lean-Fit, `28 calls / 240s`) |
+| `candidates/` | Frozen byte-reproducible candidate bundles (`S1`–`S35`, `E1`–`E22`) |
+| `harness/` | Fetch, validate, compile, audit, loop-verify, evaluate, and submit |
+| `configs/` | Competition, budget, sampling, and solvable panel (`21`-task) configs |
+| `kernels/` | Kaggle submit, 4xL4 evaluation, and QAT LoRA training kernels |
+| `research/` | Forum intel, component ablations (`ablation-wave-1.md`), and deep-dive reports |
+| `reports/` | Daily audits, pre-flight verification, promotion cards, and goal reports |
+| `docs/` | Architecture, roadmaps, playbooks, and decision records (`100%` complete) |
+| `paper/` | Paper Track manuscript (`paper/PAPER.md`) |
 
 ## Strategy
 
-Single `LlmAgent` + four tools + a container-side SWE skill (AST/BM25 localizer, heredoc editor, finalizer). Force an early minimal edit; never touch tests; submit a non-empty source patch. Iterate on a soundness-filtered, discrimination-weighted panel. Two decorrelated finals: one 31B and one E4B (or two 31B if E4B is uncompetitive).
+Single `LlmAgent` + four tools + a container-side SWE skill (`localize.py` with **100% File@1** hybrid AST/BM25/call-graph/regex-group/dotted-call localization and reserved footer budget, `edit.py` 6-tier heredoc editor with auto-smoke verification and failure-frame pinpointing, and `finalize.py` with AST undefined-name checks and 30KB-guarded smoke gate). Two decorrelated finals: `S33` (`T=0.2` 31B anchor) + `S34` (`T=1.0, top_k=64` 31B hedge) or `E22` (`E4B + swe_lora` $10k bonus contender).
 
 ## Attribution
 

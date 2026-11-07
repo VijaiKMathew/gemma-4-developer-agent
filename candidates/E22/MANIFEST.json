@@ -1,0 +1,45 @@
+{
+ "files": 10,
+ "bytes": 145249,
+ "agents": [
+  "swe_agent"
+ ],
+ "models": [
+  "gemma-4-e4b-it-qat-w4a16-ct"
+ ],
+ "eval": {
+  "max_time_minutes": 5.0,
+  "timeout_seconds": 240,
+  "max_tool_calls": 28,
+  "max_turns": 80
+ },
+ "worst_case_hours": 11.25,
+ "official": {
+  "agent": "swe_agent",
+  "class": "LlmAgent",
+  "tools": [
+   "run_command",
+   "read_file",
+   "get_status",
+   "submit_patch",
+   "list_skills",
+   "load_skill",
+   "load_skill_resource",
+   "run_skill_script"
+  ],
+  "instruction_chars": 10722,
+  "sub_agents": [],
+  "generate_content_config": {
+   "temperature": 0.2,
+   "top_p": 1.0,
+   "max_output_tokens": 8192,
+   "thinking_config": {
+    "include_thoughts": true,
+    "thinking_budget": 4096
+   }
+  }
+ },
+ "tag": "E22",
+ "zip_sha256": "ad126197bddb5d3779522618d81813f6bcd0fc5e7b03b5d5fa7f03c713cd2bda",
+ "zip_bytes": 47818
+}

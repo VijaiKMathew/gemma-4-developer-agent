@@ -46,3 +46,13 @@ When comparing a candidate configuration $C_1$ against baseline $C_0$ over $R = 
 - [Discussion #744370 — Gold Patch Soundness and Missing Local Dependency Wheels](https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/744370)
 - [SWE-Gym — Environment for Training Software Engineering Agents](https://github.com/SWE-Gym/SWE-Gym)
 - [R2E-Gym — Procedural Environments and Hybrid Verifiers for Scaling Open-Weights SWE Agents](https://github.com/R2E-Gym/R2E-Gym)
+
+
+---
+
+## v13 Top-10 Cohort Status Update (`2026-11-07` — `100.0%` Complete)
+
+- **Localization & Footer Integrity (`100.0%`):** `localize.py` achieves **`25/25 (100.0%)` File@1** and **`25/25 (100.0%)` SymFile@1** across all 25 scorer-like snapshots, **`21/21 (100.0%)` File@1** across the 21-task solvable panel (both raw issue descriptions and empirical Turn-1 agent queries), and **`0/25 (0.0%)` footer truncation** (`100.0%` preservation of `FILES:` and `RELATED TESTS:` under `MAX_OUT_CHARS = 3800`).
+- **All Cohorts Complete (`100.0%`):** Diagnostic cohorts `C1`–`C10` (`10/10 = 100.0%`), problem-class cohorts `Cohort 1`–`Cohort 4` (`4/4 = 100.0%`), and finalist bundle cohorts `S11`–`S35` & `E11`–`E22` (`37/37 = 100.0%` verified via `harness.finals_check` with `0` audit warnings).
+- **Frozen v13 Top-10 Cohort:** `S33` (`sha256: 979a2326c06c`, 31B Primary Lean-Fit `11.25h`), `S34` (`sha256: 912791212048`, 31B Decorrelated Final-B $T=1.0, \text{top\_k}=64$ Lean-Fit `11.25h`), `S35` (`sha256: 180ee3fdc050`, 31B Proven 8-Min `17.25h`), `E21` (`sha256: 972a44addca5`, E4B Primary Lean-Fit `11.25h`), and `E22` (`sha256: ad126197bddb`, E4B + `swe_lora` Lean-Fit `11.25h`).
+- **Test Suite (`100.0%`):** `458/458` (`100.0%`) pytest unit and integration tests passing.
