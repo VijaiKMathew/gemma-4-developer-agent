@@ -352,13 +352,21 @@ def _sandbox_marker(workdir: Path, task_id: str) -> Path:
     return workdir / f".{task_id}_sbox.json"
 
 
-def grade_sandbox(task: dict, patch: str, workdir: Path, timeout: int = 300, snapshots: Path = SNAPSHOTS_RL, reuse: bool = True) -> grade.GradeResult:
+def grade_sandbox(
+    task: dict,
+    patch: str,
+    workdir: Path,
+    timeout: int = 300,
+    snapshots: Path = SNAPSHOTS_RL,
+    reuse: bool = True,
+    cleanup: bool = False,
+) -> grade.GradeResult:
     task_id = grade.safe_task_id(task["instance_id"])
     base = workdir / f"{task_id}_sbox"
     marker = _sandbox_marker(workdir, task_id)
     key = _snapshot_key(task_id, snapshots)
     workspace: Path | None = None
-    if reuse and marker.is_file():
+    if reuse and not cleanup and marker.is_file():
         try:
             meta = json.loads(marker.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -372,24 +380,34 @@ def grade_sandbox(task: dict, patch: str, workdir: Path, timeout: int = 300, sna
     if workspace is None:
         workspace = grade.extract_snapshot(task_id, base, snapshots=snapshots)
         grade.prepare_baseline(workspace)
-        marker.parent.mkdir(parents=True, exist_ok=True)
-        marker.write_text(
-            json.dumps({"snapshot": key, "workspace": workspace.relative_to(base).as_posix()}),
-            encoding="utf-8",
-        )
-    ok, how = grade.apply_patch(workspace, patch)
-    if not ok:
-        return grade.GradeResult(False, -1, how, [], f"patch failed: {how}")
-    protected = [p for p in grade.diff_paths(patch) if grade.is_protected(p)]
-    if protected:
-        grade.git(workspace, "checkout", "HEAD", "--", *protected)
-        grade.git(workspace, "clean", "-f", "--", *protected)
-    python = ensure_env(task.get("repo", "repo"), workspace)
+        if not cleanup:
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.write_text(
+                json.dumps({"snapshot": key, "workspace": workspace.relative_to(base).as_posix()}),
+                encoding="utf-8",
+            )
     try:
-        r = grade.run_tests(workspace, task.get("test_patch", ""), python, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return grade.GradeResult(False, -1, "", [], f"pytest timeout > {timeout}s")
-    return r
+        ok, how = grade.apply_patch(workspace, patch)
+        if not ok:
+            return grade.GradeResult(False, -1, how, [], f"patch failed: {how}")
+        protected = [p for p in grade.diff_paths(patch) if grade.is_protected(p)]
+        if protected:
+            grade.git(workspace, "checkout", "HEAD", "--", *protected)
+            grade.git(workspace, "clean", "-f", "--", *protected)
+        python = ensure_env(task.get("repo", "repo"), workspace)
+        try:
+            r = grade.run_tests(workspace, task.get("test_patch", ""), python, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return grade.GradeResult(False, -1, "", [], f"pytest timeout > {timeout}s")
+        return r
+    finally:
+        if cleanup:
+            try:
+                shutil.rmtree(base, ignore_errors=True)
+                if marker.is_file():
+                    marker.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
 PASSED_RX = re.compile(r"\b(\d+)\s+passed\b")
@@ -527,11 +545,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--regrade-kernel", type=Path, default=None, help="regrade a kernel output directory (e.g. results/kaggle_eval_S1)")
     ap.add_argument("--workdir", type=Path, default=ROOT / "build" / "scorerlike")
     ap.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1), help="parallel tasks (default: up to 8)")
+    ap.add_argument("--keep-sandbox", action="store_true", help="preserve sandbox workspace after grading (default: auto-clean)")
     a = ap.parse_args(argv)
     jobs = max(1, a.jobs)
 
     if a.regrade_kernel is not None:
         rep = regrade_kernel_run(a.regrade_kernel, workdir=a.workdir, jobs=jobs)
+        if not a.keep_sandbox and a.workdir.is_dir():
+            shutil.rmtree(a.workdir, ignore_errors=True)
         summary_out = {k: v for k, v in rep.items() if k != "rows"}
         print(json.dumps(summary_out, indent=2))
         return 0 if rep["kernel_resolved"] == rep["regraded_resolved"] else 1
@@ -560,7 +581,7 @@ def main(argv: list[str] | None = None) -> int:
 
     def one(item: tuple[str, dict[str, Any], str]) -> dict[str, Any]:
         tid, task, patch = item
-        r = grade_sandbox(task, patch, a.workdir)
+        r = grade_sandbox(task, patch, a.workdir, cleanup=not a.keep_sandbox)
         return {"task": tid, "resolved": r.resolved, "exit": r.exit_code, "error": r.error,
                 "tail": (r.output or "")[-400:]}
 
@@ -572,6 +593,8 @@ def main(argv: list[str] | None = None) -> int:
 
     for row in rows:
         print(json.dumps(row, default=str), flush=True)
+    if not a.keep_sandbox and a.workdir.is_dir():
+        shutil.rmtree(a.workdir, ignore_errors=True)
     print(json.dumps({"summary": {"tasks": len(rows), "resolved": sum(r["resolved"] for r in rows)}}, indent=1))
     return 0
 
