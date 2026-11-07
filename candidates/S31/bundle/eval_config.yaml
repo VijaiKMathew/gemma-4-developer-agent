@@ -1,0 +1,8 @@
+# Lean-Fit regime (AGENTS.md): 5 min / 20 counted calls / 60 turns / 60 s per command.
+# Guarantees worst-case runtime <= 11.25 h (120 x 5.5 min + 15 min = 11.25 h <= 11.5 h safety envelope).
+# Prevents catastrophic Kaggle global 12.0h notebook execution timeout.
+evaluation:
+  max_time_minutes: 5.0
+  timeout_seconds: 60
+  max_tool_calls: 20
+  max_turns: 60
