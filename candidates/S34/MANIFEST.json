@@ -1,0 +1,46 @@
+{
+ "files": 8,
+ "bytes": 140311,
+ "agents": [
+  "swe_agent"
+ ],
+ "models": [
+  "gemma-4-31b-it-qat-w4a16-ct"
+ ],
+ "eval": {
+  "max_time_minutes": 5.0,
+  "timeout_seconds": 240,
+  "max_tool_calls": 28,
+  "max_turns": 80
+ },
+ "worst_case_hours": 11.25,
+ "official": {
+  "agent": "swe_agent",
+  "class": "LlmAgent",
+  "tools": [
+   "run_command",
+   "read_file",
+   "get_status",
+   "submit_patch",
+   "list_skills",
+   "load_skill",
+   "load_skill_resource",
+   "run_skill_script"
+  ],
+  "instruction_chars": 10722,
+  "sub_agents": [],
+  "generate_content_config": {
+   "temperature": 1.0,
+   "top_p": 1.0,
+   "top_k": 64.0,
+   "max_output_tokens": 8192,
+   "thinking_config": {
+    "include_thoughts": true,
+    "thinking_budget": 4096
+   }
+  }
+ },
+ "tag": "S34",
+ "zip_sha256": "912791212048ed82e13f1bb56dbefeec40c4054186b084a0926394c312446aa7",
+ "zip_bytes": 47030
+}

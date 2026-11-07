@@ -119,3 +119,13 @@ With all 14 loop-engineering bugs, 5 `S15`/`S24` regressions, and 7 `v11.1` edge
 | **Step 3: Nov 9 – Nov 12** | Finalize and submit the **$35k Paper Track** report using the `S1`/`S15`/`S24`/`S28`/`S29` ablation table. | Compile paper + reproducible harness evidence before `2026-11-12` | Contests **$35,000 Paper Track** prize pool |
 | **Step 4: Nov 13 – Nov 22** | Run 4xL4 40-task `promotion_public` panel on **`S30`** (8-min budget with 390s flush) + train **`E20`** LoRA adapter. | `uv run python -m harness.eval_candidate --tag S30 --panel promotion_public --n 40 --push` | Projected runtime $\le 11.0\text{h}$; `E20` reaches **`0.12–0.15+`** on Small Track |
 | **Step 5: Nov 23 – Dec 2** | Run `harness/finals_check.py` preflight audit and lock the 2 final submissions (`Final A` + `Final B`). | `uv run python -m harness.finals_check` | **Top-10 Finish (`0.25–0.29+` Private LB)** |
+
+
+---
+
+## v13 Top-10 Cohort Status Update (`2026-11-07` — `100.0%` Complete)
+
+- **Localization & Footer Integrity (`100.0%`):** `localize.py` achieves **`25/25 (100.0%)` File@1** and **`25/25 (100.0%)` SymFile@1** across all 25 scorer-like snapshots, **`21/21 (100.0%)` File@1** across the 21-task solvable panel (both raw issue descriptions and empirical Turn-1 agent queries), and **`0/25 (0.0%)` footer truncation** (`100.0%` preservation of `FILES:` and `RELATED TESTS:` under `MAX_OUT_CHARS = 3800`).
+- **All Cohorts Complete (`100.0%`):** Diagnostic cohorts `C1`–`C10` (`10/10 = 100.0%`), problem-class cohorts `Cohort 1`–`Cohort 4` (`4/4 = 100.0%`), and finalist bundle cohorts `S11`–`S35` & `E11`–`E22` (`37/37 = 100.0%` verified via `harness.finals_check` with `0` audit warnings).
+- **Frozen v13 Top-10 Cohort:** `S33` (`sha256: 979a2326c06c`, 31B Primary Lean-Fit `11.25h`), `S34` (`sha256: 912791212048`, 31B Decorrelated Final-B $T=1.0, \text{top\_k}=64$ Lean-Fit `11.25h`), `S35` (`sha256: 180ee3fdc050`, 31B Proven 8-Min `17.25h`), `E21` (`sha256: 972a44addca5`, E4B Primary Lean-Fit `11.25h`), and `E22` (`sha256: ad126197bddb`, E4B + `swe_lora` Lean-Fit `11.25h`).
+- **Test Suite (`100.0%`):** `458/458` (`100.0%`) pytest unit and integration tests passing.

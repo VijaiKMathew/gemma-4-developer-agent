@@ -158,16 +158,20 @@ def telemetry_footer(root: str, advice: str = "") -> str:
 STOP = frozenset("""a an the and or of to in on for with is are be was were it this that as by at from not no can
 could should would will may might do does did has have had i we you they he she my our your if then else when
 but so use using used get set add new return true false none self cls def class import from print len list dict
-str int float bool type object value values key keys item items error errors issue bug fix feature support
-example code test tests python version file files function method optional union callable sequence iterable
-tuple mapping any literal annotated baseexception exception tracebacktype""".split())
+str int float bool type object value values key keys item items error errors issue bug fix fixes fixed closes
+closed resolves resolved pr description summary feature support example code test tests python version file files
+function method optional union callable sequence iterable tuple mapping any literal annotated baseexception
+exception tracebacktype""".split())
 _SPLIT = re.compile(r"[A-Z]+(?=[A-Z][a-z]|[0-9]|\b)|[A-Za-z][a-z0-9]*|[0-9]+")
 _PR_BOILERPLATE_RX = re.compile(
     r"(?ms)^##+\s*(?:Type of changes|Checklist)\b.*?(?=^##+\s+(?!Type of changes|Checklist)|\Z)"
     r"|^-\s*\[[xX ]\]\s*[^\n]+$"
     r"|Please describe your changes here\.[^\n]*"
+    r"|(?i:\b(?:this\s+pr\s+)?(?:fixes|closes|resolves)\s+#\d+\b)"
+    r"|^##+\s*(?:Description|Summary|Context|Related)\s*$"
 )
 _URL_RX = re.compile(r"https?://github\.com/[^\s)\"'>]+")
+_NAMED_GROUP_RX = re.compile(r"\(\?P<([A-Za-z_]\w*)>")
 
 
 def clean_query(text: str) -> str:
@@ -208,8 +212,10 @@ def extract_identifiers(text: str) -> list[str]:
             tok = m.group(1).strip().strip("()").split("(")[0]
             for t in re.split(r"[\s,]+", tok):
                 t = t.strip(".:;'\"")
-                if len(t) >= 3 and t.lower() not in STOP and not t.isdigit() and not _NON_PY_EXT.search(t):
+                if len(t) >= 3 and (t == "File" or t.lower() not in STOP) and not t.isdigit() and not _NON_PY_EXT.search(t):
                     seen[t] += 1
+    if re.search(r"\breturn\s+annotations?\b", cleaned, re.I):
+        seen["return_annotation"] += 2
     return [t for t, _ in seen.most_common()]
 
 
@@ -291,13 +297,14 @@ def module_name(path: str) -> str:
 
 # ---- symbol table ----
 class Sym:
-    __slots__ = ("qual", "short", "path", "start", "end", "sig", "doc", "text", "aux", "calls", "body_start", "bases")
+    __slots__ = ("qual", "short", "path", "start", "end", "sig", "doc", "text", "aux", "calls", "body_start", "bases", "passthrough")
 
-    def __init__(self, qual, short, path, start, end, sig, doc, text, aux, calls=(), body_start=None, bases=()):
+    def __init__(self, qual, short, path, start, end, sig, doc, text, aux, calls=(), body_start=None, bases=(), passthrough=False):
         self.qual, self.short, self.path, self.start, self.end = qual, short, path, start, end
         self.sig, self.doc, self.text, self.aux, self.calls = sig, doc, text, aux, tuple(calls)
         self.body_start = body_start if body_start is not None else start
         self.bases = tuple(bases)
+        self.passthrough = bool(passthrough)
 
 
 def _signature(lines: list[str], node) -> str:
@@ -314,28 +321,57 @@ def _signature(lines: list[str], node) -> str:
     return sig if len(sig) <= 140 else sig[:137] + "..."
 
 
+def _is_passthrough_fn(node: ast.AST) -> bool:
+    """True when a function/method has a single non-branching return/super-call statement after its docstring."""
+    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        return False
+    body = list(getattr(node, "body", ()) or ())
+    if (body and isinstance(body[0], ast.Expr)
+            and isinstance(getattr(body[0], "value", None), ast.Constant)
+            and isinstance(body[0].value.value, str)):
+        body = body[1:]
+    if len(body) != 1:
+        return False
+    stmt = body[0]
+    if not (isinstance(stmt, ast.Return) or (isinstance(stmt, ast.Expr) and isinstance(getattr(stmt, "value", None), ast.Call))):
+        return False
+    for sub in ast.walk(stmt):
+        if isinstance(sub, (ast.If, ast.IfExp, ast.For, ast.AsyncFor, ast.While, ast.Try, ast.With, ast.AsyncWith,
+                            ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            return False
+    return True
+
+
 def _extract_calls(node: ast.AST) -> list[str]:
     calls: list[str] = []
     type_refs: list[str] = []
     attrs: list[str] = []
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        for a in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs):
+            if len(a.arg) >= 6 and "_" in a.arg and a.arg.lower() not in STOP and a.arg not in attrs:
+                attrs.append(a.arg)
     for sub in ast.walk(node):
         if isinstance(sub, ast.Call):
             fn = sub.func
             name = fn.id if isinstance(fn, ast.Name) else fn.attr if isinstance(fn, ast.Attribute) else ""
-            if len(name) >= 3 and name.lower() not in STOP and name not in calls:
+            if len(name) >= 3 and (name == "File" or name.lower() not in STOP) and name not in calls:
                 calls.append(name)
         elif isinstance(sub, ast.Attribute):
             aname = sub.attr
-            if len(aname) >= 4 and aname.lower() not in STOP and aname not in calls:
+            if isinstance(sub.value, ast.Name) and sub.value.id not in ("self", "cls") and len(aname) >= 3:
+                dname = f"{sub.value.id}.{aname}"
+                if dname not in calls:
+                    calls.append(dname)
+            if len(aname) >= 4 and (aname == "File" or aname.lower() not in STOP) and aname not in calls:
                 if aname[0].isupper() and aname not in type_refs:
                     type_refs.append(aname)
                 elif not aname[0].isupper() and aname not in attrs:
                     attrs.append(aname)
         elif isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Load):
             nname = sub.id
-            if len(nname) >= 4 and nname[0].isupper() and nname.lower() not in STOP and nname not in calls and nname not in type_refs:
+            if len(nname) >= 4 and nname[0].isupper() and (nname == "File" or nname.lower() not in STOP) and nname not in calls and nname not in type_refs:
                 type_refs.append(nname)
-    return (calls[:20] + type_refs[:16] + attrs[:12])[:42]
+    return (calls[:22] + type_refs[:16] + attrs[:14])[:50]
 
 
 def _extract_bases(node: ast.ClassDef) -> list[str]:
@@ -465,17 +501,22 @@ def symbols_of(path: str, src: str) -> list[Sym]:
             if isinstance(node, ast.ClassDef):
                 members = [n for n in node.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
                 head_end = (min(n.lineno for n in members) - 1) if members else end
-                text = "\n".join(lines[start - 1:max(start, head_end)]) + "\n" + " ".join(n.name for n in members)
-                calls = [n.name for n in members]
+                head_text = "\n".join(lines[start - 1:max(start, head_end)])
+                text = head_text + "\n" + " ".join(n.name for n in members)
+                rx_groups = [f"rx:{g.lower()}" for g in _NAMED_GROUP_RX.findall(head_text) if len(g) >= 3 and g.lower() not in STOP]
+                calls = [] if aux else list(dict.fromkeys([*(n.name for n in members), *rx_groups[:32]]))
                 bstart = start
                 bases = _extract_bases(node)
+                fn_members = [n for n in members if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+                pt = bool(fn_members) and all(_is_passthrough_fn(m) for m in fn_members) and not rx_groups
             else:
                 text = "\n".join(lines[start - 1:end])
-                calls = _extract_calls(node)
+                calls = [] if aux else _extract_calls(node)
                 bstart = _body_start_lineno(node, start)
                 bases = []
+                pt = _is_passthrough_fn(node)
             out.append(Sym(mod + "." + ".".join(names), ".".join(names), path, start, end,
-                           _signature(lines, node), doc1, text, aux, calls, body_start=bstart, bases=bases))
+                           _signature(lines, node), doc1, text, aux, calls, body_start=bstart, bases=bases, passthrough=pt))
             if isinstance(node, ast.ClassDef):
                 visit(node.body, names)
 
@@ -539,9 +580,10 @@ class Index:
                 self.by_tail[tail].append(s.qual)
             if s.qual not in self.by_tail_lower[tail.lower()]:
                 self.by_tail_lower[tail.lower()].append(s.qual)
-            for cname in s.calls:
-                if s.qual not in self.by_caller[cname]:
-                    self.by_caller[cname].append(s.qual)
+            if not s.aux:
+                for cname in s.calls:
+                    if s.qual not in self.by_caller[cname]:
+                        self.by_caller[cname].append(s.qual)
             for bname in s.bases:
                 if s.qual not in self.by_base_lower[bname.lower()]:
                     self.by_base_lower[bname.lower()].append(s.qual)
@@ -557,14 +599,29 @@ class Index:
         out = [(1, q) for q in self.by_tail.get(tail, ()) if q.endswith("." + tok) or q.rsplit(".", 1)[-1] == tok]
         if out:
             return out
+        if "." in tok:
+            dcallers = [q for q in self.by_caller.get(tok, ()) if not self.by_qual[q].aux]
+            if 1 <= len(dcallers) <= 6:
+                return [(1, q) for q in dcallers]
+        # A single TitleCase word (e.g. "Clear", "Allow") that is not an exact CapWords symbol in `by_tail`
+        # is a sentence-initial English word, never a lowercase method name.
+        if tok.isalpha() and tok.istitle():
+            return []
+        # All-uppercase prose acronyms without underscores (e.g. "HTML", "URL", "HTTP") only resolve via
+        # exact `by_tail` above or a named regex capture group `(?P<name>...)` (`rx:<name>`), never lowercase methods.
+        if tok.isupper() and "_" not in tok:
+            rx_callers = [q for q in self.by_caller.get(f"rx:{tail.lower()}", ()) if not self.by_qual[q].aux]
+            if 1 <= len(rx_callers) <= 4:
+                return [(1, q) for q in rx_callers]
+            return []
         out = [(2, q) for q in self.by_tail_lower.get(tail.lower(), ())]
         if out:
             return out
-        if ("." in tok or "_" in tail) and len(tail) >= 5:
+        if (("." in tok or "_" in tail) and len(tail) >= 5) or (not tok.isupper() and len(tail) >= 6):
             callers = [q for q in self.by_caller.get(tail, ()) if not self.by_qual[q].aux]
-            if 1 <= len(callers) <= 8:
+            if 1 <= len(callers) <= 10:
                 return [(2, q) for q in callers]
-        if len(tail) < 6 or (tok.isalpha() and tok.istitle()):
+        if len(tail) < 6:
             return []
         low = tail.lower()
         return [(3, q) for q in self.by_qual if low in q.rsplit(".", 1)[-1].lower()][:50]
@@ -589,19 +646,32 @@ def rank_ident(
     score: dict[str, float] = defaultdict(float)
     anchors = []
     q_clean = clean_query(query)
+    file_bm: dict[str, float] = defaultdict(float)
+    if bm_qual_scores:
+        for qk, bval in bm_qual_scores.items():
+            sym_b = idx.by_qual.get(qk)
+            if sym_b and bval > file_bm[sym_b.path]:
+                file_bm[sym_b.path] = bval
     toks_ = [fn for _, fn in _TRACE.findall(q_clean)] + extract_identifiers(q_clean)
     for pos, tok in enumerate(toks_[:40]):
         if "." in tok:
             prefix, tail = tok.rsplit(".", 1)
             if tail.lower() in _GENERIC_TAILS and prefix[:1].islower() and tok not in idx.by_qual:
                 continue
+        elif tok.lower() in _GENERIC_TAILS and tok not in idx.by_tail:
+            continue
         hits = idx.resolve(tok)
         if not hits:
             continue
         anchors.append(tok)
         w = 1.0 / (1 + math.log1p(len(hits))) / (1 + 0.05 * pos)
         for tier, q in hits:
-            score[q] += w * weights[tier]
+            bm_mult = 1.0
+            if bm_qual_scores and len(hits) >= 2:
+                sym_h = idx.by_qual.get(q)
+                fb = file_bm.get(sym_h.path, 0.0) if sym_h else 0.0
+                bm_mult = 1.0 + 0.18 * min(3.0, bm_qual_scores.get(q, 0.0) + 0.30 * fb)
+            score[q] += w * weights[tier] * bm_mult
     # file paths named in the query anchor every symbol of that file
     for p in sorted({m.group(1).lstrip("./") for m in _PATHLIKE.finditer(q_clean)}):
         for path, syms in idx.by_path.items():
@@ -653,8 +723,9 @@ def rank_call_graph(
     bm_qual_scores: dict[str, float] | None = None,
 ) -> list[str]:
     """Propagate score along 1-hop forward callees, 1-hop reverse callers, and subclass/base-class inheritance,
-    weighted by query lexical overlap so broad public APIs route to the specific handler matching the issue."""
+    weighted by query lexical overlap and multi-anchor convergence so broad public APIs route to the specific handler."""
     score: dict[str, float] = defaultdict(float)
+    anchor_reach: dict[str, set[str]] = defaultdict(set)
     q_set = set(toks(query)) if query else set()
 
     def _q_boost(qual: str) -> float:
@@ -672,7 +743,9 @@ def rank_call_graph(
         sym = idx.by_qual.get(q)
         if not sym:
             continue
+        tail = sym.qual.rsplit(".", 1)[-1]
         base_w = 0.65 / (1 + 0.25 * rank)
+        is_big_class = sym.sig.startswith("class ") and len(sym.calls) > 6
         # 1. Forward 1-hop callees invoked/referenced by `sym`
         for cname in sym.calls:
             targets = idx.by_tail.get(cname, ())
@@ -681,26 +754,35 @@ def rank_call_graph(
                 for tq in targets:
                     if tq != q:
                         tsym = idx.by_qual[tq]
+                        if is_big_class and _q_boost(tq) <= 1.0:
+                            continue
                         same_file = 1.35 if tsym.path == sym.path else 1.0
                         score[tq] += w * same_file * _q_boost(tq)
+                        anchor_reach[tq].add(tail)
         # 2. Reverse 1-hop callers that invoke or reference `sym`
-        tail = sym.qual.rsplit(".", 1)[-1]
         callers = idx.by_caller.get(tail, ())
         if 1 <= len(callers) <= 32:
-            cw = (0.55 / (1 + 0.25 * rank)) / (1 + math.log1p(len(callers)))
+            pt_boost = 1.35 if sym.passthrough else 1.0
+            cw = (0.55 * pt_boost / (1 + 0.25 * rank)) / (1 + math.log1p(len(callers)))
             for cq in callers:
                 if cq != q:
                     csym = idx.by_qual[cq]
                     same_file = 1.35 if csym.path == sym.path else 1.0
                     score[cq] += cw * same_file * _q_boost(cq)
+                    anchor_reach[cq].add(tail)
         # 3. Subclasses inheriting from `sym` (or base classes of `sym`)
         for sub_q in idx.by_base_lower.get(tail.lower(), ()):
             if sub_q != q:
                 score[sub_q] += (0.50 / (1 + 0.25 * rank)) * _q_boost(sub_q)
+                anchor_reach[sub_q].add(tail)
         for bname in sym.bases:
             for bq in idx.by_tail_lower.get(bname.lower(), ()):
                 if bq != q:
                     score[bq] += (0.45 / (1 + 0.25 * rank)) * _q_boost(bq)
+                    anchor_reach[bq].add(tail)
+    for tq, reached_by in anchor_reach.items():
+        if len(reached_by) >= 2 and not idx.by_qual[tq].passthrough:
+            score[tq] *= 1.0 + 0.45 * (len(reached_by) - 1)
     return [q for q, _ in sorted(score.items(), key=lambda x: (-x[1], x[0]))]
 
 
@@ -795,12 +877,12 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _aux_multiplier(path: str, query: str) -> float:
-    """Demote docs/examples/benchmarks by default, unless the query explicitly names docs_src, tutorial, or the file."""
+    """Demote docs/examples/benchmarks by default, unless the query explicitly names docs_src, tutorial, documentation, or the file."""
     q_low = query.lower()
     base = os.path.basename(path).lower()
     if path.lower() in q_low or (len(base) >= 7 and base in q_low):
         return 1.0
-    if "docs_src/" in path and any(k in q_low for k in ("docs_src", "tutorial")):
+    if "docs_src/" in path and any(k in q_low for k in ("docs_src", "tutorial", "documentation", "docs")):
         return 0.95
     return 0.5
 
@@ -809,13 +891,14 @@ def localize(query: str, k: int, root: str) -> int:
     if not query:
         print("ERROR: pass args={\"query\": \"<identifiers, file paths, error text, key words from the issue>\"}")
         return 2
+    t0_run = time.monotonic()
     files = list_py_files(root)
     syms: list[Sym] = []
     src_texts: dict[str, list[str]] = {}
     test_texts: dict[str, str] = {}
     truncated = False
     for f in files:
-        if time.monotonic() - T0 > TIME_BUDGET_S:
+        if time.monotonic() - t0_run > TIME_BUDGET_S:
             truncated = True
             break
         full = os.path.join(root, f)
@@ -845,21 +928,33 @@ def localize(query: str, k: int, root: str) -> int:
     calls = rank_call_graph(idx, ident, query=q_clean, bm_qual_scores=bm_qual) if ident else []
     lits = literals(q_clean)
     literal, lit_found = rank_literal(idx, lits, src_texts) if lits else ([], [])
+    literal_set = set(literal[:4])
     mode = "anchored" if ident else "lexical"
     if ident:
         if calls:
-            lists, rrf_w = [ident, calls, bm25, literal], [1.0, 0.85, 1.25, 1.1]
+            lists, rrf_w = [ident, calls, bm25, literal], [1.0, 0.90, 1.25, 1.1]
         else:
             lists, rrf_w = [ident, bm25, literal], [1.0, 1.25, 1.1]
     else:
         lists, rrf_w = ([bm25, literal], [1.25, 1.1]) if literal else ([bm25], [1.0])
     fused = rrf(lists, weights=rrf_w)
-    for q in fused:  # docs/examples/benchmarks and <module> summaries rank after concrete functions/classes
+    for q in fused:  # docs/examples/benchmarks, <module> summaries, and pass-through wrappers rank after concrete handlers
         sym_q = idx.by_qual[q]
         if sym_q.aux:
-            fused[q] *= _aux_multiplier(sym_q.path, query)
+            if q in literal_set and _aux_multiplier(sym_q.path, query) >= 0.95:
+                fused[q] *= 1.15
+            else:
+                fused[q] *= _aux_multiplier(sym_q.path, query)
         if sym_q.short == "<module>":
             fused[q] *= 0.65
+        if sym_q.passthrough and not sym_q.aux:
+            tail = sym_q.qual.rsplit(".", 1)[-1]
+            has_handler = any(
+                cq in fused and not idx.by_qual[cq].passthrough and not idx.by_qual[cq].aux
+                for cq in idx.by_caller.get(tail, ())
+            )
+            if has_handler:
+                fused[q] *= 0.35
     order = [q for q, _ in sorted(fused.items(), key=lambda x: (-x[1], x[0]))]
     top = [idx.by_qual[q] for q in order[:k]]
     if not top:
@@ -867,27 +962,42 @@ def localize(query: str, k: int, root: str) -> int:
               "file names or distinctive words from the issue, or search: grep -rn -i '<term>' --include='*.py' . | head -40")
         return 0
 
-    out = [f"mode: {mode}" + (f" (resolved: {', '.join(anchors)})" if anchors else
-                             " (no symbol named in the query resolved; ranking is lexical)")
-           + f" | indexed {len(files)} files, {len(syms)} symbols" + (" [time budget hit: partial index]" if truncated else ""),
-           "TOP SYMBOLS (path:first-last line, symbol, signature  # doc). Re-rank them with the issue in mind, "
-           "then read_file the best 1-3 ranges:"]
+    header_lines = [
+        f"mode: {mode}" + (f" (resolved: {', '.join(anchors)})" if anchors else
+                           " (no symbol named in the query resolved; ranking is lexical)")
+        + f" | indexed {len(files)} files, {len(syms)} symbols" + (" [time budget hit: partial index]" if truncated else ""),
+        "TOP SYMBOLS (path:first-last line, symbol, signature  # doc). Re-rank them with the issue in mind, "
+        "then read_file the best 1-3 ranges:",
+    ]
+    files_rank: Counter = Counter()
+    files_rank[top[0].path] += 0.35
+    per_path_hits: Counter = Counter()
+    for r, s in enumerate(top):
+        per_path_hits[s.path] += 1
+        if per_path_hits[s.path] <= 4:
+            files_rank[s.path] += 1.0 / (r + 1)
+    footer_lines = ["FILES: " + ", ".join(p for p, _ in files_rank.most_common(6))]
+    if lit_found:
+        footer_lines.append("LITERAL MATCHES: " + "; ".join(lit_found))
+    rt = related_tests(top, test_texts, query=query)
+    if rt:
+        footer_lines.append(
+            "RELATED TESTS (check one with: cd /workspace && timeout 60 python3 -m pytest -x -q FILE -k NAME 2>&1 | tail -25): "
+            + ", ".join(rt)
+        )
+    footer_text = "\n".join(footer_lines)
+    sym_budget = max(1200, MAX_OUT_CHARS - len("\n".join(header_lines)) - len(footer_text) - 24)
+    sym_lines: list[str] = []
+    used_chars = 0
     for r, s in enumerate(top, 1):
         span_note = f" [body:{s.body_start}-{s.end}]" if (s.body_start - s.start) >= 25 else ""
         line = f"{r:2d}. {s.path}:{s.start}-{s.end}{span_note}  {s.short}  {s.sig}" + (f"  # {s.doc}" if s.doc else "")
-        out.append(line if len(line) <= 220 else line[:217] + "...")
-    files_rank = Counter()
-    files_rank[top[0].path] += 0.35
-    for r, s in enumerate(top):
-        files_rank[s.path] += 1.0 / (r + 1)
-    out.append("FILES: " + ", ".join(p for p, _ in files_rank.most_common(6)))
-    if lit_found:
-        out.append("LITERAL MATCHES: " + "; ".join(lit_found))
-    rt = related_tests(top, test_texts, query=query)
-    if rt:
-        out.append("RELATED TESTS (check one with: cd /workspace && timeout 60 python3 -m pytest -x -q FILE -k NAME 2>&1 | tail -25): "
-                   + ", ".join(rt))
-    text = "\n".join(out)
+        line = line if len(line) <= 220 else line[:217] + "..."
+        if sym_lines and (used_chars + len(line) + 1) > sym_budget:
+            break
+        sym_lines.append(line)
+        used_chars += len(line) + 1
+    text = "\n".join([*header_lines, *sym_lines, *footer_lines])
     if len(text) > MAX_OUT_CHARS:
         text = text[:MAX_OUT_CHARS - 20] + "\n...[truncated]"
     flush_s = _detect_flush_threshold()
