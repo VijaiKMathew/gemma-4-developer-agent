@@ -1,0 +1,5 @@
+date,experiment_id,config_hash,public_score,status,notes
+2026-11-03 14:54,S1,9445ab062e20,0.15,COMPLETE,"kernel v1; audited four-tool baseline, lean 5min/20call budget, T=0.2, AST+BM25 localizer, heredoc editor, finalize"
+2026-11-04 15:45,S15,8cede24d1403,0.12,COMPLETE,"kernel v2; S15 ARGON/FABLE v4: lean 11.25h budget, auto-smoke test, reverse-caller indexing, AST undefined-name check"
+2026-11-05 08:40,S24,076609da50c2,0.1,COMPLETE,"kernel v3; S24 ARGON/FABLE v7: Lean-Fit 11.25h, L1 fault slicing, L2 anti-oscillation, L3 failure frame, L4 smoke recovery | S24 ARGON/FABLE v7: Lean-Fit 11.25h, L1 fault slicing, L2 anti-oscillation, L3 failure frame, L4 smoke recovery"
+2026-11-06 09:39,S28,4b8b6dd16c33,0.13,COMPLETE,"kernel v4; ARGON/FABLE v11 Top-10 Frontier Breakthrough: 90.5% File@1, 100% SOURCE OF #1, neutral addopts, PEP 695"
