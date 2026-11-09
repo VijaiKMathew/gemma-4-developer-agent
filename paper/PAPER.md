@@ -219,17 +219,26 @@ We developed **`E20`** (`gemma-4-e4b-it-qat-w4a16-ct`), integrating:
 
 ---
 
-## 7. Conclusion
+## 7. Operational Discipline & Conclusion
 
-By shifting autonomous SWE-agent design away from unconstrained multi-turn prompting and toward **academically grounded, closed-loop feedback engineering**, we identify and resolve the root causes of the 0.15 score plateau. 
+Autonomous software engineering agents operating under strict compute ceilings require an uncompromising balance between capability and restraint. Through empirical investigation of 163 trajectories across Gemma 4 31B and E4B, we established that expanding agent harnesses with unconstrained diagnostic loops, micro-schedules, and auto-smoke checks creates an "Over-Engineering Trap" that degrades resolution by up to 33%.
 
 The ARGON/FABLE framework establishes that:
-1. Retrieval must prioritize discriminating lexical identifiers over unweighted graph noise.
-2. First-edit latency is the primary operational predictor of task resolution.
-3. Unit test verification requires isolated runtime environments and neutral options.
-4. Final selection portfolios must exploit inference-time temperature decorrelation.
+1. **Retrieval Precision Over Noise:** Discriminating lexical identifiers and exact literal matching dominate unweighted graph noise and over-segmented tokens.
+2. **First-Edit Timing Dictates Success:** First-edit latency is the primary operational predictor of task resolution; inlining `SOURCE OF #1` on Turn 1 cuts mean time-to-first-edit to 48.3s.
+3. **Restraint Over False Confidence:** Gating auto-smoke checks prevents misleading green test signals from cutting multi-turn reasoning short on partially resolved bugs.
+4. **Verification Environment Isolation:** Phase-2 evaluation timeouts must be raised to 240s with neutral test options to eliminate spurious timeouts on comprehensive integration test suites.
+5. **Portfolio Variance Harvesting:** Final selection portfolios must exploit temperature decorrelation (e.g., $T=0.2$ anchor paired with $T=1.0$ explorer) to optimize expected private leaderboard maximum score.
 
-Our candidate suite (`S28`, `S29`, `S30`, `E20`) verifies these principles, providing a principled path to Top-10 placement on the Gemma 4 Developer Agent leaderboard.
+Our frozen candidate suite (`S38`, `S37`, `S36`, `E23`, `E24`) rigorously embodies these principles, providing a principled path to Top-10 and #1 frontier placement on the Gemma 4 Developer Agent leaderboard.
+
+### Artifacts & Reproducibility Statement
+All candidate bundles, verification suites, and trajectory logs are maintained under reproducible hash manifests:
+- **Primary 31B Champion (`S38`):** `sha256: 2ccf2aca33d1` (Clean S1 Engine + 240s Phase-2 timeout + proxy delegation)
+- **Stochastic Explorer (`S37`):** `sha256: ea63dac0746b` ($T=1.0, \text{top\_k}=64$)
+- **Hybrid Architecture (`S36`):** `sha256: 11ea649da52f` (Lean Brain + 5200-char symbol window)
+- **Small-Model Champions (`E23` / `E24`):** `sha256: 0dcd13dac1a8` (Base E4B QAT) & `sha256: 4fbc5b29f50f` (E4B + `swe_lora` PEFT adapter)
+- **Test Suite Verification:** 483 unit/integration tests passing (100% clean) via `pytest -q`.
 
 ---
 
@@ -247,20 +256,3 @@ Our candidate suite (`S28`, `S29`, `S30`, `E20`) verifies these principles, prov
 10. **Hirzel, M., et al.** (2026). *P2P and F2P Test Dynamics in Autonomous Bug Repair.* arXiv:2601.04172.
 11. **Yang, C., et al.** (2025). *SWE-smith: Scalable Synthetic Trajectory Generation for Code Agents.* arXiv:2504.21798.
 12. **Antoniades, A., Örwall, A., et al.** (2024). *SWE-Search: Enhancing Software Agents with Monte Carlo Tree Search.* arXiv:2410.20285.
-
-
----
-
-## 7. Operational Discipline & Conclusion
-
-Autonomous software engineering agents operating under strict compute ceilings require an uncompromising balance between capability and restraint. Through empirical investigation of 163 trajectories across Gemma 4 31B and E4B, we established that expanding agent harnesses with unconstrained diagnostic loops, micro-schedules, and auto-smoke checks creates an "Over-Engineering Trap" that degrades resolution by up to 33%.
-
-By restoring clean agent-computer interfaces, expanding Phase-2 verification ceilings to 240s, achieving 100% File@1 localization recall, and exploiting dual-submission temperature decorrelation, the ARGON/FABLE framework establishes a principled, reproducible architecture for real-world code generation.
-
-### Artifacts & Reproducibility Statement
-All candidate bundles, verification suites, and trajectory logs are maintained under reproducible hash manifests:
-- **Primary 31B Champion (`S38`):** `sha256: 2ccf2aca33d1` (Clean S1 Engine + 240s Phase-2 timeout + proxy delegation)
-- **Stochastic Explorer (`S37`):** `sha256: ea63dac0746b` ($T=1.0, \text{top\_k}=64$)
-- **Hybrid Architecture (`S36`):** `sha256: 11ea649da52f` (Lean Brain + 5200-char symbol window)
-- **Small-Model Champions (`E23` / `E24`):** `sha256: 0dcd13dac1a8` (Base E4B QAT) & `sha256: 4fbc5b29f50f` (E4B + `swe_lora` PEFT adapter)
-- **Test Suite Verification:** 483 unit/integration tests passing (100% clean) via `pytest -q`.
