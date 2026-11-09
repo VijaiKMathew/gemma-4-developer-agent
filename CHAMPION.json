@@ -1,15 +1,15 @@
 {
-  "tag": "S1",
-  "sha256": "9445ab062e2073f2ffde0c11f7438b0a1bd6d2cb66185819a79d1522de0fa7b2",
-  "status": "COMPLETE",
-  "submitted_ref": "57951601",
-  "public_score": 0.15,
+  "tag": "S38",
+  "sha256": "2ccf2aca33d16dd70b939f268c472b66fce89428356e9c76d799f3d2fe641845",
+  "status": "PENDING",
+  "submitted_ref": "58167516",
+  "public_score": null,
   "private_score": null,
   "previous_champion": {
-    "tag": "S28",
-    "sha256": "4b8b6dd16c3303706df405c4e2a02dc560bbebda925343f7d7f46ba2444cccf7",
-    "submitted_ref": "58062903",
-    "public_score": 0.13,
+    "tag": "S1",
+    "sha256": "9445ab062e2073f2ffde0c11f7438b0a1bd6d2cb66185819a79d1522de0fa7b2",
+    "submitted_ref": "57951601",
+    "public_score": 0.15,
     "status": "COMPLETE"
   },
   "baseline_champion": {
