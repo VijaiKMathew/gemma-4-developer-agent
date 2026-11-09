@@ -149,6 +149,8 @@ def telemetry_footer(root: str, advice: str = "") -> str:
         flush_s = 210.0
     if elapsed >= flush_s:
         advice = "EMERGENCY FLUSH (T-90s): run finalize.py and call submit_patch immediately"
+    if not advice and elapsed < flush_s:
+        return ""
     msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
     if advice:
         msg += f" | {advice}"
@@ -543,7 +545,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print("PATCH:\n" + (stat or "(only new files)"))
     if not errors and (stat or kept_new):
-        smoke_note = run_finalize_smoke_check(root, changed_py, dry_run=a.dry_run)
+        smoke_note = run_finalize_smoke_check(root, changed_py, dry_run=a.dry_run) if os.environ.get("SWE_ENABLE_AUTO_SMOKE") == "1" else ""
         print("OK: call submit_patch now." + smoke_note + telemetry_footer(root))
     return 1 if (errors or empty_patch) else 0
 

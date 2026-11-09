@@ -497,7 +497,7 @@ def import_warning(root: str, rel: str) -> str:
         if not mod:
             return ""
         cwd = os.path.join(root, "src") if rel.startswith("src/") else root
-        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}  # no __pycache__ in the workspace
+        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": os.pathsep.join([p for p in (os.path.join(root, "src"), root, os.environ.get("PYTHONPATH", "")) if p])}
         r = subprocess.run([sys.executable, "-c", f"import {mod}"], cwd=cwd, env=env, capture_output=True,
                            text=True, errors="replace", timeout=IMPORT_TIMEOUT_S)
         lines = r.stderr.strip().splitlines()

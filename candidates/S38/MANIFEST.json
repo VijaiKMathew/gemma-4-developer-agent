@@ -1,6 +1,6 @@
 {
  "files": 8,
- "bytes": 71896,
+ "bytes": 72364,
  "agents": [
   "swe_agent"
  ],
@@ -27,7 +27,7 @@
    "load_skill_resource",
    "run_skill_script"
   ],
-  "instruction_chars": 7484,
+  "instruction_chars": 7739,
   "sub_agents": [],
   "generate_content_config": {
    "temperature": 0.2,
@@ -40,6 +40,6 @@
   }
  },
  "tag": "S38",
- "zip_sha256": "263ab2aae8ce4d205eb68b8e1ce086b6acdabb11af9d511aa974d0b722ba5ae0",
- "zip_bytes": 28357
+ "zip_sha256": "2ccf2aca33d16dd70b939f268c472b66fce89428356e9c76d799f3d2fe641845",
+ "zip_bytes": 28523
 }

@@ -374,8 +374,9 @@ def localize(query: str, k: int, root: str) -> int:
     src_texts: dict[str, list[str]] = {}
     test_texts: dict[str, str] = {}
     truncated = False
+    t0_run = time.monotonic()
     for f in files:
-        if time.monotonic() - T0 > TIME_BUDGET_S:
+        if time.monotonic() - t0_run > TIME_BUDGET_S:
             truncated = True
             break
         full = os.path.join(root, f)

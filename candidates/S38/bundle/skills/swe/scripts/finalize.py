@@ -26,7 +26,7 @@ PROTECTED = re.compile(r"(^|/)(tests?|testing)/.*\.py$|(^|/)test_[^/]*\.py$|_tes
                        r"_swegemma_stubs\.py)$|\.pth$")
 # generic scratch names only at the repository root (a new module inside a package is never deleted), plus
 # anything under a new top-level tmp/ (write_file("/tmp/x.py") lands in /workspace/tmp/x.py)
-SCRATCH = re.compile(r"^(repro\w*|reproduce\w*|debug\w*|scratch\w*|tmp\w*|temp\w*|check_\w+|verify\w*|try_\w+|nohup)"
+SCRATCH = re.compile(r"^(repro\w*|reproduce\w*|debug\w*|scratch\w*|tmp\w*|temp\w*|check_\w+|verify\w*|try_\w+|\w+_repro\w*|nohup)"
                      r"\.(py|sh|txt|log|out)$|\.(orig|rej|bak|swp)$|^tmp/")
 
 
@@ -120,7 +120,7 @@ def importable(root: str, path: str) -> str | None:
 def import_errors(root: str, changed_py: list[str]) -> tuple[list[str], list[str]]:
     """(errors caused by the change, other import failures) for up to IMPORT_MAX_MODULES changed modules."""
     caused, other = [], []
-    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}  # no __pycache__ in the workspace
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": os.pathsep.join([p for p in (os.path.join(root, "src"), root, os.environ.get("PYTHONPATH", "")) if p])}
     mods = [(p, m) for p in changed_py if (m := importable(root, p))][:IMPORT_MAX_MODULES]
     for path, mod in mods:
         cwd = os.path.join(root, "src") if path.startswith("src/") else root

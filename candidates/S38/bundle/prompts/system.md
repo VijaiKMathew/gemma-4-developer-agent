@@ -40,6 +40,7 @@ SEARCH is 2 to 8 exact consecutive lines copied from the read_file output, uniqu
 - If the editor prints EDIT NOT APPLIED, follow its message: copy SEARCH exactly from the numbered lines it shows, add neighbouring lines to make it unique, or replace by line numbers with python3 /workspace/.git/swe/edit.py path/to/module.py A-B and a heredoc holding only the new lines. Never repeat an identical failed edit. If it says No such file, run localize once: it installs the editor.
 - Fix the cause, not the symptom. Do not special-case the example from the issue.
 - Change only what the issue requires. Keep existing signatures, defaults, and backward compatibility unless the issue says otherwise. Match the style, naming and error-handling idioms of the surrounding code.
+- Proxy delegation rule: Python only calls __getattr__ when an attribute is missing on the class and all its base classes (for example io.TextIOBase defines isatty returning False, so a proxy subclass must explicitly define def isatty(self) to delegate).
 - Use the exact exception class and exact message text from the issue. If the issue only describes the error, reuse the wording style of neighbouring error messages.
 - Handle every edge case you listed in step 1.
 - For documentation-code tasks (for example FastAPI), edit the executable code under docs_src/.

@@ -383,16 +383,22 @@ def test_submission_variants_parity_and_zero_audit_warnings():
             assert main_txt == v_txt, f"submission and {v} diverged on {script}"
 
     sys_main = (ROOT / "submission" / "prompts" / "system.md").read_text(encoding="utf-8")
+    skill_main = (ROOT / "submission" / "skills" / "swe" / "SKILL.md").read_text(encoding="utf-8")
     for v in variants:
         sys_v = (ROOT / v / "prompts" / "system.md").read_text(encoding="utf-8")
+        skill_v = (ROOT / v / "skills" / "swe" / "SKILL.md").read_text(encoding="utf-8")
         assert sys_main == sys_v, f"submission and {v} diverged on system.md"
+        assert skill_main == skill_v, f"submission and {v} diverged on SKILL.md"
     assert "`" not in sys_main, "system.md must not contain backticks (prevents vLLM gemma4 parser backtick splits)"
-    assert "STATE: <phase: LOCALIZE|EDIT|VERIFY|SUBMIT>" in sys_main
-    assert "MANDATORY FIRST EDIT CHECKPOINT" in sys_main
-    assert "EMERGENCY FLUSH" in sys_main
+    assert "`" not in skill_main, "SKILL.md must not contain backticks"
+    assert "STATE:" not in sys_main, "system.md must not bloat turns with STATE: breadcrumb rules"
+    assert "STATE:" not in skill_main, "SKILL.md must not bloat turns with STATE: breadcrumb rules"
+    assert "AUTO-VERIFY: PASSED" not in sys_main
+    assert len(sys_main) <= 8000, f"system.md must remain in the lean S1 ~7.5-8.0KB regime, got {len(sys_main)}"
     assert "SOURCE OF #2" in sys_main
-    assert "AUTO-VERIFY: PASSED" in sys_main
-    assert "FAILURE FRAME" in sys_main
+    assert "[body:start-end]" in sys_main
+    assert "Proxy delegation rule" in sys_main
+    assert "isatty" in sys_main
 
     for target in (
         ROOT / "submission",
@@ -425,6 +431,9 @@ def test_submission_variants_parity_and_zero_audit_warnings():
         ROOT / "candidates" / "S33" / "bundle",
         ROOT / "candidates" / "S34" / "bundle",
         ROOT / "candidates" / "S35" / "bundle",
+        ROOT / "candidates" / "S36" / "bundle",
+        ROOT / "candidates" / "S37" / "bundle",
+        ROOT / "candidates" / "S38" / "bundle",
         ROOT / "candidates" / "E11" / "bundle",
         ROOT / "candidates" / "E12" / "bundle",
         ROOT / "candidates" / "E13" / "bundle",
@@ -437,6 +446,8 @@ def test_submission_variants_parity_and_zero_audit_warnings():
         ROOT / "candidates" / "E20" / "bundle",
         ROOT / "candidates" / "E21" / "bundle",
         ROOT / "candidates" / "E22" / "bundle",
+        ROOT / "candidates" / "E23" / "bundle",
+        ROOT / "candidates" / "E24" / "bundle",
     ):
         rep = audit_config.audit(target)
         assert not rep["warnings"], f"unexpected audit warnings on {target}: {rep['warnings']}"

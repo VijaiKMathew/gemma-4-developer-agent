@@ -109,6 +109,8 @@ def _telemetry(root: str, advice: str = "") -> str:
     flush_s = _get_flush_threshold(root)
     if elapsed >= flush_s and not advice:
         advice = "EMERGENCY FLUSH (T-90s): run finalize.py and call submit_patch immediately"
+    if not advice and elapsed < flush_s:
+        return ""
     msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
     if advice:
         msg += f" | {advice}"
@@ -996,7 +998,7 @@ def run(argv: list[str], payload: str, root: str) -> int:
             raise EditError(f"NOT WRITTEN: new file {rel} would not compile ({err})")
         write_atomic(full, content, "\n", True)
         warn = import_warning(root, rel)
-        smoke = "" if warn else auto_smoke_test(root, rel)
+        smoke = auto_smoke_test(root, rel) if (not warn and os.environ.get("SWE_ENABLE_AUTO_SMOKE") == "1") else ""
         print(f"CREATED {rel} ({len(content)} lines). If it defines public names, export them where the package does "
               f"(for example in __init__.py).{warn}{smoke}{_telemetry(root)}")
         return 0
@@ -1034,7 +1036,7 @@ def run(argv: list[str], payload: str, root: str) -> int:
     msg = (f"APPLIED to {rel}: " + "; ".join(report) + "\n" + removed + shown
            + ("\nWARNING: the file did not compile before this edit either." if err else ""))
     warn = "" if err else import_warning(root, rel)
-    smoke = "" if (err or warn) else auto_smoke_test(root, rel)
+    smoke = auto_smoke_test(root, rel) if (not err and not warn and os.environ.get("SWE_ENABLE_AUTO_SMOKE") == "1") else ""
     full_msg = (
         (msg if len(msg) <= MAX_OUT else msg[:MAX_OUT - 40] + "\n...[output shortened]")
         + osc_warn

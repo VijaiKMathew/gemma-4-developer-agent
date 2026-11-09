@@ -14,7 +14,8 @@ file paths, function or class names, options, config keys, quoted error text, a 
 Output: mode (anchored = names in the query resolved to symbols; lexical = ranking by word overlap only), the top
 symbols as path:first-last, symbol name, signature and docstring, the files they live in, literal matches of
 quoted text, and related test files. Re-rank the list using the issue, then read_file only the best one to three
-line ranges. Optional: args {"query": "...", "k": 40} for a longer list. It also installs the editor.
+line ranges. Optional: args {"query": "...", "k": 40} for a longer list. It also installs /workspace/.git/swe/edit.py
+and /workspace/.git/swe/finalize.py.
 
 ## the editor: how to change files
 Call run_command with the code in a quoted heredoc, each marker on its own line:
@@ -34,7 +35,7 @@ with the heredoc as its content. A SEARCH that is missing or not unique, or a re
 changes nothing and prints the closest lines with their numbers. Applied edits print the new region.
 
 ## scripts/finalize.py: before submit_patch
-run_skill_script with skill_name swe and file_path scripts/finalize.py.
+run_skill_script with skill_name swe and file_path scripts/finalize.py (or run python3 /workspace/.git/swe/finalize.py).
 
 Reverts edits to tests and test configuration, deletes scratch files left in the workspace, compiles every changed
 Python file and prints the diff stat. Fix any reported syntax error, then call submit_patch.

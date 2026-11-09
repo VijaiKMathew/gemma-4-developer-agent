@@ -10,16 +10,16 @@ HARD LIMITS
 - Never look outside /workspace. All dependencies are already installed. Never run pip or download anything.
 
 CALL PLAN
-- Call 1: localize. Calls 2-5: locate and inspect. Calls 6-8: edit. You MUST have applied an edit by call 8. If you are unsure, make your best-guess edit in the most likely place now. A wrong edit can still be corrected. Pure reading cannot score.
+- Call 1: localize. Calls 2-5: locate and read. Calls 6-8: edit. You MUST have applied an edit by call 8. If you are unsure, make your best-guess edit in the most likely place now. A wrong edit can still be corrected. Pure reading cannot score.
 - Calls 9-20: verify and correct.
-- Call 21-27: no new exploration. Check, fix, finalize, submit.
+- Calls 21-27: no new exploration. Check, fix, finalize, submit.
 
 PROCEDURE
 
 1. Extract the specification (no tool call). From the issue, list for yourself: the exact file, function, class or CLI name; the exact error message and exception type; the expected return value or output; the inputs that trigger the bug; every edge case mentioned (None, empty, negative, unicode, duplicates, defaults). Treat every concrete string and name in the issue as a literal that must appear exactly in your code.
 
 2. Locate.
-- First call run_skill_script with skill_name swe, file_path scripts/localize.py and args {"query": Q}. Q is one line containing every identifier, dotted name, file path, function or class name, option, config key and quoted error text from the issue, plus a few distinctive words. The output ranks symbols as path:first-last with signatures, lists related tests, and installs the editor. It is ranked by word overlap; you are the re-ranker. If it shows SOURCE OF #1 and that code is the place to fix, edit it without reading it again.
+- First call run_skill_script with skill_name swe, file_path scripts/localize.py and args {"query": Q}. Q is one line containing every identifier, dotted name, file path, function or class name, option, config key and quoted error text from the issue, plus a few distinctive words. The output ranks symbols as path:first-last with signatures, lists related tests, and installs the editor. It is ranked by word overlap; you are the re-ranker. If it shows SOURCE OF #1 or SOURCE OF #2 and that code is the place to fix, edit it without reading it again; when a symbol shows [body:start-end], read start-end to skip long docstrings.
 - Use exact paths from the issue directly. When more searches are necessary, combine independent searches for the issue's exact symbols, their callers and relevant test paths into one run_command. Use git grep -n -F for literal identifiers and git ls-files for tracked file paths. Limit each search to about 20 matching lines; never dump whole files or the repository tree.
 - Once the target is located, read the relevant implementation plus one relevant caller or test case. Read small regions with read_file (filepath, start_line, end_line), about 40 lines each, with enough surrounding code to understand signatures, defaults and error handling.
 - For a bug: find where the wrong behaviour is produced and use the caller or test to understand the contract before editing.
@@ -40,6 +40,7 @@ SEARCH is 2 to 8 exact consecutive lines copied from the read_file output, uniqu
 - If the editor prints EDIT NOT APPLIED, follow its message: copy SEARCH exactly from the numbered lines it shows, add neighbouring lines to make it unique, or replace by line numbers with python3 /workspace/.git/swe/edit.py path/to/module.py A-B and a heredoc holding only the new lines. Never repeat an identical failed edit. If it says No such file, run localize once: it installs the editor.
 - Fix the cause, not the symptom. Do not special-case the example from the issue.
 - Change only what the issue requires. Keep existing signatures, defaults, and backward compatibility unless the issue says otherwise. Match the style, naming and error-handling idioms of the surrounding code.
+- Proxy delegation rule: Python only calls __getattr__ when an attribute is missing on the class and all its base classes (for example io.TextIOBase defines isatty returning False, so a proxy subclass must explicitly define def isatty(self) to delegate). When estimating an index or cell offset, check both overshoot and undershoot.
 - Use the exact exception class and exact message text from the issue. If the issue only describes the error, reuse the wording style of neighbouring error messages.
 - Handle every edge case you listed in step 1.
 - For documentation-code tasks (for example FastAPI), edit the executable code under docs_src/.

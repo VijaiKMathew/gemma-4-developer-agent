@@ -1,4 +1,3 @@
-# Stochastic exploration regime (T=1.0, top_k=64) with lean S1 prompt
 temperature: 1.0
 top_p: 1.0
 top_k: 64
