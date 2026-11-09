@@ -271,26 +271,32 @@ The repository contains five frozen, audited, and byte-reproducible candidate bu
 ### 3.2 Candidate Architectural Profiles
 
 1. **`S38` — Pure Clean S1 Engine (Conservative Benchmark Champion):**
-   - *Rationale:* Restores the pristine S1 prompt structure (~7.9KB) from commit `d4609fbc` that originally achieved the competition-high score of 0.15 (9/58). 
+   - *Rationale:* Restores the pristine S1 prompt structure (~7.7KB) from commit `d4609fbc` that originally achieved the competition-high score of 0.15 (9/58). 
    - *Enhancements over S1:* (1) Decouples Phase-2 verification timeout to 240s so long integration tests do not time out; (2) Expands tool call ceiling from 20 to 28; (3) Adds explicit proxy stream delegation (`isatty`); (4) Enforces clean `PYTHONPATH` isolation to prevent wheel shadowing.
-   - *Editor/Localizer:* Pristine S1 Okapi BM25 indexer (465 lines) and clean heredoc editor (609 lines) with **zero auto-smoke test traps**.
+   - *Editor/Localizer:* Pristine S1 Okapi BM25 indexer (467 lines) and clean heredoc editor (610 lines) with **auto-smoke testing physically excised**. Both `edit.py` and `finalize.py` (222 lines) contain zero smoke test routines, zero background pytest calls, and zero trace hooks, rendering the auto-smoke false-confidence trap (`R6`) physically impossible under any execution mode.
    - *Bundle Size:* Ultra-lean at 72,364 bytes (28 KB zipped).
 
 2. **`S36` — Hybrid S1 Brain + v14 Localizer (High-Accuracy Breakthrough):**
-   - *Rationale:* Combines the lean prompting and non-blocking edit philosophy of S1 with the state-of-the-art ARGON/FABLE v13 localizer.
-   - *Enhancements:* Features the 1,114-line advanced AST+BM25 localizer with `MAX_OUT_CHARS = 5200`, 1-hop forward/reverse call graph expansion, and query-weighted fusion that achieves **100.0% File@1** across all 25 repository snapshots and 21 solvable tasks.
-   - *Editor:* Advanced editor (1,084 lines) with in-memory AST syntax validation, undefined variable scope checks, and oscillation guards—with auto-smoke testing completely excised.
+   - *Rationale:* Combines the lean prompting (~8.0KB) and non-blocking edit philosophy of S1 with the state-of-the-art ARGON/FABLE v14 localizer.
+   - *Enhancements:* Features the 1,170-line advanced AST+BM25 localizer (`MAX_OUT_CHARS = 5200`), 1-hop forward/reverse call graph expansion, and query-length-dependent weighted fusion that achieves **100.0% File@1** across all 25 repository snapshots and 21 solvable tasks.
+   - *Editor:* Advanced editor (1,087 lines) featuring in-memory AST syntax validation, undefined variable scope checks, failed-search journal tracking, and edit oscillation guards. Auto-smoke testing is **strictly environment-variable gated** behind `os.environ.get("SWE_ENABLE_AUTO_SMOKE") == "1"` (lines 1001 & 1039 in `edit.py`, line 548 in `finalize.py`), defaulting to completely disabled (`""`) in standard evaluation containers. This completely eliminates the false-confidence regression (`R6`) while preserving dormant diagnostic hooks for deliberate offline sweeps.
 
 3. **`S37` — Stochastic Exploration ($T=1.0$):**
-   - *Rationale:* Identical bundle code to `S36`, but configured with high-entropy sampling ($T=1.0, \text{top\_k}=64, \text{top\_p}=1.0$).
+   - *Rationale:* Byte-identical bundle code and scripts to `S36` (SHA-256 verified for `edit.py`, `finalize.py`, and `localize.py`), but configured with high-entropy sampling ($T=1.0, \text{top\_k}=64, \text{top\_p}=1.0$). Shares the exact same environment-variable gated auto-smoke protection.
    - *Purpose:* Serves as the decorrelated partner in dual-submission portfolio theory, designed to explore alternative repair strategies on tasks where deterministic greedy decoding gets trapped in unproductive cycles.
 
 4. **`E24` — Small-Model QAT + Wired PEFT Adapter (`swe_lora`):**
-   - *Rationale:* Deploys the lightweight `gemma-4-e4b-it-qat-w4a16-ct` model paired with a rank-16 LoRA adapter (`adapters/swe_lora/adapter_model.safetensors`, 4,384 bytes).
+   - *Rationale:* Deploys the lightweight `gemma-4-e4b-it-qat-w4a16-ct` model paired with a rank-16 LoRA adapter (`adapters/swe_lora/adapter_model.safetensors`, 4,384 bytes). Incorporates the identical audited v14 toolchain as `S36`/`S37` (`edit.py`, `finalize.py`, `localize.py`), featuring environment-variable gated auto-smoke (disabled by default).
    - *Purpose:* Directly targets the dedicated $10,000 Small-Model Track bonus. Evaluates whether parameter-efficient fine-tuning on SWE trajectories improves tool-call precision on small-footprint models.
 
 5. **`E23` — Small-Model Base QAT:**
-   - *Rationale:* Deploys base `gemma-4-e4b-it-qat-w4a16-ct` without LoRA adapters. Serves as the necessary scientific control to measure the exact marginal value of `swe_lora` in `E24`.
+   - *Rationale:* Deploys base `gemma-4-e4b-it-qat-w4a16-ct` without LoRA adapters, utilizing the exact same v14 toolchain and gated auto-smoke architecture as `E24`, `S36`, and `S37`. Serves as the necessary scientific control to measure the exact marginal value of `swe_lora` in `E24`.
+
+#### Architectural Comparison: Auto-Smoke Handling Across Candidate Suites
+| Candidate Suite | Toolchain Baseline | Auto-Smoke Mechanism | Implementation Details | Default Runtime Behavior |
+| :--- | :--- | :--- | :--- | :--- |
+| **`S38`** | Pristine S1 Engine | **Physical Excision** | `edit.py` (610 lines) & `finalize.py` (222 lines) contain 0 smoke test functions or background pytest invocations. | Completely absent from bundle. Impossible to trigger under any environment flag. |
+| **`S36` / `S37` / `E23` / `E24`** | Advanced ARGON v14 | **Environment-Variable Gated** | Gated behind `os.environ.get("SWE_ENABLE_AUTO_SMOKE") == "1"` in `edit.py` (lines 1001, 1039) and `finalize.py` (line 548). | Dormant / Disabled by default (`"" != "1"`). Zero auto-smoke executions occur in standard eval containers. |
 
 ---
 
@@ -318,8 +324,10 @@ PYTHONDONTWRITEBYTECODE=1 uv run python -m harness.finals_check \
   --finalists S38 S36 S37 E23 E24
 
 # Step 5: Deterministic Local Patch Grading Agreement (21/21 tasks, 100% agreement)
+# Note: On macOS (darwin/arm64), enforce --jobs 1 to prevent concurrency race conditions
+# on shared venvs (align_workspace_wheels) and workdir temp files, or pass a unique --workdir.
 PYTHONDONTWRITEBYTECODE=1 uv run python -m harness.local_sandbox \
-  --regrade-kernel results/kaggle_eval_S1
+  --regrade-kernel results/kaggle_eval_S1 --jobs 1
 
 # Step 6: Gold Solvable Pool Integrity Check (21 tasks, valid split)
 PYTHONDONTWRITEBYTECODE=1 uv run python -m harness.verify_gold_pool
@@ -438,8 +446,8 @@ Prior to dispatching any submission, an operator or agent must verify all eight 
       Requirement: 61/61 candidates OK; target bundle SHA-256 matches MANIFEST.json.
       
 - [ ] GATE 4: Bundle File & Size Constraints
-      Execute: ls -lh candidates/<TAG>/bundle.zip
-      Requirement: Uncompressed size < 3 GiB; zip size < 100 KB; only permitted file types.
+      Execute: du -sh candidates/<TAG>/bundle && cat candidates/<TAG>/MANIFEST.json
+      Requirement: Uncompressed directory size < 3 GiB; zip_bytes < 100 KB; only permitted file types (.yaml, .yml, .md, .txt, .py, .json, .safetensors).
       
 - [ ] GATE 5: Runtime Budget Safety Envelope
       Execute: uv run python -m harness.finals_check --finalists <TAG>
@@ -449,9 +457,18 @@ Prior to dispatching any submission, an operator or agent must verify all eight 
       Execute: uv run python -m harness.audit_config candidates/<TAG>/bundle
       Requirement: Exactly 0 warnings; only permitted eval_config.yaml keys present.
       
-- [ ] GATE 7: In-Flight Queue Availability
-      Execute: uv run python -m harness.queue_tracker
-      Requirement: has_in_flight == false, pending_count == 0, submission_permitted == true.
+- [ ] GATE 7: In-Flight Queue Availability & Web Quota Confirmation (Dual-Channel Verification)
+      Channel A (CLI Local Invariant):
+        Execute: uv run python -m harness.queue_tracker
+        Requirement: has_in_flight == false, pending_count == 0, submission_permitted == true.
+        Lockfile check: test ! -f build/submit.lock
+      Channel B (Remote Kaggle Portal Visual Confirmation):
+        Navigate to: https://www.kaggle.com/competitions/gemma-4-developer-agent/submissions
+        Visual Verification Checklist:
+        1. Quota Badge: Explicitly verify counter displays "1 submission remaining today" (confirms server-side 00:00:00 UTC reset).
+        2. In-Flight Jobs: Explicitly verify Active/Pending submissions table has exactly 0 in-flight jobs (no jobs in "Queued", "Pending", or "Running" state).
+        3. Prior Run Status: Confirm preceding submission has settled into terminal status ("Complete" or "Error") with final score revealed.
+      Safety Invariant: Both channels must agree 100%. If web portal indicates 0 submissions remaining or a job in-flight, immediately abort despite CLI reporting permitted.
       
 - [ ] GATE 8: Secret & Leak Invariant Enforcement
       Execute: find candidates/<TAG>/bundle -name "*ground_truth*" -o -name "*secret*"
@@ -478,7 +495,7 @@ During this operational window, all efforts are focused on the Paper Track, docu
 - [ ] **Task A6 (Offline Validation - Candidate Bundle Re-Verification):**  
   Execute `uv run python -m harness.verify` and `uv run python -m harness.finals_check` to re-confirm that all five target candidates remain 100% byte-clean and budget-compliant.
 - [ ] **Task A7 (Offline Validation - Deterministic Grading Regression Test):**  
-  Execute `uv run python -m harness.local_sandbox --regrade-kernel results/kaggle_eval_S1` to verify local CPU sandbox grading agreement.
+  Execute `uv run python -m harness.local_sandbox --regrade-kernel results/kaggle_eval_S1 --jobs 1` (or pass unique `--workdir $(mktemp -d /tmp/regrade_XXXXXX)`) to verify local CPU sandbox grading agreement without macOS filesystem or venv alignment concurrency conflicts.
 - [ ] **Task A8 (Codebase Hygiene & Bytecode Sweep):**  
   Verify zero `.pyc` files or cache artifacts exist in `candidates/` or `submission/` paths. Run `PYTHONDONTWRITEBYTECODE=1 uv run pytest -q`.
 
@@ -487,8 +504,14 @@ During this operational window, all efforts are focused on the Paper Track, docu
 ### Window B: At & After 00:00:00 UTC Reset (Submission Window)
 When the calendar rolls over to a new UTC day and submission quota opens, follow this strict, interactive sequence:
 
-- [ ] **Task B1 (Verify Quota Reset & Queue State):**  
-  Execute `uv run python -m harness.queue_tracker` to confirm that the daily submission allowance has reset and no prior submission is stuck in `PENDING` status.
+- [ ] **Task B1 (Dual-Channel Quota Reset & Visual Queue Verification):**  
+  Perform dual-channel pre-flight confirmation before selecting or preparing any candidate for dispatch:
+  1. *Local CLI Audit:* Execute `uv run python -m harness.queue_tracker` to confirm `runs.csv` registers zero `PENDING` entries (`pending_count: 0`, `has_in_flight: false`). Verify no residual `build/submit.lock` remains from prior aborted runs.
+  2. *Remote Web Visual Confirmation:* Open the official competition submissions portal (`https://www.kaggle.com/competitions/gemma-4-developer-agent/submissions`) in Google Chrome and visually confirm:
+     - The daily quota allocation counter displays **1 submission remaining today** (verifying that Kaggle's backend has processed the 00:00:00 UTC quota reset; do not dispatch if the counter remains at 0).
+     - The active queue table lists **0 in-flight jobs** (no submissions in `Queued`, `Pending`, or `Running` state).
+     - The prior day's submission has fully resolved to terminal `Complete` (with final LB score logged) or `Error`.
+  *Stop Rule:* If the web UI displays 0 quota or an active execution, halt immediately—never rely solely on local CLI logs.
 - [ ] **Task B2 (Select Target Candidate from Priority Queue):**  
   Identify the top available candidate from the queue (Candidate **`S38`** is priority #1).
 - [ ] **Task B3 (Execute 8-Step Preflight Verification Checklist):**  
@@ -500,7 +523,7 @@ When the calendar rolls over to a new UTC day and submission quota opens, follow
 - [ ] **Task B5 (Dispatch Submission Post-Authorization):**  
   Only upon receiving explicit written authorization from the user, execute:
   ```bash
-  uv run python -m harness.submit --agent candidates/S38/bundle --tag S38 --notes "S38 Pure Clean S1 Engine + 240s Phase-2 timeout + proxy delegation"
+  PYTHONDONTWRITEBYTECODE=1 uv run python -m harness.submit --tag S38 --hypothesis "S38 Pure Clean S1 Engine + 240s Phase-2 timeout + proxy delegation"
   ```
 - [ ] **Task B6 (Record Ledger & Monitor Queue):**  
   Verify that `runs.csv` is updated with the new submission ref and hash. Monitor queue progress via `harness.queue_tracker`.
@@ -545,8 +568,8 @@ PYTHONDONTWRITEBYTECODE=1 uv run python -m harness.finals_check --finalists S38 
 # 4. Verify candidate configuration cleanliness
 PYTHONDONTWRITEBYTECODE=1 uv run python -m harness.audit_config candidates/S38/bundle candidates/S36/bundle
 
-# 5. Verify local CPU patch grading agreement against kernel ground truth
-PYTHONDONTWRITEBYTECODE=1 uv run python -m harness.local_sandbox --regrade-kernel results/kaggle_eval_S1
+# 5. Verify local CPU patch grading agreement against kernel ground truth (enforcing --jobs 1 on macOS)
+PYTHONDONTWRITEBYTECODE=1 uv run python -m harness.local_sandbox --regrade-kernel results/kaggle_eval_S1 --jobs 1
 
 # 6. Verify zero automated submission daemons are active
 ps aux | grep -i "auto_submit\|submit\.py" | grep -v grep
