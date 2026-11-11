@@ -1,0 +1,2014 @@
+[
+  {
+    "id": "fastapi_15661",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 5: Massive Refactor/Feature",
+    "words": 172,
+    "patch_lines": 219,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_15588",
+    "repo": "fastapi/fastapi",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 323,
+    "patch_lines": 56,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_15589",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 206,
+    "patch_lines": 13,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_15030",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 26,
+    "patch_lines": 669,
+    "num_files": 9,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14962",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 34,
+    "patch_lines": 104,
+    "num_files": 3,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_15280",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 10,
+    "patch_lines": 91,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "fastapi_14964",
+    "repo": "fastapi/fastapi",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 42,
+    "patch_lines": 85,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_15023",
+    "repo": "fastapi/fastapi",
+    "cohort": "Docs/Tutorial",
+    "words": 20,
+    "patch_lines": 44,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "fastapi_14986",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 166,
+    "patch_lines": 69,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14978",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 14,
+    "patch_lines": 180,
+    "num_files": 3,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "requests_7505",
+    "repo": "psf/requests",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 84,
+    "patch_lines": 63,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "requests_7502",
+    "repo": "psf/requests",
+    "cohort": "Cohort 3: High Latency Test",
+    "words": 7,
+    "patch_lines": 13,
+    "num_files": 1,
+    "panels": [],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "requests_7433",
+    "repo": "psf/requests",
+    "cohort": "Cohort 3: High Latency Test",
+    "words": 59,
+    "patch_lines": 15,
+    "num_files": 1,
+    "panels": [],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "requests_7427",
+    "repo": "psf/requests",
+    "cohort": "Cohort 3: High Latency Test",
+    "words": 54,
+    "patch_lines": 16,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "requests_7315",
+    "repo": "psf/requests",
+    "cohort": "Cohort 3: High Latency Test",
+    "words": 89,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "requests_7328",
+    "repo": "psf/requests",
+    "cohort": "Cohort 3: High Latency Test",
+    "words": 84,
+    "patch_lines": 13,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "requests_7309",
+    "repo": "psf/requests",
+    "cohort": "Cohort 3: High Latency Test",
+    "words": 62,
+    "patch_lines": 35,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "requests_7205",
+    "repo": "psf/requests",
+    "cohort": "Cohort 3: High Latency Test",
+    "words": 104,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_4070",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 459,
+    "patch_lines": 402,
+    "num_files": 9,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_4077",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 4,
+    "patch_lines": 9,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": false,
+    "gold_solvable": true,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_4079",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 5,
+    "patch_lines": 16,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_4076",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 4,
+    "patch_lines": 19,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_4075",
+    "repo": "Textualize/rich",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 12,
+    "patch_lines": 45,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_4006",
+    "repo": "Textualize/rich",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 9,
+    "patch_lines": 83,
+    "num_files": 1,
+    "panels": [],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "fastapi_14258",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 50,
+    "patch_lines": 13,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14851",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 5: Massive Refactor/Feature",
+    "words": 64,
+    "patch_lines": 213,
+    "num_files": 1,
+    "panels": [],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14873",
+    "repo": "fastapi/fastapi",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 58,
+    "patch_lines": 37,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_holdout",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": false,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_13920",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 26,
+    "patch_lines": 20,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14794",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 101,
+    "patch_lines": 21,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "always"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14786",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 259,
+    "patch_lines": 8,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "always"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14492",
+    "repo": "fastapi/fastapi",
+    "cohort": "Docs/Tutorial",
+    "words": 26,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14479",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 226,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14463",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 772,
+    "patch_lines": 16,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_12942",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 157,
+    "patch_lines": 12,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14099",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 95,
+    "patch_lines": 568,
+    "num_files": 5,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14609",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 23,
+    "patch_lines": 2814,
+    "num_files": 20,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14372",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 184,
+    "patch_lines": 34,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "always"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14349",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 20,
+    "patch_lines": 21,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "fastapi_14512",
+    "repo": "fastapi/fastapi",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 30,
+    "patch_lines": 76,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14487",
+    "repo": "fastapi/fastapi",
+    "cohort": "Docs/Tutorial",
+    "words": 34,
+    "patch_lines": 16,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_11355",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 41,
+    "patch_lines": 33,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14485",
+    "repo": "fastapi/fastapi",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 23,
+    "patch_lines": 38,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14482",
+    "repo": "fastapi/fastapi",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 20,
+    "patch_lines": 70,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "fastapi_14306",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 314,
+    "patch_lines": 242,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14458",
+    "repo": "fastapi/fastapi",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 78,
+    "patch_lines": 37,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "always"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14459",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 115,
+    "patch_lines": 172,
+    "num_files": 3,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14448",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 192,
+    "patch_lines": 142,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14455",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 32,
+    "patch_lines": 29,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_9753",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 91,
+    "patch_lines": 23,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14430",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 36,
+    "patch_lines": 20,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_5077",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 344,
+    "patch_lines": 27,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_9555",
+    "repo": "fastapi/fastapi",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 359,
+    "patch_lines": 44,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_holdout",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14361",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 14,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "fastapi_13207",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 39,
+    "patch_lines": 33,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14360",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 122,
+    "patch_lines": 13,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14356",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 202,
+    "patch_lines": 21,
+    "num_files": 1,
+    "panels": [],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_5624",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 9,
+    "patch_lines": 13,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "fastapi_14419",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 81,
+    "patch_lines": 152,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14301",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 83,
+    "patch_lines": 14,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "always"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14262",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 364,
+    "patch_lines": 503,
+    "num_files": 10,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14266",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 30,
+    "patch_lines": 34,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14246",
+    "repo": "fastapi/fastapi",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 30,
+    "patch_lines": 38,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14186",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 127,
+    "patch_lines": 775,
+    "num_files": 10,
+    "panels": [],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_9425",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 39,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_13713",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 110,
+    "patch_lines": 68,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14077",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 79,
+    "patch_lines": 56,
+    "num_files": 3,
+    "panels": [],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3718",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 125,
+    "patch_lines": 30,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3934",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 4,
+    "patch_lines": 42,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3953",
+    "repo": "Textualize/rich",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 9,
+    "patch_lines": 62,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3944",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 4,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3942",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 8,
+    "patch_lines": 134,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3938",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 8,
+    "patch_lines": 64,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3882",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 107,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_holdout",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3894",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 306,
+    "patch_lines": 13,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "always"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3935",
+    "repo": "Textualize/rich",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 6,
+    "patch_lines": 54,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3905",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 272,
+    "patch_lines": 16,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "always"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3930",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 197,
+    "patch_lines": 12870,
+    "num_files": 26,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "httpx_3672",
+    "repo": "encode/httpx",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 33,
+    "patch_lines": 258,
+    "num_files": 7,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14791",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 81,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_15800",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 197,
+    "patch_lines": 804,
+    "num_files": 8,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_15785",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 204,
+    "patch_lines": 138,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14371",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 43,
+    "patch_lines": 168,
+    "num_files": 4,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14605",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 23,
+    "patch_lines": 197,
+    "num_files": 7,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_15763",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 182,
+    "patch_lines": 22,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14583",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 14,
+    "patch_lines": 70,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "fastapi_15745",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 682,
+    "patch_lines": 1446,
+    "num_files": 4,
+    "panels": [],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14297",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 141,
+    "patch_lines": 16,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14303",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 319,
+    "patch_lines": 18,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_13537",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 273,
+    "patch_lines": 13,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14953",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 224,
+    "patch_lines": 135,
+    "num_files": 4,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_13786",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 710,
+    "patch_lines": 512,
+    "num_files": 11,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_14616",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 164,
+    "patch_lines": 32,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "fastapi_11194",
+    "repo": "fastapi/fastapi",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 101,
+    "patch_lines": 26,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "requests_6757",
+    "repo": "psf/requests",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 47,
+    "patch_lines": 42,
+    "num_files": 2,
+    "panels": [],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "requests_6629",
+    "repo": "psf/requests",
+    "cohort": "Cohort 3: High Latency Test",
+    "words": 126,
+    "patch_lines": 19,
+    "num_files": 1,
+    "panels": [],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "requests_6644",
+    "repo": "psf/requests",
+    "cohort": "Cohort 3: High Latency Test",
+    "words": 48,
+    "patch_lines": 12,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "requests_6589",
+    "repo": "psf/requests",
+    "cohort": "Cohort 3: High Latency Test",
+    "words": 42,
+    "patch_lines": 12,
+    "num_files": 1,
+    "panels": [],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "requests_6592",
+    "repo": "psf/requests",
+    "cohort": "Cohort 3: High Latency Test",
+    "words": 38,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3180",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 189,
+    "patch_lines": 183,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3486",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 14,
+    "patch_lines": 191,
+    "num_files": 3,
+    "panels": [],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3777",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 54,
+    "patch_lines": 49,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3468",
+    "repo": "Textualize/rich",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 15,
+    "patch_lines": 72,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3782",
+    "repo": "Textualize/rich",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 4,
+    "patch_lines": 90,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3772",
+    "repo": "Textualize/rich",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 7,
+    "patch_lines": 90,
+    "num_files": 1,
+    "panels": [],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3296",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 105,
+    "patch_lines": 13,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "always"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3675",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 12,
+    "patch_lines": 90,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3676",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 5,
+    "patch_lines": 79,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": false,
+    "gold_solvable": true,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3518",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 107,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "always"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3535",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 4: Multi-File Coupling",
+    "words": 31,
+    "patch_lines": 30,
+    "num_files": 2,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3521",
+    "repo": "Textualize/rich",
+    "cohort": "Complex Defect (35-100 lines)",
+    "words": 4,
+    "patch_lines": 53,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": false,
+    "gold_solvable": true,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3506",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 9,
+    "patch_lines": 34,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_holdout",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": false,
+    "gold_solvable": true,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3480",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 7,
+    "patch_lines": 20,
+    "num_files": 1,
+    "panels": [],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3472",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 8,
+    "patch_lines": 13,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3454",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 136,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3471",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 6,
+    "patch_lines": 10,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3470",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 6,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3469",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 5,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3052",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 5: Massive Refactor/Feature",
+    "words": 126,
+    "patch_lines": 119,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3278",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 165,
+    "patch_lines": 10,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_2943",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 81,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_2725",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 212,
+    "patch_lines": 24,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3105",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 81,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3130",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 147,
+    "patch_lines": 31,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3043",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 50,
+    "patch_lines": 17,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_dev",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": false
+  },
+  {
+    "id": "rich_3067",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 100,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "discriminating",
+      "solvable",
+      "solvable_holdout",
+      "promotion_public",
+      "promotion"
+    ],
+    "s1_resolved": true,
+    "gold_solvable": true,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3006",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 112,
+    "patch_lines": 11,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "always"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": true,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3064",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 6,
+    "patch_lines": 26,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3063",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 1: Leaf Defect (Solvable)",
+    "words": 6,
+    "patch_lines": 20,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": true
+  },
+  {
+    "id": "rich_3061",
+    "repo": "Textualize/rich",
+    "cohort": "Cohort 5: Massive Refactor/Feature",
+    "words": 50,
+    "patch_lines": 191,
+    "num_files": 1,
+    "panels": [
+      "public_sound",
+      "never"
+    ],
+    "s1_resolved": null,
+    "gold_solvable": false,
+    "is_opaque": false
+  }
+]

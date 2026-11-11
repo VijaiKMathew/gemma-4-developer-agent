@@ -368,11 +368,15 @@ def _workspace_env(root: str, changed_py: list[str] | None = None) -> dict[str, 
     return {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": os.pathsep.join(paths)}
 
 
+TB_FRAME_RX = re.compile(r'File "([^"]+)", line (\d+)')
+
+
 def import_errors(root: str, changed_py: list[str]) -> tuple[list[str], list[str]]:
     """(errors caused by the change, other import failures) for up to IMPORT_MAX_MODULES changed modules."""
     caused, other = [], []
     env = _workspace_env(root, changed_py)
     mods = [(p, m) for p in changed_py if (m := importable(root, p))][:IMPORT_MAX_MODULES]
+    changed_set = set(changed_py)
     for path, mod in mods:
         cwd = os.path.join(root, "src") if path.startswith("src/") else root
         try:
@@ -384,13 +388,21 @@ def import_errors(root: str, changed_py: list[str]) -> tuple[list[str], list[str
         if r.returncode == 0:
             continue
         lines = r.stderr.strip().splitlines()
+        exc_line = lines[-1].strip()[:160] if lines else "ImportError"
+        loc = f"{path}:1"
+        for fpath, lineno in reversed(TB_FRAME_RX.findall(r.stderr)):
+            norm_f = fpath.replace(os.sep, "/")
+            matched = next((p for p in changed_set if norm_f == p or norm_f.endswith("/" + p)), None)
+            if matched:
+                loc = f"{matched}:{lineno}"
+                break
         tail = "\n    ".join(lines[-6:])
         missing = re.match(r"ModuleNotFoundError: No module named '([\w.]+)'", lines[-1] if lines else "")
         external = bool(missing) and not os.path.isdir(os.path.join(cwd, missing.group(1).split(".")[0]))
         # blame the change only when the traceback runs through a changed file and is not a missing third-party
         # package (an environment gap the hidden-test run does not have); otherwise it may be pre-existing
         through = any(p in r.stderr.replace(os.sep, "/") for p, _ in mods)
-        (caused if through and not external else other).append(f"import {mod}:\n    {tail}")
+        (caused if through and not external else other).append(f"import {mod} -> {loc}: {exc_line}\n    {tail}")
     return caused, other
 
 

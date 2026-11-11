@@ -6,3 +6,4 @@ date,experiment_id,config_hash,public_score,status,notes
 2026-11-07 03:40,S31,179c79392935,0.13,COMPLETE,"kernel v5; ARGON/FABLE v12 Top-10 Breakthrough: Lean-Fit 11.25h, AST+BM25 adaptive query fusion, 100% SOURCE OF #1 inlining, anti-oscillation"
 2026-11-08 07:31,S33,979a2326c06c,0.12,COMPLETE,"ref 58111354; kernel v6; S33 v13 Top-10 Champion: timeout_seconds=240, max_tool_calls=28, zero footer truncation, 100% File@1, pass-through demotion"
 2026-11-09 14:31,S38,2ccf2aca33d1,,PENDING,kernel v8; S38 Pure Clean S1 Engine + 240s Phase-2 timeout + proxy delegation rule
+2026-11-10,S39,ccbf066c7af1,,PENDING,L3 single-line file:linenum failed-import report in finalize.py/edit.py + L1 two-pass patch rule + v14 100% File@1 localizer (zero auto-smoke)

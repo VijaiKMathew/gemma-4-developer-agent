@@ -614,6 +614,7 @@ def compile_error(lines: list[str], rel: str) -> str | None:
 
 IMPORT_TIMEOUT_S = 20
 TB_FILE_RX = re.compile(r'^\s*File "([^"]+)", line \d+', re.M)
+TB_FRAME_RX = re.compile(r'^\s*File "([^"]+)", line (\d+)', re.M)
 
 
 def importable(root: str, path: str) -> str | None:
@@ -671,16 +672,18 @@ def import_warning(root: str, rel: str) -> str:
         r = subprocess.run([sys.executable, "-c", f"import {mod}"], cwd=cwd, env=env, capture_output=True,
                            text=True, errors="replace", timeout=IMPORT_TIMEOUT_S)
         lines = r.stderr.strip().splitlines()
-        frames = [f for f in TB_FILE_RX.findall(r.stderr) if not f.startswith("<")]  # skip <frozen importlib...>
+        frames = [(f, ln) for f, ln in TB_FRAME_RX.findall(r.stderr) if not f.startswith("<")]  # skip <frozen importlib...>
         # blame the edit only when the error is raised in this file (the innermost frame), not in a module it imports
-        if r.returncode == 0 or not lines or not frames or not ("/" + frames[-1].replace(os.sep, "/")).endswith("/" + rel):
+        if r.returncode == 0 or not lines or not frames or not ("/" + frames[-1][0].replace(os.sep, "/")).endswith("/" + rel):
             return ""
         missing = re.match(r"ModuleNotFoundError: No module named '([\w.]+)'", lines[-1])
         if missing and not os.path.isdir(os.path.join(cwd, missing.group(1).split(".")[0])):
             return ""
+        lineno = frames[-1][1]
+        exc_line = lines[-1].strip()[:160]
         prefixes = (cwd + os.sep, cwd.replace(os.sep, "/") + "/")  # show workspace-relative paths
         tail = "\n    ".join(ln.replace(prefixes[0], "").replace(prefixes[1], "")[:200] for ln in lines[-6:])
-        return (f"\nWARNING: import {mod} now fails, so every hidden test fails until this is fixed (unless the next "
+        return (f"\nWARNING: import {mod} now fails at {rel}:{lineno} ({exc_line}), so every hidden test fails until this is fixed (unless the next "
                 f"edit of this change fixes it):\n    {tail}")
     except Exception:  # timeout, no interpreter: the edit itself stands
         return ""

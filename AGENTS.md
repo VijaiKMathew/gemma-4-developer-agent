@@ -63,6 +63,9 @@ uv run python -m harness.mlx_eval --panel 5
 - `configs/panel.json` `promotion` has 52 tasks but 12 are fresh-development tasks with no competition snapshot and no `data/raw` row; run `promotion_public` (40) on 4xL4/kernels and keep the 12 as a documented gap until external snapshots are built.
 - Budget changes are prompt+script changes, not just `eval_config.yaml`: the lean bundle hardcodes 210 s flush advice in `edit.py`, `finalize.py`, and `localize.py`, so raising the cap without moving all three to 390 s still flushes early.
 
+- The 21-task local panel is NOT representative of the public 58-task set (S1 scores 0.762 locally vs 0.15 on Kaggle); never project public LB gains from it — treat it only as a single-draw regress-detector against S1's 0.762 baseline.
+- A promoted remediation must cite a concrete trace artifact (a per-task row in `results/kaggle_eval_*/agent_eval/per_task.jsonl`, a forum post, or a section of `reports/POST_OPS_REMEDIATION_AND_S38_REPORT.md`); parameter/profile knobs without a trace artifact were the driver of the S15→S33 regressions.
+
 ## What Worked
 
 - Before spending GPU quota, regrade a downloaded kernel `per_task.jsonl` with `uv run python -m harness.local_sandbox --regrade-kernel <results_dir>`; it reproduced S1 at 16/21 with 21/21 agreement locally.
