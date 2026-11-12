@@ -1,28 +1,31 @@
-# Scope: Interim Roadmap & Execution Checklist
+# Scope: Kaggle Gemma 4 Developer Agent Top 10 & #1 Strategy
 
 ## Objective
-Deliver an actionable, highly detailed interim guide in `reports/interim_action_plan.md` to guide actions while Kaggle quota is depleted before 00:00:00 UTC reset.
+Research and formulate an actionable strategy and technical roadmap to reach the Top 10 (score >= 0.24, ~14/58 tasks) and challenge #1 (score 0.29, ~17/58 tasks) on the Kaggle Gemma 4 Developer Agent leaderboard, saved to `reports/top10_leaderboard_strategy.md`.
 
 ## Architecture & Layout
-- Target deliverable: `reports/interim_action_plan.md`
+- Target deliverable: `reports/top10_leaderboard_strategy.md`
 - Referenced codebase artifacts:
-  - `paper/PAPER.md` (Paper Track draft)
-  - Candidates: S38, S36, S37, E23, E24 in `candidates/`
-  - Reports: `reports/goals/`, Phase 7 forensic findings, runs log `runs.csv`
-  - Harness/verification scripts: `harness/verify.py`, `harness/build_submission.py`, `harness/audit_config.py`, `harness/local_sandbox.py`
-  - Test suites: unit & regression tests
+  - `results/` (eval runs, per_task.jsonl, trace artifacts)
+  - `reports/POST_OPS_REMEDIATION_AND_S38_REPORT.md` (failure logs, remediation history)
+  - `runs.csv` (complete historical submission records)
+  - `candidates/` (S1 baseline champion, S15–S33, S38, S40 staged mechanisms)
+  - `AGENTS.md` (competition constraints, cluster limits, disproven arms)
+  - `configs/competition.json`, `configs/panel.json`
+  - `harness/` (build_submission, verify, audit_config, grade, local_sandbox)
+  - Offline SOTA SWE-agent literature & Kaggle benchmarks
 
 ## Feature Inventory & Requirements
 | # | Requirement | Description | Deliverable Section |
 |---|-------------|-------------|---------------------|
-| 1 | Paper Track Preparation | Detailed outline, experimental sections, figures/tables from Phase 7 findings for `paper/PAPER.md` ($35k prize, due 2026-11-12 23:59 UTC) | Section 1 |
-| 2 | Candidate Validation & Offline Benchmarking | Local/offline verification steps for frozen candidates S38, S36, S37, E23, E24 without Kaggle quota | Section 2 |
-| 3 | Submission Scheduling & Protocol | Step-by-step sequence, conditions, preflights for post-reset (00:00:00 UTC) submissions | Section 3 |
-| 4 | Chronological Action Checklist | Prioritized checklist partitioned into Before Reset (Interim) and After Reset (Submission Window) | Section 4 |
-| 5 | Non-Negotiable Safety & Guardrails | Absolute ban on unauthorized Kaggle submissions; preserving 483/483 passing tests and clean git tree | Section 5 |
+| 1 | R1: Leaderboard Gap Decomposition & Mathematical Budget Constraints | Mathematical breakdown of S1 (0.15, ~9/58) to Top 10 (0.24, ~14/58) and #1 (0.29, ~17/58) across 120-task cluster budget (worst_case_hours <= 11.5h). Per-task time/turn allocations, pass@k / single-draw distributions, regression risk. | Section 1 & 2 |
+| 2 | R2: Empirical Failure Forensics & Mechanism Trace Analysis | Root-cause analysis of S15–S33 regressions vs S1 citing repository trace artifacts (`results/`, `reports/`, `runs.csv`). Assessment of staged S40 candidate mechanisms (multi-file parallel variants, __all__ re-exports, untracked git cleanup, 240s Phase-2 timeout). | Section 3 |
+| 3 | R3: SOTA SWE-Agent Synthesis & Architectural Proposals | External SOTA SWE-agent techniques compatible with offline Kaggle environment & AGENTS.md rules. Concrete architectural proposals, marginal task gains, projected wall-clock runtimes. | Section 4 |
+| 4 | R4: Prioritized Technical Roadmap & Execution Plan | Ranked action plan, validation protocols, decision matrix, and risk mitigation strategies leading to Top 10 / #1 without violating constraints. | Section 5 & 6 |
+| 5 | Guardrail & Constraint Adherence | Zero edits to test files/configs; bundle < 3 GiB; zero live Kaggle submissions or remote GPU expenditures; 100% adherence to AGENTS.md. | Throughout |
 
 ## Verification Plan
-- Worker writes `reports/interim_action_plan.md`.
-- Reviewers verify completeness against all requirements and R1/R2 acceptance criteria.
-- Challengers empirically check offline validation command accuracy and consistency with codebase scripts.
-- Forensic auditor verifies zero Kaggle calls, clean git tree, 483 passing tests, and no cheating/mocking.
+- Worker writes `reports/top10_leaderboard_strategy.md`.
+- Reviewers verify strategic completeness, mathematical correctness, and R1-R4 acceptance criteria.
+- Challengers verify mathematical calculations (120-task budget <= 11.5h), empirical trace citation existence, and constraint compliance.
+- Forensic Auditor verifies zero illegal modifications, genuine implementation, and zero cheating.
