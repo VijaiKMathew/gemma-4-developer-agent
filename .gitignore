@@ -34,3 +34,9 @@ results/
 # Graphify knowledge graph (local, rebuilddable via graphify extract)
 graphify-out/
 .claude/
+
+# Security: Environment & Credentials
+.env
+.env.*
+*.env
+!*.env.example
