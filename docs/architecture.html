@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gemma 4 Developer Agent — Master Architecture, Data, Pipeline, Roadblocks &amp; Top-5 Playbook</title>
+  <style>
+    :root {
+      --bg-primary: #0b0f19;
+      --bg-secondary: #111827;
+      --bg-card: rgba(22, 31, 51, 0.78);
+      --bg-card-hover: rgba(30, 41, 59, 0.96);
+      --bg-code: #080c14;
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      --border-color: rgba(255, 255, 255, 0.09);
+      --border-highlight: rgba(56, 189, 248, 0.4);
+      --accent-cyan: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-emerald: #34d399;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-purple: #c084fc;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', Menlo, Consolas, monospace;
+      --sidebar-width: 300px;
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f8fafc;
+      --bg-secondary: #f1f5f9;
+      --bg-card: rgba(255, 255, 255, 0.96);
+      --bg-card-hover: #ffffff;
+      --bg-code: #0f172a;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --border-color: rgba(0, 0, 0, 0.1);
+      --border-highlight: rgba(2, 132, 199, 0.45);
+      --accent-cyan: #0284c7;
+      --accent-indigo: #4f46e5;
+      --accent-emerald: #059669;
+      --accent-amber: #d97706;
+      --accent-rose: #e11d48;
+      --accent-purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-family: var(--font-sans); background: var(--bg-primary); color: var(--text-primary); line-height: 1.62; }
+    body { display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden; }
+    a { color: var(--accent-cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { font-family: var(--font-mono); font-size: 0.84em; background: rgba(56, 189, 248, 0.1); color: var(--accent-cyan); padding: 2px 6px; border-radius: 4px; }
+    pre { font-family: var(--font-mono); font-size: 0.8rem; background: var(--bg-code); color: #e2e8f0; padding: 14px 16px; border-radius: 8px; border: 1px solid var(--border-color); overflow-x: auto; line-height: 1.55; }
+    pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+    #progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-indigo), var(--accent-emerald), var(--accent-amber));
+      width: 0%;
+      z-index: 9999;
+      transition: width 0.1s ease-out;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 1.02rem;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .app-layout { display: flex; max-width: 1680px; width: 100%; margin: 0 auto; flex: 1; }
+
+    aside {
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      padding: 22px 16px;
+      position: sticky;
+      top: 61px;
+      height: calc(100vh - 61px);
+      overflow-y: auto;
+      border-right: 1px solid var(--border-color);
+      display: none;
+    }
+    @media (min-width: 1060px) { aside { display: block; } }
+
+    aside nav ul { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+    aside nav a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      font-size: 0.81rem;
+      color: var(--text-secondary);
+      text-decoration: none;
+      border-radius: 6px;
+      transition: all 0.15s;
+    }
+    aside nav a:hover, aside nav a.active {
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.12);
+      font-weight: 600;
+    }
+    .nav-badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      background: var(--bg-secondary);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    main {
+      flex: 1;
+      padding: 32px 24px 72px;
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 54px;
+    }
+    @media (min-width: 768px) { main { padding: 40px 36px 80px; } }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 22px;
+      transition: all 0.2s ease-in-out;
+    }
+    .card-hover:hover {
+      border-color: var(--border-highlight);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 14px;
+      margin-bottom: 22px;
+    }
+    .section-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.86rem;
+      flex-shrink: 0;
+    }
+    .section-title { font-size: 1.42rem; font-weight: 700; color: var(--text-primary); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 14px; }
+    .kpi-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 18px; }
+    .kpi-label { font-size: 0.71rem; font-family: var(--font-mono); text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px; }
+    .kpi-value { font-size: 1.72rem; font-weight: 800; font-family: var(--font-mono); margin: 6px 0; color: var(--accent-emerald); }
+    .kpi-sub { font-size: 0.76rem; color: var(--text-secondary); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+
+    .table-container { width: 100%; overflow-x: auto; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card); }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
+    th { background: var(--bg-secondary); padding: 11px 14px; font-family: var(--font-mono); font-size: 0.73rem; text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--border-color); letter-spacing: 0.4px; }
+    td { padding: 11px 14px; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(56, 189, 248, 0.03); }
+
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 9999px; font-size: 0.73rem; font-family: var(--font-mono); font-weight: 600; text-decoration: none; }
+    .pill-cyan { background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan); border: 1px solid rgba(56, 189, 248, 0.3); }
+    .pill-emerald { background: rgba(52, 211, 153, 0.15); color: var(--accent-emerald); border: 1px solid rgba(52, 211, 153, 0.3); }
+    .pill-rose { background: rgba(244, 63, 94, 0.15); color: var(--accent-rose); border: 1px solid rgba(244, 63, 94, 0.3); }
+    .pill-amber { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); border: 1px solid rgba(245, 158, 11, 0.3); }
+    .pill-indigo { background: rgba(129, 140, 248, 0.15); color: var(--accent-indigo); border: 1px solid rgba(129, 140, 248, 0.3); }
+    .pill-purple { background: rgba(192, 132, 252, 0.15); color: var(--accent-purple); border: 1px solid rgba(192, 132, 252, 0.3); }
+
+    .diagram-container { width: 100%; overflow-x: auto; background: var(--bg-code); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px; }
+    .svg-diagram { width: 100%; min-width: 780px; height: auto; }
+    .svg-box { fill: #111827; stroke: rgba(255, 255, 255, 0.16); stroke-width: 1.5; rx: 8; }
+    .svg-box-cyan { fill: rgba(56, 189, 248, 0.12); stroke: #38bdf8; stroke-width: 2; rx: 8; }
+    .svg-box-emerald { fill: rgba(52, 211, 153, 0.12); stroke: #34d399; stroke-width: 2; rx: 8; }
+    .svg-box-purple { fill: rgba(192, 132, 252, 0.12); stroke: #c084fc; stroke-width: 2; rx: 8; }
+    .svg-box-amber { fill: rgba(245, 158, 11, 0.12); stroke: #f59e0b; stroke-width: 2; rx: 8; }
+    .svg-box-rose { fill: rgba(244, 63, 94, 0.12); stroke: #f43f5e; stroke-width: 2; rx: 8; }
+    .svg-text { fill: #f3f4f6; font-family: var(--font-sans); font-size: 12.5px; font-weight: 700; text-anchor: middle; }
+    .svg-subtext { fill: #9ca3af; font-family: var(--font-mono); font-size: 10.5px; text-anchor: middle; }
+    .svg-arrow { stroke: #38bdf8; stroke-width: 2; marker-end: url(#arrow-cyan); fill: none; }
+    .svg-arrow-emerald { stroke: #34d399; stroke-width: 2; marker-end: url(#arrow-emerald); fill: none; }
+    .svg-arrow-amber { stroke: #f59e0b; stroke-width: 2; stroke-dasharray: 4 3; marker-end: url(#arrow-amber); fill: none; }
+
+    .slider-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .slider-label { display: flex; justify-content: space-between; font-size: 0.82rem; font-family: var(--font-mono); color: var(--text-secondary); }
+    input[type=range] { width: 100%; accent-color: var(--accent-cyan); cursor: pointer; }
+    .sim-panel { background: var(--bg-code); border: 1px solid var(--border-color); border-radius: 10px; padding: 18px; color: #f3f4f6; }
+
+    .timeline { position: relative; padding-left: 24px; border-left: 2px solid var(--border-color); display: flex; flex-direction: column; gap: 18px; }
+    .timeline-node { position: relative; }
+    .timeline-dot { position: absolute; left: -31px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent-cyan); border: 2px solid var(--bg-primary); }
+
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .filter-btn { background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 6px 12px; border-radius: 6px; font-family: var(--font-mono); font-size: 0.76rem; cursor: pointer; }
+    .filter-btn.active { background: rgba(56, 189, 248, 0.16); color: var(--accent-cyan); border-color: var(--accent-cyan); font-weight: 700; }
+
+    ul.bullet-list { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--text-secondary); font-size: 0.88rem; }
+    ul.bullet-list li strong { color: var(--text-primary); }
+  </style>
+</head>
+<body>
+  <div id="progress-bar"></div>
+
+  <header>
+    <div class="brand">
+      <span>⚡ GEMMA-4-DEVELOPER-AGENT</span>
+      <span style="color: var(--text-muted)">/</span>
+      <span style="color: var(--text-primary); font-size: 0.9rem;">Master System Architecture &amp; Top-5 Strategy Dossier</span>
+    </div>
+    <div class="header-actions">
+      <span class="pill pill-emerald">Best Scored LB: S1 = 0.15 (9/58)</span>
+      <span class="pill pill-amber">In-Flight: S38 (ref 58167516, PENDING)</span>
+      <span class="pill pill-cyan">Staged Ready: S39 (sha256: ccbf066c7af1)</span>
+      <span class="pill pill-purple">Paper Deadline: 2026-11-12 | Code Lock: 2026-12-02</span>
+      <button onclick="toggleTheme()" class="pill pill-indigo" style="cursor: pointer;" title="Toggle Dark/Light Theme">🌓 Theme</button>
+    </div>
+  </header>
+
+  <div class="app-layout">
+    <aside>
+      <nav>
+        <p style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; letter-spacing: 0.5px;">Architecture &amp; Strategy Index</p>
+        <ul id="sidebar-nav">
+          <li><a href="#sec-00" class="active"><span class="nav-badge">00</span> Executive Overview &amp; KPIs</a></li>
+          <li><a href="#sec-01"><span class="nav-badge">01</span> Competition Mechanics &amp; LB</a></li>
+          <li><a href="#sec-02"><span class="nav-badge">02</span> Data, Panels &amp; Environments</a></li>
+          <li><a href="#sec-03"><span class="nav-badge">03</span> Bundle &amp; 4-Loop Architecture</a></li>
+          <li><a href="#sec-04"><span class="nav-badge">04</span> Skill Scripts Deep-Dive</a></li>
+          <li><a href="#sec-05"><span class="nav-badge">05</span> Build, Gate &amp; Eval Pipeline</a></li>
+          <li><a href="#sec-06"><span class="nav-badge">06</span> Submission Ledger (S1–S39)</a></li>
+          <li><a href="#sec-07"><span class="nav-badge">07</span> Why S15–S33 Regressed</a></li>
+          <li><a href="#sec-08"><span class="nav-badge">08</span> Current Roadblocks &amp; Fixes</a></li>
+          <li><a href="#sec-09"><span class="nav-badge">09</span> Interactive Budget &amp; LB Sim</a></li>
+          <li><a href="#sec-10"><span class="nav-badge">10</span> Next Steps (S38 → S41)</a></li>
+          <li><a href="#sec-11"><span class="nav-badge">11</span> Top-5 Leaderboard Playbook</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main>
+
+      <!-- 00. EXECUTIVE OVERVIEW & KPIS -->
+      <section id="sec-00">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+          <a href="https://www.kaggle.com/competitions/gemma-4-developer-agent" target="_blank" class="pill pill-cyan">Kaggle Featured Competition ($110k Total Prizes) ↗</a>
+          <a href="https://www.kaggle.com/competitions/gemma-4-developer-agent/leaderboard" target="_blank" class="pill pill-emerald">Official Public Leaderboard ↗</a>
+          <a href="https://www.kaggle.com/code/ryanholbrook/gemma-4-developer-agent-small-model-leaderboard" target="_blank" class="pill pill-purple">Small-Model Bonus Track ($10k) ↗</a>
+          <a href="https://www.kaggle.com/competitions/gemma-4-developer-agent-paper" target="_blank" class="pill pill-indigo">Paper Track ($35k) ↗</a>
+        </div>
+        <h1 style="font-size: 2.15rem; font-weight: 800; line-height: 1.22; margin-bottom: 12px; color: var(--text-primary);">
+          Gemma 4 Developer Agent — End-to-End Architecture, Data, Pipeline, Roadblocks &amp; Top-5 Roadmap
+        </h1>
+        <p style="color: var(--text-secondary); font-size: 1.02rem; max-width: 1020px; line-height: 1.65; margin-bottom: 24px;">
+          Complete engineering blueprint for our autonomous SWE-agent harness (`google-adk 1.36.1` + `swegemma 0.2.11` + `vllm 0.19.1` on 4× Nvidia L4 GPUs). Covers the repository layout, the 21-task gold-solvable panel and 25 scorer snapshots, the 4-loop container skill system (`localize.py`, `edit.py`, `finalize.py`), the forensic post-mortem on why `S15`–`S33` regressed from `0.15` to `0.10–0.13`, the active roadblocks we face today, and the concrete execution plan (`S38` → `S39` → `S40` → `S35` 8-min unlock → QAT LoRA) to reach the <strong>Top 5 (`0.25–0.29+`, 15–17/58 tasks)</strong>.
+        </p>
+
+        <div class="kpi-grid">
+          <div class="kpi-card card-hover">
+            <div class="kpi-label">Public LB Frontier vs Ours</div>
+            <div class="kpi-value" style="color: var(--accent-cyan);">0.15 <span style="font-size: 0.95rem; color: var(--text-muted);">/ 0.29 #1</span></div>
+            <div class="kpi-sub">S1 = 9/58 solved &bull; Top-10 = 0.24 (14/58) &bull; Top-5 = 0.25+ (15/58)</div>
+          </div>
+          <div class="kpi-card card-hover">
+            <div class="kpi-label">In-Flight &amp; Staged Queue</div>
+            <div class="kpi-value" style="color: var(--accent-amber);">S38 &rarr; S39</div>
+            <div class="kpi-sub">S38 (`ref 58167516`) PENDING &bull; S39 (`ccbf066c7af1`) Staged</div>
+          </div>
+          <div class="kpi-card card-hover">
+            <div class="kpi-label">v14 Localizer Benchmark</div>
+            <div class="kpi-value" style="color: var(--accent-emerald);">100.0% File@1</div>
+            <div class="kpi-sub">25/25 Snapshots &amp; 21/21 Solvable Panel &bull; 0% Footer Truncation</div>
+          </div>
+          <div class="kpi-card card-hover">
+            <div class="kpi-label">21-Task Solvable Panel</div>
+            <div class="kpi-value" style="color: var(--accent-indigo);">16 / 21 (76.2%)</div>
+            <div class="kpi-sub">Mean 201.9s/task (7.98h projected) &bull; 21/21 Local Regrade Parity</div>
+          </div>
+          <div class="kpi-card card-hover">
+            <div class="kpi-label">12h Scorer Budget Gate</div>
+            <div class="kpi-value" style="color: var(--accent-purple);">11.25h &le; 11.5h</div>
+            <div class="kpi-sub">5.0m / 28 calls / 80 turns / 240s Phase-2 Timeout (0 Warnings)</div>
+          </div>
+          <div class="kpi-card card-hover">
+            <div class="kpi-label">Verification Test Suite</div>
+            <div class="kpi-value" style="color: var(--accent-emerald);">483 / 483 PASS</div>
+            <div class="kpi-sub">61/61 Candidates Verified &bull; 42/42 Finalists Pre-Flight Ready</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 01. COMPETITION MECHANICS & LEADERBOARD -->
+      <section id="sec-01">
+        <div class="section-header">
+          <div class="section-num">01</div>
+          <h2 class="section-title">The Project &amp; Competition Mechanics: What We Are Solving</h2>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 20px;">
+          <div class="card card-hover" style="border-left: 4px solid var(--accent-cyan);">
+            <h3 style="font-size: 1.02rem; font-weight: 700; color: var(--accent-cyan); margin-bottom: 8px;">Competition Rules &amp; Scoring Container</h3>
+            <ul class="bullet-list">
+              <li><strong>Task Formulation:</strong> Upload a declarative <a href="https://google.github.io/adk-docs/" target="_blank">Google ADK (`1.36.1`)</a> agent bundle (`submission.zip` &lt; 3 GiB unpacked) that resolves real multi-file GitHub issues across ~120 hidden SWE-bench tasks (<strong>58 Public / 58 Private</strong> split; `configs/competition.json`).</li>
+              <li><strong>Hardware &amp; Inference Engine:</strong> Scored sequentially on <strong>4&times; Nvidia L4 GPUs</strong> (96 GB total VRAM) serving quantized Gemma 4 via `vllm 0.19.1` (`TP=4`, `max_model_len=32768`, `--tool-call-parser gemma4`, `--reasoning-parser gemma4`).</li>
+              <li><strong>Allowed Base Models (Pick Exactly 1 per Bundle):</strong>
+                <code>gemma-4-31b-it-qat-w4a16-ct</code> (Main Track),
+                <code>gemma-4-12b-it-qat-w4a16-ct</code>,
+                <code>gemma-4-e4b-it-qat-w4a16-ct</code> ($10k Small-Model Track), or
+                <code>gemma-4-e2b-it-qat-w4a16-ct</code>.
+              </li>
+              <li><strong>Two-Phase Task Grading (`swegemma 0.2.11`):</strong>
+                <strong>Phase 1 (Agent Loop)</strong> runs the agent inside an isolated git container until `submit_patch` is called or `max_time_minutes` / `max_tool_calls` / `max_turns` expires.
+                <strong>Phase 2 (Verification)</strong> resets the repo, applies the submitted patch + hidden gold test patch, and runs `FAIL_TO_PASS` and `PASS_TO_PASS` pytest suites under `timeout_seconds`. A task scores <code>1.0</code> iff 100% of both test suites pass.
+              </li>
+              <li><strong>Hard Wall-Clock Limit:</strong> All 120 tasks run sequentially inside a <strong>12.0-hour</strong> global container timeout. Exceeding 12.0 hours kills the entire submission with a `0.0` score.</li>
+            </ul>
+          </div>
+
+          <div class="card card-hover" style="border-left: 4px solid var(--accent-emerald);">
+            <h3 style="font-size: 1.02rem; font-weight: 700; color: var(--accent-emerald); margin-bottom: 8px;">Current Leaderboard Distribution (58-Task Public Split)</h3>
+            <p style="font-size: 0.86rem; color: var(--text-secondary); margin-bottom: 12px;">
+              Each resolved task on the 58-task public split adds <code>1 / 58 &approx; +0.01724</code> (+1.72% LB). Because identical bundles have a <strong>15% per-task flip rate</strong> (&sigma; &approx; 1.5–2.2 tasks per <a href="https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/747168" target="_blank">Discussion #747168</a>), public LB scores are best-of-many draws:
+            </p>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tier / Rank</th>
+                    <th>Public LB Score</th>
+                    <th>Solved / 58</th>
+                    <th>Delta vs Our S1 (9/58)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="pill pill-emerald">#1 Frontier (Yurnero)</span></td>
+                    <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-emerald);">0.29</td>
+                    <td style="font-family: var(--font-mono);">17 / 58</td>
+                    <td>+8 tasks (flat since Oct 29; <a href="https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/752848" target="_blank">#752848</a>)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="pill pill-cyan">Top 5 Cutoff (Target)</span></td>
+                    <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-cyan);">0.25 – 0.26</td>
+                    <td style="font-family: var(--font-mono);">15 / 58</td>
+                    <td><strong>+6 tasks over S1</strong> (+0.10 LB)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="pill pill-indigo">Top 10 Gold Cutoff (#2–#9)</span></td>
+                    <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-indigo);">0.24</td>
+                    <td style="font-family: var(--font-mono);">14 / 58</td>
+                    <td><strong>+5 tasks over S1</strong> (+0.09 LB)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="pill pill-purple">Ranks #10–#70+ Cluster</span></td>
+                    <td style="font-family: var(--font-mono);">0.22</td>
+                    <td style="font-family: var(--font-mono);">13 / 58</td>
+                    <td>+4 tasks over S1</td>
+                  </tr>
+                  <tr>
+                    <td><span class="pill pill-amber">Modal Public Baseline</span></td>
+                    <td style="font-family: var(--font-mono);">0.17</td>
+                    <td style="font-family: var(--font-mono);">10 / 58</td>
+                    <td>+1 task over S1 (806 teams)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="pill pill-rose">Our Scored Champion (S1)</span></td>
+                    <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-rose);">0.15</td>
+                    <td style="font-family: var(--font-mono);">9 / 58</td>
+                    <td>Baseline (`ref 57951601`, 60s timeout cap)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="pill pill-purple">$10k Small-Model Leader (E4B)</span></td>
+                    <td style="font-family: var(--font-mono); color: var(--accent-purple);">0.06 – 0.10</td>
+                    <td style="font-family: var(--font-mono);">3 – 6 / 58</td>
+                    <td>Tracked on <a href="https://www.kaggle.com/code/ryanholbrook/gemma-4-developer-agent-small-model-leaderboard" target="_blank">Holbrook's LB</a></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02. DATA, PANELS & ENVIRONMENTS -->
+      <section id="sec-02">
+        <div class="section-header">
+          <div class="section-num" style="background: rgba(129, 140, 248, 0.15); color: var(--accent-indigo);">02</div>
+          <h2 class="section-title">The Data, Evaluation Panels &amp; Environment Artifacts</h2>
+        </div>
+
+        <p style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 18px;">
+          Unlike standard tabular competitions with static CSV folds, our data layer (`data/` and `configs/`) consists of SWE-bench repository snapshots, pre-built offline wheelhouses, ATIF v1.7 trajectory logs, and stratified evaluation panels.
+        </p>
+
+        <div class="table-container" style="margin-bottom: 20px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Data / Config Asset</th>
+                <th>Location in Repo</th>
+                <th>Size / Count</th>
+                <th>Role in Pipeline &amp; Critical Quirks</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-cyan);">Public Reference Pool</td>
+                <td><code>data/raw/tasks.jsonl</code> &amp; <code>configs/panel.json</code></td>
+                <td>129 tasks (1.98 MB)</td>
+                <td>Derived from SWE-rebench-V2. Partitioned into <strong>114 sound</strong>, <strong>40 discriminating</strong>, 10 always-solved, and 64 never-solved tasks. Note: `promotion` lists 52 tasks, where 12 are fresh-dev tasks without competition snapshots (`promotion_public` = 40).</td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-emerald);">21-Task Gold-Solvable Panel</td>
+                <td><code>configs/panel_solvable.json</code></td>
+                <td>21 tasks (9 <code>fastapi</code>, 11 <code>rich</code>, 1 <code>requests</code>)</td>
+                <td>Verified solvable on 4&times;L4 via `--gold-only` pass (`build/kernel_gold_s1/agent_eval/summary.json`). `S1` solves <strong>16/21 (76.2%)</strong> (`results/kaggle_eval_S1`). Used strictly as a local/kernel regression detector, NOT a linear public LB estimator.</td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-indigo);">25 Scorer-Like Snapshots &amp; 5 Local Tarballs</td>
+                <td><code>data/snapshots/</code> &amp; <code>data/envs/</code></td>
+                <td>5 `.tgz` archives (~396 MB) + 25 AST snapshots</td>
+                <td>Local tarballs cover `fastapi_13207` (228 MB), `rich_2725` (92 MB), `requests_7427` (37 MB), `requests_7315` (37 MB), and `httpx_3672` (1.6 MB). Used for sub-second `localize.py` File@1 benchmarking (<strong>25/25 = 100.0%</strong>) and local sandbox smoke grading.</td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-amber);">Official Compiler Wheelhouse</td>
+                <td><code>data/wheels/</code> &amp; <code>third_party/venv/</code></td>
+                <td>4 official `.whl` packages</td>
+                <td>Contains `adk_submission 0.2.13`, `swegemma 0.2.11`, and `google-adk 1.36.1`. Every candidate bundle must pass `harness/official_check.py` against this exact wheelhouse before freezing.</td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-rose);">Wheel Shadowing &amp; Empty-Patch Contamination</td>
+                <td><code>harness/panel.py</code> (`EMPTY_PATCH_TASKS`)</td>
+                <td>4 contaminated public tasks</td>
+                <td>In the scorer's `SubprocessManager`, pre-installed wheels (`rich-15.0.0` post-cutoff leak, `requests`) sit in `site-packages` ahead of `/workspace` (<a href="https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/747248" target="_blank">Discussion #747248</a>). Four tasks (`requests_7309`, `requests_7315`, `requests_7427`, `rich_3468`) pass on an empty patch and are blacklisted from promotion/SFT.</td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-purple);">ATIF v1.7 Kernel Trajectories</td>
+                <td><code>results/kaggle_eval_S1/agent_eval/per_task.jsonl</code></td>
+                <td>21 full multi-turn traces</td>
+                <td>Ground-truth 4&times;L4 execution traces. Regradable offline in 6 seconds via `uv run python -m harness.local_sandbox --regrade-kernel results/kaggle_eval_S1` with <strong>21/21 (100%)</strong> scoring agreement.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card" style="border-left: 4px solid var(--accent-amber);">
+          <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--accent-amber); margin-bottom: 8px;">🔍 Detailed Breakdown of the 21-Task Gold-Solvable Dev Panel (`S1` = 16/21 Solved, 5 Failed)</h4>
+          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 10px;">
+            Every remediation in `S36`–`S39` is anchored to a specific trace failure among the 5 tasks `S1` missed on the 21-task 4&times;L4 panel:
+          </p>
+          <div class="grid-3">
+            <div style="background: var(--bg-code); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+              <div style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-emerald); font-weight: 700; margin-bottom: 4px;">✔ 16 Solved by S1 (`0.762`)</div>
+              <p style="font-size: 0.78rem; color: var(--text-secondary); font-family: var(--font-mono);">
+                fastapi_11194, fastapi_13537, fastapi_14463, fastapi_14492, fastapi_14616, fastapi_5077, fastapi_9425, fastapi_9555, requests_6644, rich_2725, rich_2943, rich_3043, rich_3067, rich_3454, rich_3718, rich_3882
+              </p>
+            </div>
+            <div style="background: var(--bg-code); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+              <div style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-rose); font-weight: 700; margin-bottom: 4px;">✘ 3 Horizon / Docstring Timeouts</div>
+              <p style="font-size: 0.8rem; color: var(--text-secondary);">
+                <strong><code>fastapi_14873</code>:</strong> `APIRouter.__init__` has 209 lines of `Doc()` annotations before code; S1 spent 20 calls scrolling and timed out at 304.5s &rarr; <em>Fixed via `[body:950-998]` slicing</em>.<br>
+                <strong><code>rich_3506</code> &amp; <code>rich_3521</code>:</strong> Timed out at 302s with 0 edits due to late localization &rarr; <em>Fixed via dual `SOURCE OF #1/#2` inlining &amp; 28-call cap</em>.
+              </p>
+            </div>
+            <div style="background: var(--bg-code); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+              <div style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-amber); font-weight: 700; margin-bottom: 4px;">✘ 2 Logic / Proxy Misses</div>
+              <p style="font-size: 0.8rem; color: var(--text-secondary);">
+                <strong><code>rich_3676</code>:</strong> Plural/exception query missed `rich/traceback.py` and submitted with 0 pytest runs &rarr; <em>Fixed via plural stemmer &amp; `Exception.__\w+__` anchor</em>.<br>
+                <strong><code>rich_4077</code>:</strong> `FileProxy` inherits `io.TextIOBase.isatty` (which returns `False` instead of raising `AttributeError`, bypassing `__getattr__`) &rarr; <em>Fixed via Proxy Delegation rule in `system.md`</em>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03. BUNDLE & 4-LOOP ARCHITECTURE -->
+      <section id="sec-03">
+        <div class="section-header">
+          <div class="section-num" style="background: rgba(52, 211, 153, 0.15); color: var(--accent-emerald);">03</div>
+          <h2 class="section-title">System Architecture: Declarative ADK Bundle &amp; 4-Loop Feedback Engine</h2>
+        </div>
+
+        <p style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 16px;">
+          Our submission bundle (`submission/` and frozen candidates in `candidates/S*/bundle`) uses a single declarative `LlmAgent` with 4 native container tools and 3 specialized Python skill scripts (`localize.py`, `edit.py`, `finalize.py`) that execute inside `/workspace` via `run_command` or `run_skill_script`.
+        </p>
+
+        <div class="diagram-container" style="margin-bottom: 22px;">
+          <svg class="svg-diagram" viewBox="0 0 980 290" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+              </marker>
+              <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+              </marker>
+              <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+              </marker>
+            </defs>
+
+            <!-- Outer Box: ADK Orchestrator -->
+            <rect x="15" y="15" width="950" height="72" class="svg-box-cyan" />
+            <text x="490" y="42" class="svg-text">Single Declarative ADK LlmAgent (agent.yaml) — gemma-4-31b-it-qat-w4a16-ct (or E4B + swe_lora)</text>
+            <text x="490" y="64" class="svg-subtext">Sampler: T=0.2 (or 1.0), top_p=1.0, out=8192, think=4096, include_thoughts=true | Budget: 5.0m / 28 calls / 80 turns / 240s</text>
+
+            <!-- Arrows down to 4 Loops -->
+            <line x1="135" y1="87" x2="135" y2="125" class="svg-arrow" />
+            <line x1="370" y1="87" x2="370" y2="125" class="svg-arrow" />
+            <line x1="610" y1="87" x2="610" y2="125" class="svg-arrow" />
+            <line x1="845" y1="87" x2="845" y2="125" class="svg-arrow-emerald" />
+
+            <!-- Loop L1 -->
+            <rect x="20" y="128" width="225" height="135" class="svg-box-cyan" />
+            <text x="132" y="154" class="svg-text">Loop L1: localize.py (Turn 1)</text>
+            <text x="132" y="176" class="svg-subtext">AST + BM25 + Ident/Lit RRF</text>
+            <text x="132" y="194" class="svg-subtext">[body:start-end] Docstring Skip</text>
+            <text x="132" y="212" class="svg-subtext">Inline SOURCE OF #1 &amp; #2</text>
+            <text x="132" y="230" class="svg-subtext">100% File@1 (25/25 &amp; 21/21)</text>
+            <text x="132" y="248" class="svg-subtext">Installs /workspace/.git/swe/edit.py</text>
+
+            <line x1="245" y1="195" x2="265" y2="195" class="svg-arrow" />
+
+            <!-- Loop L2 -->
+            <rect x="265" y="128" width="220" height="135" class="svg-box-purple" />
+            <text x="375" y="154" class="svg-text">Loop L2: edit.py (Call 2–5)</text>
+            <text x="375" y="176" class="svg-subtext">Heredoc SEARCH / REPLACE</text>
+            <text x="375" y="194" class="svg-subtext">6-Tier Matcher (Fuzzy &ge;0.92)</text>
+            <text x="375" y="212" class="svg-subtext">ast.parse + Undef Name Check</text>
+            <text x="375" y="230" class="svg-subtext">Anti-Oscillation Hash Guard</text>
+            <text x="375" y="248" class="svg-subtext">Two-Pass Patch Review (NOW)</text>
+
+            <line x1="485" y1="195" x2="505" y2="195" class="svg-arrow" />
+
+            <!-- Loop L3 -->
+            <rect x="505" y="128" width="220" height="135" class="svg-box-amber" />
+            <text x="615" y="154" class="svg-text">Loop L3: Targeted Verify</text>
+            <text x="615" y="176" class="svg-subtext">PYTHONPATH=/workspace/src:...</text>
+            <text x="615" y="194" class="svg-subtext">L3 file:lineno Import Pinpoint</text>
+            <text x="615" y="212" class="svg-subtext">Targeted pytest &lt;test&gt; -k &lt;fn&gt;</text>
+            <text x="615" y="230" class="svg-subtext">Zero Unconditional Auto-Smoke</text>
+            <text x="615" y="248" class="svg-subtext">Prevents False-Pass Aborts</text>
+
+            <line x1="725" y1="195" x2="745" y2="195" class="svg-arrow-emerald" />
+
+            <!-- Loop L4 -->
+            <rect x="745" y="128" width="220" height="135" class="svg-box-emerald" />
+            <text x="855" y="154" class="svg-text">Loop L4: finalize.py &amp; Submit</text>
+            <text x="855" y="176" class="svg-subtext">Reverts Protected Test/Configs</text>
+            <text x="855" y="194" class="svg-subtext">Purges Untracked *_repro* Files</text>
+            <text x="855" y="212" class="svg-subtext">Single-Line Import Error Check</text>
+            <text x="855" y="230" class="svg-subtext">Empty-Diff Recovery Hint</text>
+            <text x="855" y="248" class="svg-subtext">submit_patch() &rarr; 240s Phase-2</text>
+          </svg>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h4 style="font-size: 0.96rem; font-weight: 700; color: var(--accent-cyan); margin-bottom: 10px;">Shipped Bundle Structure (`submission/` &amp; `candidates/S39/bundle`)</h4>
+            <pre><code>submission.zip (46,710 B zipped / 141,252 B unpacked, byte-reproducible)
+├── agent.yaml                       # Single LlmAgent declaration
+│     model: gemma-4-31b-it-qat-w4a16-ct
+│     instruction: !include prompts/system.md
+│     tools: [run_command, read_file, get_status, submit_patch]
+│     skills: [skills/swe]
+├── eval_config.yaml                 # Runtime &amp; Phase-2 verification caps
+│     max_time_minutes: 5.0          # 120 * 5.5m + 15m = 11.25h &lt;= 11.5h gate
+│     timeout_seconds: 240           # 4.0m Phase-2 PASS_TO_PASS grading budget
+│     max_tool_calls: 28             # +8 calls headroom over S1 (20)
+│     max_turns: 80
+├── configs/sampling.yaml            # Proven Sampler Regime (0 audit warnings)
+│     temperature: 0.2               # (1.0 + top_k: 64 in S37/S34 decorrelated arm)
+│     top_p: 1.0                     # Monotonic winner in 376-run sweep (#755066)
+│     max_output_tokens: 8192
+│     thinking_budget: 4096
+│     include_thoughts: true         # False costs -16/129 solves!
+├── prompts/system.md                # 7,888 chars (S39) / 7,981 chars (S38), 0 backticks
+└── skills/swe/
+    ├── SKILL.md                     # 2,331 chars, 0 backticks
+    └── scripts/
+        ├── localize.py              # ~52 KB: v14 AST+BM25 RRF + dual SOURCE inliner
+        ├── edit.py                  # ~49 KB: 6-tier heredoc editor + L3 import check
+        └── finalize.py              # ~25 KB: test-revert guard + L3 import check</code></pre>
+          </div>
+
+          <div class="card">
+            <h4 style="font-size: 0.96rem; font-weight: 700; color: var(--accent-purple); margin-bottom: 10px;">Why Container Scripts Outperform Native ADK Tooling</h4>
+            <ul class="bullet-list">
+              <li><strong>Bypasses `vllm 0.19.1` `gemma4` Tool-Call Parser Splits:</strong> Native `edit_file` calls fail <strong>25.6% of the time (60/234 calls)</strong> when an argument ends with a backtick <code>`</code> or contains triple quotes (<a href="https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/747519" target="_blank">Discussion #747519</a>). Routing all edits through `python3 /workspace/.git/swe/edit.py` via bash heredocs (`&lt;&lt;'SWE_EOF'`) completely eliminates JSON/backtick parser corruption and strip-backtick prompt rules keep `system.md` at <strong>0 backticks</strong>.</li>
+              <li><strong>Saves 2–4 Exploration Tool Calls on Turn 1:</strong> `read_file` truncates at 150 lines. Running `localize.py` on Turn 1 builds an AST symbol index of the entire repository in &lt;0.6s, prints the exact executable body window (`SOURCE OF #1` and `SOURCE OF #2`), and installs `/workspace/.git/swe/edit.py` and `finalize.py` so the agent can edit immediately on <strong>Call 2</strong>.</li>
+              <li><strong>Protects Against Protected-File &amp; Scratch-File Disqualification:</strong> Modifying any test file (`tests/**`, `conftest.py`, `pyproject.toml`, `tox.ini`) or leaving untracked reproduction scripts (`reproduce_issue.py`, `test_repro.py`) corrupts `git diff HEAD`. `edit.py` blocks protected paths upfront and `finalize.py` automatically runs `git checkout --` on protected files and deletes untracked scratch files before `submit_patch`.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04. SKILL SCRIPTS DEEP-DIVE -->
+      <section id="sec-04">
+        <div class="section-header">
+          <div class="section-num" style="background: rgba(192, 132, 252, 0.15); color: var(--accent-purple);">04</div>
+          <h2 class="section-title">Container Skill Scripts Deep-Dive (`localize.py`, `edit.py`, `finalize.py`, `system.md`)</h2>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th>Core Algorithms &amp; Data Structures</th>
+                <th>Key Engineering Safeguards (v14 / S38–S39)</th>
+                <th>Verified Metric / Invariant</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-cyan);">1. `localize.py`<br><span style="font-size: 0.74rem; color: var(--text-muted);">(52 KB, Loop L1)</span></td>
+                <td>
+                  <strong>4-Signal Reciprocal Rank Fusion (RRF):</strong><br>
+                  1. Symbol BM25 (`rank_bm25_sym`) over AST `qual`, `sig`, `doc`, `calls[:24]`, `attrs[:32]`, `raises`, ` literals`.<br>
+                  2. File-level BM25 (`rank_bm25_file`).<br>
+                  3. Identifier &amp; CamelCase/snake_case stem matching (`rank_ident` with `bm_qual_scores` guard).<br>
+                  4. Exact backticked/quoted literal &amp; traceback frame matching (`rank_literals`).
+                </td>
+                <td>
+                  &bull; <code>Sym.body_start</code> skips multi-hundred-line docstrings (`fastapi_14873`) while preserving `; sig: {s.sig}` in the header.<br>
+                  &bull; <code>_is_overload_stub()</code> filters out `@typing.overload` stubs.<br>
+                  &bull; <code>_is_passthrough_fn()</code> demotes submodule wrapper dispatchers (`fastapi_13207`).<br>
+                  &bull; Plural-to-singular stemmer + `Exception.__\w+__` -> `traceback` anchor (`rich_3676`).<br>
+                  &bull; Adaptive window trimming (`MAX_OUT_CHARS=5200`, `SOURCE_MAX_CHARS=3400`) guarantees `SOURCE OF #1/#2` and `RELATED TESTS:` never truncate.<br>
+                  &bull; Preserves enclosing class names on `ClassName.__init__` in `related_tests()`.
+                </td>
+                <td>
+                  <span class="pill pill-emerald">25/25 (100%) Snapshot File@1</span><br><br>
+                  <span class="pill pill-cyan">21/21 (100%) Solvable File@1</span><br><br>
+                  <span class="pill pill-indigo">0/25 (0%) Footer Truncation</span>
+                </td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-purple);">2. `edit.py`<br><span style="font-size: 0.74rem; color: var(--text-muted);">(49 KB, Loop L2/L3)</span></td>
+                <td>
+                  <strong>6-Tier Cascading Block Matcher:</strong><br>
+                  Tier 1: Exact substring match.<br>
+                  Tier 2: Trailing-whitespace-stripped match.<br>
+                  Tier 3: Relative indentation auto-realigned match.<br>
+                  Tier 4: Blank-line-collapsed match.<br>
+                  Tier 5: Backslash-escape-normalized match.<br>
+                  Tier 6: `difflib.SequenceMatcher` fuzzy anchor (&ge;0.92 multi-line, &ge;0.94 single-line &ge;24 chars).
+                </td>
+                <td>
+                  &bull; In-memory `ast.parse()` + `compile()` syntax gate before disk write.<br>
+                  &bull; `edit_undef_warning()` AST scope analyzer catches missing imports immediately on edit (`rich_4070`).<br>
+                  &bull; `check_oscillation()` hashes file states in `.git/swe/traces/edit_hashes.txt` to block $A \to B \to A$ revert cycles.<br>
+                  &bull; `.git/swe_failed_journal` blocks repeating identical failed edits.<br>
+                  &bull; <strong>L3 Single-Line Import Pinpointing (`S39`):</strong> `import_warning()` prepends `/workspace/src:/workspace` to `PYTHONPATH` and extracts `{file}:{lineno}: {ExcType}: {msg}` via `TB_FRAME_RX`.<br>
+                  &bull; `SWE_ENABLE_AUTO_SMOKE` disabled by default (zero false-pass confidence).
+                </td>
+                <td>
+                  <span class="pill pill-emerald">0% Parser Backtick Splits</span><br><br>
+                  <span class="pill pill-cyan">&lt;15ms AST Validation</span><br><br>
+                  <span class="pill pill-amber">0 Cyclic Revert Loops</span>
+                </td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-emerald);">3. `finalize.py`<br><span style="font-size: 0.74rem; color: var(--text-muted);">(25 KB, Loop L4)</span></td>
+                <td>
+                  <strong>Pre-Submission Hygiene &amp; Integrity Arbiter:</strong><br>
+                  1. Reverts any modified test/config file matching `PROTECTED`.<br>
+                  2. Removes untracked scratch/repro files matching `SCRATCH` (`\w+_repro\w*`).<br>
+                  3. Compiles and imports all modified Python modules under `_workspace_env(root)`.
+                </td>
+                <td>
+                  &bull; Reports exact `file:lineno` if any modified module fails import on finalize (`S39` L3 lever).<br>
+                  &bull; `empty_patch_recovery_hint()` prints cached `SOURCE OF #1` from `.git/swe/traces/localize.txt` if `git diff HEAD` is empty.<br>
+                  &bull; Normalizes trailing newlines so `git diff` applies cleanly during Phase-2 verification.
+                </td>
+                <td>
+                  <span class="pill pill-emerald">100% Protected-File Safety</span><br><br>
+                  <span class="pill pill-cyan">0 Untracked Scratch Leaks</span>
+                </td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-amber);">4. `prompts/system.md`<br><span style="font-size: 0.74rem; color: var(--text-muted);">(7,888 chars in S39)</span></td>
+                <td>
+                  <strong>5-Step Execution Contract:</strong><br>
+                  Step 1: Localize (`localize.py`).<br>
+                  Step 2: Edit early (by Call 5–7; never exceed 3 consecutive reads).<br>
+                  Step 3: Two-Pass Patch Check (Pass A minimal diff &rarr; Pass B inspect `NOW` lines).<br>
+                  Step 4: Targeted single-file `pytest` (`timeout 60`).<br>
+                  Step 5: `finalize.py` &rarr; `submit_patch`.
+                </td>
+                <td>
+                  &bull; <strong>Anti-Echo / Concise-Thought Rule:</strong> Keep thoughts &lt;180 words; never quote or restate code just read (saves 60–104s of decode time per task; <a href="https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/755291" target="_blank">#755291</a>).<br>
+                  &bull; <strong>Proxy Delegation Rule:</strong> Explicitly define `def isatty(self)` on stream proxies inheriting `io.TextIOBase` (`rich_4077`).<br>
+                  &bull; <strong>Compaction-Safe Size:</strong> Trimmed from 10,722 chars (`S33`) to 7,888 chars (`S39`) with <strong>0 backticks</strong>.
+                </td>
+                <td>
+                  <span class="pill pill-emerald">&lt;8,000 Chars (Compaction Safe)</span><br><br>
+                  <span class="pill pill-cyan">0 Backticks in Prompt</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 05. BUILD, GATE & EVAL PIPELINE -->
+      <section id="sec-05">
+        <div class="section-header">
+          <div class="section-num" style="background: rgba(245, 158, 11, 0.15); color: var(--accent-amber);">05</div>
+          <h2 class="section-title">End-to-End Build, Verification &amp; Submission Pipeline (`harness/` &amp; `harness2/`)</h2>
+        </div>
+
+        <div class="diagram-container" style="margin-bottom: 20px;">
+          <svg class="svg-diagram" viewBox="0 0 980 185" xmlns="http://www.w3.org/2000/svg">
+            <rect x="15" y="35" width="175" height="110" class="svg-box" />
+            <text x="102" y="68" class="svg-text">1. Source Tree</text>
+            <text x="102" y="90" class="svg-subtext">submission/ or</text>
+            <text x="102" y="108" class="svg-subtext">submission-e4b/</text>
+            <text x="102" y="126" class="svg-subtext">PYTHONDONTWRITEBYTECODE</text>
+
+            <line x1="190" y1="90" x2="220" y2="90" class="svg-arrow" />
+
+            <rect x="220" y="35" width="185" height="110" class="svg-box-cyan" />
+            <text x="312" y="68" class="svg-text">2. build_submission.py</text>
+            <text x="312" y="90" class="svg-subtext">7-Ext Allowlist &amp; Schema</text>
+            <text x="312" y="108" class="svg-subtext">12h Gate (11.25h &le; 11.5h)</text>
+            <text x="312" y="126" class="svg-subtext">Official ADK 1.36.1 Compile</text>
+
+            <line x1="405" y1="90" x2="435" y2="90" class="svg-arrow" />
+
+            <rect x="435" y="35" width="180" height="110" class="svg-box-purple" />
+            <text x="525" y="68" class="svg-text">3. Audit &amp; Loop Gate</text>
+            <text x="525" y="90" class="svg-subtext">audit_config.py (0 warns)</text>
+            <text x="525" y="108" class="svg-subtext">loop_engineering.py</text>
+            <text x="525" y="126" class="svg-subtext">local_sandbox.py (16/21)</text>
+
+            <line x1="615" y1="90" x2="645" y2="90" class="svg-arrow" />
+
+            <rect x="645" y="35" width="155" height="110" class="svg-box-amber" />
+            <text x="722" y="68" class="svg-text">4. SHA256 Freeze</text>
+            <text x="722" y="90" class="svg-subtext">candidates/&lt;TAG&gt;/</text>
+            <text x="722" y="108" class="svg-subtext">MANIFEST.json</text>
+            <text x="722" y="126" class="svg-subtext">Immutable Tag Lock</text>
+
+            <line x1="800" y1="90" x2="830" y2="90" class="svg-arrow-emerald" />
+
+            <rect x="830" y="35" width="135" height="110" class="svg-box-emerald" />
+            <text x="897" y="68" class="svg-text">5. submit.py</text>
+            <text x="897" y="90" class="svg-subtext">1-Pending Guard</text>
+            <text x="897" y="108" class="svg-subtext">CPU Kernel Push</text>
+            <text x="897" y="126" class="svg-subtext">runs.csv Ledger</text>
+          </svg>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--accent-amber); margin-bottom: 10px;">7-Stage Automated Validation Gates (`harness/`)</h4>
+            <ul class="bullet-list">
+              <li><strong>Gate 1 — Extension &amp; Hygiene Guard (`build_submission.py`):</strong> Unpacked size &lt; 3 GiB; only `.yaml .yml .md .txt .py .json .safetensors` allowed; zero symlinks, hidden files, or `__pycache__`.</li>
+              <li><strong>Gate 2 — Model &amp; Sampler Schema (`audit_config.py`):</strong> Exactly one model from `configs/competition.json`; validates `temperature`, `top_p=1.0`, `max_output_tokens=8192`, `thinking_budget=4096`, `include_thoughts=true` with <strong>0 warnings</strong>.</li>
+              <li><strong>Gate 3 — Wall-Clock Budget Gate (`submit.py::budget_gate`):</strong> Enforces <code>120 &times; (max_time_minutes + 0.5) + 15 &le; 11.5h</code> (`5.0m` = `11.25h` passes unconditionally; `8.0m` = `17.25h` requires a matching 4&times;L4 `summary.json` projecting &le; `11.0h`).</li>
+              <li><strong>Gate 4 — Official Compiler Check (`official_check.py`):</strong> Compiles the bundle inside the isolated `third_party/venv` running `adk_submission 0.2.13`, `swegemma 0.2.11`, and `google-adk 1.36.1`.</li>
+              <li><strong>Gate 5 — Closed-Loop &amp; Snapshot Benchmark (`loop_engineering.py`):</strong> Verifies <strong>25/25 (100%)</strong> Snapshot `File@1`, <strong>21/21 (100%)</strong> Solvable `File@1`, <strong>0%</strong> footer truncation, and `all_loops_verified: true`.</li>
+              <li><strong>Gate 6 — Cryptographic Freeze (`candidates/<TAG>/MANIFEST.json`):</strong>Deterministic zip timestamps and LF line endings produce a reproducible SHA-256; once frozen, a tag can never be overwritten with a different hash.</li>
+              <li><strong>Gate 7 — Single-Pending Submission Guard (`submit.py` &amp; `runs.csv`):</strong> Checks Kaggle CLI &amp; `runs.csv` to ensure no submission is currently `PENDING` before materializing the zip via `kernels/submit/submit.ipynb`.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--accent-cyan); margin-bottom: 10px;">Essential Operator Command Reference</h4>
+            <pre><code># 1. Run full unit &amp; contract test suite (483 tests, zero bytecode pollution)
+PYTHONDONTWRITEBYTECODE=1 uv run pytest -q
+
+# 2. Build, official-compile &amp; freeze a candidate bundle
+PYTHONDONTWRITEBYTECODE=1 uv run python -m harness.build_submission --tag S39
+
+# 3. Audit sampler, timeout &amp; prompt invariants (must return 0 warnings)
+uv run python -m harness.audit_config candidates/S39/bundle
+
+# 4. Run 4-loop verification + 25-snapshot &amp; 21-panel File@1 audit
+uv run python -m harness.loop_engineering --bundle candidates/S39/bundle
+
+# 5. Regrade 4xL4 kernel traces locally in 6 seconds (21/21 parity)
+uv run python -m harness.local_sandbox --regrade-kernel results/kaggle_eval_S1
+
+# 6. Verify all 61 frozen candidates &amp; 42 finalists pre-flight status
+uv run python -m harness.verify
+uv run python -m harness.finals_check
+
+# 7. Sync Kaggle leaderboard status &amp; submit when queue is clear
+uv run python -m harness.sync
+uv run python -m harness.submit --tag S39</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06. SUBMISSION LEDGER (S1-S39 & E1-E24) -->
+      <section id="sec-06">
+        <div class="section-header">
+          <div class="section-num" style="background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan);">06</div>
+          <h2 class="section-title">Complete Submission &amp; Finalist Ledger (`S1`–`S39` &amp; `E1`–`E24`)</h2>
+        </div>
+
+        <div class="filter-bar">
+          <button class="filter-btn active" onclick="filterLedger('all', this)">All Key Candidates</button>
+          <button class="filter-btn" onclick="filterLedger('scored', this)">Scored on Kaggle LB</button>
+          <button class="filter-btn" onclick="filterLedger('active', this)">In-Flight &amp; Staged (S36–S39)</button>
+          <button class="filter-btn" onclick="filterLedger('small', this)">Small-Model Bonus Track (E4B)</button>
+        </div>
+
+        <div class="table-container">
+          <table id="ledger-table">
+            <thead>
+              <tr>
+                <th>Tag</th>
+                <th>Date / Ref</th>
+                <th>Base Model</th>
+                <th>Budget (`min/calls/turns/timeout`)</th>
+                <th>Public LB</th>
+                <th>Status</th>
+                <th>Architectural Levers &amp; Post-Mortem Verdict</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-cat="scored">
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-emerald);">S1</td>
+                <td style="font-family: var(--font-mono);">2026-11-03<br><code>ref 57951601</code></td>
+                <td><code>31b-it-qat</code></td>
+                <td style="font-family: var(--font-mono);">5.0 / 20 / 60 / 60s<br>(11.25h)</td>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-emerald);">0.15 (9/58)</td>
+                <td><span class="pill pill-emerald">CHAMPION</span></td>
+                <td>Clean 4-tool baseline (`sha256: 9445ab062e20`). Solved <strong>16/21 (76.2%)</strong> on 4&times;L4 panel. Capped on LB by `timeout_seconds: 60` killing Phase-2 verification and `max_tool_calls: 20` hard aborts.</td>
+              </tr>
+              <tr data-cat="scored">
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-rose);">S15</td>
+                <td style="font-family: var(--font-mono);">2026-11-04<br><code>ref 57990215</code></td>
+                <td><code>31b-it-qat</code></td>
+                <td style="font-family: var(--font-mono);">5.0 / 20 / 60 / 60s<br>(11.25h)</td>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-rose);">0.12 (7/58)</td>
+                <td><span class="pill pill-rose">REGRESSED</span></td>
+                <td>Added unconditional `auto_smoke_test()` without `PYTHONPATH=/workspace` and reverse-caller indexing. Regressed -2 tasks due to false-pass `AUTO-VERIFY: PASSED` early exits and `@overload` stub collisions.</td>
+              </tr>
+              <tr data-cat="scored">
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-rose);">S24</td>
+                <td style="font-family: var(--font-mono);">2026-11-05<br><code>ref 58016747</code></td>
+                <td><code>31b-it-qat</code></td>
+                <td style="font-family: var(--font-mono);">5.0 / 20 / 60 / 60s<br>(11.25h)</td>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-rose);">0.10 (6/58)</td>
+                <td><span class="pill pill-rose">REGRESSED</span></td>
+                <td>Unweighted call+ident RRF diluted BM25 lexical signal (`File@1` dropped from 76.2% to 61.9%), `-o addopts=` broke pytest flags, and `SOURCE_MAX_CHARS=2600` clipped fault windows.</td>
+              </tr>
+              <tr data-cat="scored">
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-amber);">S28</td>
+                <td style="font-family: var(--font-mono);">2026-11-06<br><code>ref 58050120</code></td>
+                <td><code>31b-it-qat</code></td>
+                <td style="font-family: var(--font-mono);">5.0 / 20 / 60 / 60s<br>(11.25h)</td>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-amber);">0.13 (8/58)</td>
+                <td><span class="pill pill-amber">COMPLETE</span></td>
+                <td>Restored 90.5% File@1 (+2 tasks over `S24`), neutral `addopts`, PEP 695. Still held back by `timeout_seconds: 60`, `max_tool_calls: 20`, unpassed `bm_qual_scores`, and auto-smoke overhead.</td>
+              </tr>
+              <tr data-cat="scored">
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-amber);">S31</td>
+                <td style="font-family: var(--font-mono);">2026-11-07<br><code>ref 58077853</code></td>
+                <td><code>31b-it-qat</code></td>
+                <td style="font-family: var(--font-mono);">5.0 / 20 / 60 / 60s<br>(11.25h)</td>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-amber);">0.13 (8/58)</td>
+                <td><span class="pill pill-amber">COMPLETE</span></td>
+                <td>169-byte diff over `S28` enabling `SOURCE OF #2` in lexical mode. Confirmed that `timeout_seconds: 60` and `max_tool_calls: 20` were the binding ceilings.</td>
+              </tr>
+              <tr data-cat="scored">
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-rose);">S33</td>
+                <td style="font-family: var(--font-mono);">2026-11-08<br><code>ref 58111354</code></td>
+                <td><code>31b-it-qat</code></td>
+                <td style="font-family: var(--font-mono);">5.0 / 28 / 80 / 240s<br>(11.25h)</td>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-rose);">0.12 (7/58)</td>
+                <td><span class="pill pill-rose">COMPLETE</span></td>
+                <td>Raised `timeout_seconds: 240` and `calls: 28`, and reached 100% File@1, <strong>but</strong> kept unconditional auto-smoke (`AUTO-VERIFY: PASSED` false confidence) and inflated `system.md` to 10,722 chars (triggering 14,336-token compaction).</td>
+              </tr>
+              <tr data-cat="active">
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-amber);">S38</td>
+                <td style="font-family: var(--font-mono);">2026-11-09<br><code>ref 58167516</code></td>
+                <td><code>31b-it-qat</code></td>
+                <td style="font-family: var(--font-mono);">5.0 / 28 / 80 / 240s<br>(11.25h)</td>
+                <td style="font-family: var(--font-mono); color: var(--accent-amber);">PENDING<br>(Est. 0.19–0.21)</td>
+                <td><span class="pill pill-amber">IN-FLIGHT</span></td>
+                <td><strong>Pure Clean S1 Engine + Phase-2 Fix (`sha256: 2ccf2aca33d1`):</strong> Strips all `S15`–`S33` bloat &amp; auto-smoke; keeps pure `S1` scripts + `timeout_seconds: 240` + `max_tool_calls: 28` + `top_p: 1.0` + `PYTHONPATH` guard + Proxy Delegation rule.</td>
+              </tr>
+              <tr data-cat="active">
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-cyan);">S39</td>
+                <td style="font-family: var(--font-mono);">2026-11-10<br><code>Staged Next</code></td>
+                <td><code>31b-it-qat</code></td>
+                <td style="font-family: var(--font-mono);">5.0 / 28 / 80 / 240s<br>(11.25h)</td>
+                <td style="font-family: var(--font-mono); color: var(--accent-cyan);">STAGED<br>(Est. 0.22–0.25)</td>
+                <td><span class="pill pill-cyan">NEXT SLOT</span></td>
+                <td><strong>v14 Clean Breakthrough (`sha256: ccbf066c7af1`):</strong> L3 single-line `file:linenum` import diagnostics + L1 Two-Pass Patch rule in 7,888-char prompt + v14 100% File@1 AST body-span localizer (`MAX_OUT_CHARS=5200`) with zero auto-smoke.</td>
+              </tr>
+              <tr data-cat="active">
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-indigo);">S36 / S37</td>
+                <td style="font-family: var(--font-mono);">2026-11-09<br><code>Frozen Ready</code></td>
+                <td><code>31b-it-qat</code></td>
+                <td style="font-family: var(--font-mono);">5.0 / 28 / 80 / 240s<br>(11.25h)</td>
+                <td style="font-family: var(--font-mono);">READY</td>
+                <td><span class="pill pill-indigo">FINALIST A/B</span></td>
+                <td>`S36` (`11ea649da52f`): S1 Brain + v14 Localizer at $T=0.2$. `S37` (`ea63dac0746b`): Decorrelated high-temperature exploration arm ($T=1.0, \text{top\_k}=64, \text{top\_p}=1.0$) for Best-of-2 final selection.</td>
+              </tr>
+              <tr data-cat="active">
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-purple);">S35</td>
+                <td style="font-family: var(--font-mono);">2026-11-07<br><code>Needs 4xL4</code></td>
+                <td><code>31b-it-qat</code></td>
+                <td style="font-family: var(--font-mono);">8.0 / 28 / 80 / 240s<br>(17.25h worst / 7.98h est.)</td>
+                <td style="font-family: var(--font-mono);">READY</td>
+                <td><span class="pill pill-purple">8-MIN UNLOCK</span></td>
+                <td>Full 8.0-minute proven budget (`sha256: 180ee3fdc050`). Unlocks once a matching 4&times;L4 kernel `summary.json` confirms `projected_hours <= 11.0h` (+2–3 tasks on complex multi-file bugs).</td>
+              </tr>
+              <tr data-cat="small">
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-purple);">E23 / E24</td>
+                <td style="font-family: var(--font-mono);">2026-11-09<br><code>Frozen Ready</code></td>
+                <td><code>e4b-it-qat</code></td>
+                <td style="font-family: var(--font-mono);">5.0 / 28 / 80 / 240s<br>(11.25h)</td>
+                <td style="font-family: var(--font-mono);">READY<br>($10k Track)</td>
+                <td><span class="pill pill-purple">SMALL TRACK</span></td>
+                <td>`E23` (`0dcd13dac1a8`): Clean v14 engine on `gemma-4-e4b-it-qat-w4a16-ct`. `E24` (`4fbc5b29f50f`): Wires rank-16 QAT `adapter: swe_lora` (`adapters/swe_lora/adapter_model.safetensors`) to contest the $10k bonus.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 07. WHY S15-S33 REGRESSED -->
+      <section id="sec-07">
+        <div class="section-header">
+          <div class="section-num" style="background: rgba(244, 63, 94, 0.15); color: var(--accent-rose);">07</div>
+          <h2 class="section-title">Forensic Post-Mortem: Why `S15`–`S33` Regressed Below `S1` (`0.15` &rarr; `0.10–0.13`)</h2>
+        </div>
+
+        <p style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 18px;">
+          Between `S1` (`0.15`, 9/58) and `S33` (`0.12`, 7/58), we added dozens of heuristics without trace-level ablation. Our post-ops audit (`reports/POST_OPS_REMEDIATION_AND_S38_REPORT.md` &amp; `reports/S39_RETROSPECTIVE.md`) proved that <strong>three self-inflicted regressions ("The Over-Engineering Trap")</strong> canceled out our localization gains:
+        </p>
+
+        <div class="grid-3">
+          <div class="card card-hover" style="border-top: 3px solid var(--accent-rose);">
+            <div class="pill pill-rose" style="margin-bottom: 8px;">Root Cause #1 (S15–S33)</div>
+            <h4 style="font-size: 1rem; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">False Confidence from Unconditional `AUTO-VERIFY: PASSED`</h4>
+            <p style="color: var(--text-secondary); font-size: 0.85rem; line-height: 1.6; margin-bottom: 10px;">
+              In `S15`–`S33`, `edit.py` automatically ran a 5–12s pytest smoke test on the top related test file after every edit. Because <strong>existing repository unit tests already pass on unmodified or half-fixed code on 80%+ of tasks</strong> (they don't contain the hidden `FAIL_TO_PASS` test!), printing `[AUTO-VERIFY: PASSED]` tricked Gemma 4 into believing its first partial edit completely solved the issue. It immediately stopped editing and submitted an incomplete patch.
+            </p>
+            <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-emerald); background: var(--bg-code); padding: 8px 10px; border-radius: 6px;">
+              ✔ Remediation in S36–S39: Gated `auto_smoke_test()` off by default (`SWE_ENABLE_AUTO_SMOKE == "1"`). Replaced with fast (&lt;0.1s) L3 single-line `file:lineno` import validation.
+            </div>
+          </div>
+
+          <div class="card card-hover" style="border-top: 3px solid var(--accent-rose);">
+            <div class="pill pill-rose" style="margin-bottom: 8px;">Root Cause #2 (S28–S33)</div>
+            <h4 style="font-size: 1rem; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">Prompt &amp; Turn-1 Bloat Crossing the 14,336-Token Compaction Cliff</h4>
+            <p style="color: var(--text-secondary); font-size: 0.85rem; line-height: 1.6; margin-bottom: 10px;">
+              `swegemma` runs ADK's sliding-window `EventsCompactionConfig(compaction_interval=5, token_threshold=14336)` (<a href="https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/754783" target="_blank">Discussion #754783</a>, <a href="https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/754636" target="_blank">#754636</a>), whose `LlmEventSummarizer` strips all prior tool calls/outputs. Inflating `system.md` from 7,563 chars (`S1`) to 10,722 chars (`S33`) and Turn-1 `localize.py` output to 10,400 chars pushed 15/21 tasks over 14,336 tokens mid-edit, causing instant context amnesia.
+            </p>
+            <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-emerald); background: var(--bg-code); padding: 8px 10px; border-radius: 6px;">
+              ✔ Remediation in S38–S39: Trimmed `system.md` back to 7,888 chars (`S39`) / 7,981 chars (`S38`), removed `STATE:` breadcrumb clutter, and bounded `localize.py` to `MAX_OUT_CHARS=5200` / `SOURCE_MAX_CHARS=3400`.
+            </div>
+          </div>
+
+          <div class="card card-hover" style="border-top: 3px solid var(--accent-rose);">
+            <div class="pill pill-rose" style="margin-bottom: 8px;">Root Cause #3 (S1–S31)</div>
+            <h4 style="font-size: 1rem; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">Phase-2 `timeout_seconds: 60` &amp; Call-20 Hard Aborts</h4>
+            <p style="color: var(--text-secondary); font-size: 0.85rem; line-height: 1.6; margin-bottom: 10px;">
+              In `swegemma/harness/verification.py`, `eval_config.yaml`'s `timeout_seconds` is reused as the process timeout for <strong>Phase-2 grading</strong> (<a href="https://www.kaggle.com/code/leoprovorov/gemma-4-agent-working-baseline" target="_blank">Provorov's Baseline</a>). Setting `timeout_seconds: 60` in `S1`–`S31` killed valid `requests` and multi-file patches whose `PASS_TO_PASS` suite took 90–115s, grading them `0.0`! Meanwhile `max_tool_calls: 20` hard-aborted multi-file repairs at Call 20 (<a href="https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/750713" target="_blank">#750713</a>).
+            </p>
+            <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-emerald); background: var(--bg-code); padding: 8px 10px; border-radius: 6px;">
+              ✔ Remediation in S33–S39: Set `timeout_seconds: 240`, `max_tool_calls: 28`, `max_turns: 80` while keeping `max_time_minutes: 5.0` (`worst_case_hours = 11.25h &le; 11.5h` gate, 0 warnings).
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 08. CURRENT ROADBLOCKS & FIXES -->
+      <section id="sec-08">
+        <div class="section-header">
+          <div class="section-num" style="background: rgba(245, 158, 11, 0.15); color: var(--accent-amber);">08</div>
+          <h2 class="section-title">Roadblocks Currently Facing Us &amp; How We Are Fixing Each One</h2>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Active Roadblock</th>
+                <th>Severity &amp; Impact</th>
+                <th>Root Technical Mechanism</th>
+                <th>Concrete Engineering Fix / Mitigation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-rose);">1. Kaggle 4&times;L4 Scorer Queue Latency &amp; 1-Pending Lock</td>
+                <td><span class="pill pill-rose">CRITICAL (Operational)</span><br><span style="font-size: 0.76rem;">14–61h wait per submission</span></td>
+                <td>Kaggle's 4&times;L4 evaluation cluster runs ~120 tasks sequentially per submission (~6–11 hours compute + queue backlog; <a href="https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/753973" target="_blank">Discussion #753973</a>). Only one submission can be `PENDING` at a time (`S38`, `ref 58167516`, submitted Nov 9 14:31).</td>
+                <td>
+                  &bull; <strong>Never cancel an in-flight run</strong> (`S38` stays in queue until scored).<br>
+                  &bull; Pre-stage and pre-verify the entire next cohort (`S39`, `S40`, `S41`, `S35`, `E24`) offline with `harness.loop_engineering` and `harness.finals_check` so the next submission fires within minutes of `S38` completing.<br>
+                  &bull; Batch orthogonal, trace-backed mechanisms per slot (`S39` combines L1 + L2 + L3).
+                </td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-amber);">2. Single-Draw Leaderboard Variance (&sigma; &approx; 1.5–2.2 Tasks)</td>
+                <td><span class="pill pill-amber">HIGH (Statistical)</span><br><span style="font-size: 0.76rem;">&plusmn;0.026–0.038 LB noise</span></td>
+                <td>At $T=0.2$, identical bundles flip on ~15% of tasks across runs (<a href="https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/747168" target="_blank">Discussion #747168</a>). A +2-task genuine architectural improvement can look flat on a single unlucky public LB draw, or a worse bundle can look +2 tasks better.</td>
+                <td>
+                  &bull; Enforce strict <strong>trace-backed promotion rule</strong> (`AGENTS.md`): never tune blind hyperparameters; every change must cite a concrete failure in `per_task.jsonl`.<br>
+                  &bull; Use <strong>Best-of-2 Decorrelated Final Selection</strong> (`Final A` at $T=0.2$ + `Final B` at $T=1.0, \text{top\_k}=64$ or `E24`), which adds `+1.5 to +2.2` expected union tasks (`harness/variance_audit.py`).
+                </td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-cyan);">3. Domain Gap Between 21-Task Local Panel (`0.762`) &amp; 58-Task Public Set (`0.15`)</td>
+                <td><span class="pill pill-cyan">HIGH (Validation)</span><br><span style="font-size: 0.76rem;">Panel is FastAPI/Rich heavy</span></td>
+                <td>Our 21-task solvable panel (`configs/panel_solvable.json`) contains 9 `fastapi`, 11 `rich`, and 1 `requests` task, whereas the 58-task public / 58-task private splits include harder multi-file repositories (`sphinx`, `pytest`, `pydantic`, `marshmallow`, `astropy`).</td>
+                <td>
+                  &bull; Treat the 21-task panel + 25 snapshots strictly as a <strong>zero-regression floor</strong> (`16/21` regrade parity + `25/25` File@1).<br>
+                  &bull; Add repo-agnostic structural mechanisms in `S39`/`S40`: L3 single-line `file:linenum` import diagnostics, Two-Pass Patch self-review, and `timeout_seconds: 240 -> 280` for heavy test suites.
+                </td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-indigo);">4. 12-Hour Wall-Clock Gate Blocking the 8-Minute Budget Family (`17.25h`)</td>
+                <td><span class="pill pill-indigo">MEDIUM-HIGH (Budget)</span><br><span style="font-size: 0.76rem;">5.0m cap vs 8.0m cap</span></td>
+                <td>Worst-case arithmetic for `max_time_minutes: 8.0` is `120 &times; 8.5m + 15m = 17.25h > 11.5h`, so `harness/submit.py` blocks unmeasured 8-min bundles to prevent a global 12h timeout. However, `S1`'s actual measured mean runtime on 4&times;L4 is only <strong>201.9s/task (`7.98h` for 120 tasks)</strong>.</td>
+                <td>
+                  &bull; Run a 4&times;L4 evaluation kernel on `S35` (`uv run python -m harness.eval_candidate --tag S35 --panel solvable --n 21 --push`) when weekly GPU quota resets.<br>
+                  &bull; Once `results/kaggle_eval_S35/agent_eval/summary.json` confirms `projected_hours &le; 11.0h`, `harness/submit.py` automatically unlocks `S35` (`8.0m / 28 calls / 80 turns / 240s`).
+                </td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-purple);">5. Local Apple Silicon MLX Speed Bottleneck (~8.6 tok/s)</td>
+                <td><span class="pill pill-purple">MEDIUM (Local Hardware)</span><br><span style="font-size: 0.76rem;">1 turn &gt; 300s locally</span></td>
+                <td>Serving `gemma-4-12B-it-4bit` locally via `vllm-mlx` runs at ~8.6 tok/s (an 8,192-token thinking burst takes 954s, exceeding the 5-min task cap), and small output caps (`800` tokens) cause `<|channel>thought` flood loops.</td>
+                <td>
+                  &bull; Use fast deterministic offline gates (`harness.local_sandbox --regrade-kernel`, `harness.loop_engineering`, `pytest`) for instant (<10s) inner-loop verification on Mac.<br>
+                  &bull; Reserve full trajectory generation for the 4&times;L4 Kaggle evaluation kernel (`kernels/agent_eval/`).
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 09. INTERACTIVE BUDGET & LB SIMULATOR -->
+      <section id="sec-09">
+        <div class="section-header">
+          <div class="section-num" style="background: rgba(52, 211, 153, 0.15); color: var(--accent-emerald);">09</div>
+          <h2 class="section-title">Interactive 12h Scorer Budget Gate &amp; Top-5 Score Waterfall Simulator</h2>
+        </div>
+
+        <div class="card">
+          <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 18px;">
+            Use the interactive controls below to test how `eval_config.yaml` parameters (`max_time_minutes`, `timeout_seconds`, `max_tool_calls`) and architectural levers (`S38`, `S39`, `S35` 8-min unlock, `swe_lora`, Best-of-2 selection) affect the 12.0h Kaggle wall-clock gate and projected 58-task Public/Private Leaderboard score:
+          </p>
+
+          <div class="grid-2">
+            <div>
+              <div class="slider-group">
+                <div class="slider-label">
+                  <span>Per-Task Cap (<code>max_time_minutes</code>)</span>
+                  <span id="sim-max-time-val" style="color: var(--accent-cyan); font-weight: 700;">5.0 min</span>
+                </div>
+                <input type="range" id="sim-max-time" min="4.0" max="8.0" value="5.0" step="0.5" oninput="updateArchitectureSim()">
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-label">
+                  <span>Phase-2 Verification &amp; Cmd Timeout (<code>timeout_seconds</code>)</span>
+                  <span id="sim-timeout-val" style="color: var(--accent-emerald); font-weight: 700;">240 sec</span>
+                </div>
+                <input type="range" id="sim-timeout" min="60" max="290" value="240" step="10" oninput="updateArchitectureSim()">
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-label">
+                  <span>Tool Call Cap (<code>max_tool_calls</code>)</span>
+                  <span id="sim-calls-val" style="color: var(--accent-indigo); font-weight: 700;">28 calls</span>
+                </div>
+                <input type="range" id="sim-calls" min="16" max="36" value="28" step="2" oninput="updateArchitectureSim()">
+              </div>
+
+              <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 0.84rem; color: var(--text-secondary);">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                  <input type="checkbox" id="sim-chk-clean" checked onchange="updateArchitectureSim()">
+                  <span><strong>S38 Clean Engine:</strong> Disable unconditional auto-smoke + `&lt;8KB` prompt + `PYTHONPATH` guard (+2.0 tasks)</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                  <input type="checkbox" id="sim-chk-s39" checked onchange="updateArchitectureSim()">
+                  <span><strong>S39 v14 Breakthrough:</strong> 100% File@1 body-span localizer + L3 `file:lineno` import check + Two-Pass edit (+2.5 tasks)</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                  <input type="checkbox" id="sim-chk-lora" onchange="updateArchitectureSim()">
+                  <span><strong>Stage 4 QAT LoRA (`r=8/16`):</strong> Leak-filtered execution-verified editing adapter (+1.5 tasks)</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                  <input type="checkbox" id="sim-chk-bo2" checked onchange="updateArchitectureSim()">
+                  <span><strong>Stage 5 Decorrelated Best-of-2 Finals:</strong> Union of `T=0.2` Anchor + `T=1.0` Hedge (+1.5 tasks)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="sim-panel">
+              <div style="font-family: var(--font-mono); font-size: 0.74rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px;">
+                Live Scorer Gate &amp; 58-Task Leaderboard Projection
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+                <div style="padding: 12px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 8px;">
+                  <div style="font-size: 0.75rem; color: var(--accent-cyan); font-family: var(--font-mono);">Projected Public LB Score</div>
+                  <div id="sim-lb-score" style="font-size: 2rem; font-weight: 800; font-family: var(--font-mono); color: var(--accent-emerald);">0.26</div>
+                  <div id="sim-lb-tasks" style="font-size: 0.78rem; color: #cbd5e1;">15.0 / 58 tasks (Top-5 Tier)</div>
+                </div>
+                <div style="padding: 12px; background: rgba(129, 140, 248, 0.08); border: 1px solid rgba(129, 140, 248, 0.28); border-radius: 8px;">
+                  <div style="font-size: 0.75rem; color: var(--accent-indigo); font-family: var(--font-mono);">120-Task Worst-Case Hours</div>
+                  <div id="sim-worst-hours" style="font-size: 2rem; font-weight: 800; font-family: var(--font-mono); color: var(--accent-cyan);">11.25 h</div>
+                  <div id="sim-gate-status" style="font-size: 0.78rem; color: var(--accent-emerald);">✔ PASSES &le;11.5h Gate Immediately</div>
+                </div>
+              </div>
+
+              <div style="font-family: var(--font-mono); font-size: 0.79rem; color: #cbd5e1; line-height: 1.85; border-top: 1px solid var(--border-color); padding-top: 10px;">
+                <div>Formula: <code>120 &times; (max_time + 0.5m) + 15m</code> &bull; Measured 4&times;L4 Mean: <strong id="sim-proj-hours" style="color: var(--accent-emerald);">7.98 h</strong></div>
+                <div>Audit Check (<code>timeout &lt; max_time &times; 60</code>): <strong id="sim-audit-warn" style="color: var(--accent-emerald);">0 Warnings (VALID)</strong></div>
+                <div>Single-Draw 68% CI (&sigma; = 1.8 tasks): <strong id="sim-ci-range" style="color: var(--accent-amber);">0.23 – 0.29 (13.2 – 16.8 / 58)</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. NEXT STEPS (S38 -> S41) -->
+      <section id="sec-10">
+        <div class="section-header">
+          <div class="section-num" style="background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan);">10</div>
+          <h2 class="section-title">Immediate Next Steps: The Decorrelated Submission Queue (`S38` &rarr; `S41`)</h2>
+        </div>
+
+        <div class="timeline">
+          <div class="timeline-node">
+            <div class="timeline-dot" style="background: var(--accent-amber);"></div>
+            <div class="card card-hover">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
+                <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-amber); font-weight: 700;">STEP 1 (IN-FLIGHT NOW) &mdash; Wait &amp; Record `S38` (`ref: 58167516`, `sha256: 2ccf2aca33d1`)</span>
+                <span class="pill pill-amber">Expected: 0.19 – 0.21 (11–12.5 / 58)</span>
+              </div>
+              <p style="color: var(--text-secondary); font-size: 0.86rem; line-height: 1.6;">
+                <strong>What `S38` Tests:</strong> Pure Clean `S1` Engine + `timeout_seconds: 240` (fixing Phase-2 verification timeouts) + `max_tool_calls: 28` + `top_p: 1.0` + `PYTHONPATH` wheel-shadowing fix + `io.TextIOBase.isatty` Proxy Delegation rule, with zero auto-smoke overhead.<br>
+                <strong>Action When Scored:</strong> Run <code>uv run python -m harness.sync</code> to log `S38`'s public score into `runs.csv` and `CHAMPION.json`.
+              </p>
+            </div>
+          </div>
+
+          <div class="timeline-node">
+            <div class="timeline-dot" style="background: var(--accent-cyan);"></div>
+            <div class="card card-hover">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
+                <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-cyan); font-weight: 700;">STEP 2 (STAGED NEXT SLOT) &mdash; Submit `S39` (`sha256: ccbf066c7af1`) + Paper Track (`Nov 12`)</span>
+                <span class="pill pill-cyan">Expected: 0.22 – 0.25 (13–14.5 / 58)</span>
+              </div>
+              <p style="color: var(--text-secondary); font-size: 0.86rem; line-height: 1.6;">
+                <strong>What `S39` Adds Over `S38`:</strong> (1) <strong>L3 Single-Line `file:linenum` Import Error Pinpointing</strong> (`TB_FRAME_RX` in `edit.py` &amp; `finalize.py`), (2) <strong>L1 Two-Pass Patch Self-Review Rule</strong> inside a leaner 7,888-char prompt, and (3) <strong>L2 v14 100% `File@1` AST Body-Span Localizer</strong> (`MAX_OUT_CHARS=5200`, dual `SOURCE OF #1/#2`, plural stemmer, `@overload` filter, zero auto-smoke).<br>
+                <strong>Command:</strong> <code>uv run python -m harness.submit --tag S39</code> as soon as `S38` clears, plus submit `paper/PAPER.md` to the <a href="https://www.kaggle.com/competitions/gemma-4-developer-agent-paper" target="_blank">$35k Paper Track</a> by <strong>2026-11-12</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div class="timeline-node">
+            <div class="timeline-dot" style="background: var(--accent-indigo);"></div>
+            <div class="card card-hover">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
+                <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-indigo); font-weight: 700;">STEP 3 (SLOT AFTER S39) &mdash; `S40` Runtime Reallocation (`timeout: 280s`) &amp; 4&times;L4 `S35` 8-Min Unlock</span>
+                <span class="pill pill-indigo">Expected: 0.24 – 0.26 (14–15 / 58)</span>
+              </div>
+              <p style="color: var(--text-secondary); font-size: 0.86rem; line-height: 1.6;">
+                <strong>What `S40` &amp; `S35` Do:</strong> `S40` shifts `timeout_seconds: 240 -> 280` and `max_tool_calls: 28 -> 26` to rescue slow `sphinx`/`pytest`/`pydantic` verification suites. In parallel, run the 4&times;L4 evaluation kernel on `S35` (`8.0m / 28 calls / 80 turns / 240s`) to record `projected_hours &le; 11.0h` in `summary.json`, unlocking the 8-minute per-task cap for complex multi-file bugs.
+              </p>
+            </div>
+          </div>
+
+          <div class="timeline-node">
+            <div class="timeline-dot" style="background: var(--accent-emerald);"></div>
+            <div class="card card-hover">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
+                <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-emerald); font-weight: 700;">STEP 4 (FINAL DIVERSITY &amp; LORA) &mdash; `S41` / `S37` ($T=1.0$) &amp; `E24` (`swe_lora`)</span>
+                <span class="pill pill-emerald">Target: 0.26 – 0.29+ (15–17 / 58, Top 5)</span>
+              </div>
+              <p style="color: var(--text-secondary); font-size: 0.86rem; line-height: 1.6;">
+                <strong>Stop/Pivot Criterion (`reports/S39_RETROSPECTIVE.md`):</strong> If both `S38` and `S39` score within `[0.13, 0.15]`, halt prompt/script micro-iterations immediately and dedicate all remaining slots before Dec 2 to the <strong>4&times;L4-unlocked 8.0-minute `S35` bundle</strong> and <strong>held-out execution-verified QAT LoRA (`alpha=8 vs 16`)</strong>, locking two maximally decorrelated final submissions.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11. TOP-5 LEADERBOARD PLAYBOOK -->
+      <section id="sec-11">
+        <div class="section-header">
+          <div class="section-num" style="background: rgba(52, 211, 153, 0.15); color: var(--accent-emerald);">11</div>
+          <h2 class="section-title">How to Reach the Top 5 on the Leaderboard (`0.25–0.29+`, 15–17/58 Tasks)</h2>
+        </div>
+
+        <p style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 18px;">
+          Reaching the <strong>Top 5 (`0.25–0.29`, 15–17/58 tasks)</strong> from our scored `S1` baseline (`0.15`, 9/58 tasks) requires bridging exactly <strong>+6 to +8 solved tasks</strong> on the 58-task split. Here is the quantitative waterfall showing where each task comes from and how to lock our two final submissions:
+        </p>
+
+        <div class="table-container" style="margin-bottom: 22px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Top-5 Lever</th>
+                <th>Target Cohort Fixed</th>
+                <th>Expected Task Gain (/58)</th>
+                <th>Cumulative Public LB</th>
+                <th>Implementation Artifact in Repo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--text-primary);">0. Scored Baseline (`S1`)</td>
+                <td>Clean 4-tool baseline (`5.0m / 20 calls / 60s`)</td>
+                <td style="font-family: var(--font-mono);">9.0 / 58</td>
+                <td style="font-family: var(--font-mono); font-weight: 700;">0.155 (0.15)</td>
+                <td><code>candidates/S1/bundle</code> (`ref 57951601`)</td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-cyan);">1. Phase-2 `timeout_seconds: 240` + `max_tool_calls: 28` + `top_p: 1.0` (`S38`)</td>
+                <td>Rescues valid patches killed by 60s Phase-2 `PASS_TO_PASS` grading (`requests`, multi-file suites) &amp; Call-20 hard aborts</td>
+                <td style="font-family: var(--font-mono); color: var(--accent-emerald); font-weight: 700;">+2.5 to +3.5 tasks</td>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-cyan);">0.19 – 0.21</td>
+                <td><code>candidates/S38/bundle</code> (`ref 58167516`, In-Flight)</td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-emerald);">2. v14 100% File@1 Localizer + L3 `file:lineno` Import Guard + Two-Pass Edit (`S39`)</td>
+                <td>Eliminates Turn-1 localization misses, 200-line docstring scrolling (`fastapi_14873`), broken imports, &amp; false auto-smoke exits</td>
+                <td style="font-family: var(--font-mono); color: var(--accent-emerald); font-weight: 700;">+2.0 to +2.5 tasks</td>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-emerald);">0.22 – 0.25</td>
+                <td><code>candidates/S39/bundle</code> (`sha256: ccbf066c7af1`, Staged)</td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-indigo);">3. 4&times;L4 Panel-Unlocked 8.0-Min Budget (`S35`) or 280s Verification (`S40`)</td>
+                <td>Prevents 300s task horizon exhaustion on 2-file edits and heavy test collection (`sphinx`, `pydantic`, `pytest`)</td>
+                <td style="font-family: var(--font-mono); color: var(--accent-emerald); font-weight: 700;">+1.0 to +1.5 tasks</td>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-indigo);">0.25 – 0.27</td>
+                <td><code>candidates/S35/bundle</code> (`180ee3fdc050`) + `kernels/agent_eval/`</td>
+              </tr>
+              <tr>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-purple);">4. Leak-Filtered Execution-Verified QAT LoRA + Best-of-2 Decorrelated Finals (`T=0.2` &cup; `T=1.0`)</td>
+                <td>Sharpens first-try SEARCH block accuracy &amp; exploits $\sigma \approx 1.8$ task sampling variance across 2 final slots ($r \approx 0.78$)</td>
+                <td style="font-family: var(--font-mono); color: var(--accent-emerald); font-weight: 700;">+1.5 to +2.0 tasks</td>
+                <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-purple);">0.27 – 0.29+ (Top 5)</td>
+                <td><code>candidates/S37/bundle</code> ($T=1.0$), <code>candidates/E24/bundle</code> (`swe_lora`), <code>kernels/lora_train/build.py</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-3">
+          <div class="card card-hover" style="border-left: 4px solid var(--accent-emerald);">
+            <div class="pill pill-emerald" style="margin-bottom: 8px;">Final Slot A — Main-Track Anchor</div>
+            <h4 style="font-size: 0.98rem; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">Deterministic Low-Temperature Champion (`T=0.2, top_p=1.0`)</h4>
+            <p style="color: var(--text-secondary); font-size: 0.84rem; line-height: 1.6;">
+              Select the highest-scoring verified 31B bundle among `S38`, `S39`, `S40`, or 4&times;L4-unlocked `S35` at $T=0.2$. Provides maximum single-run expectation and zero-regression stability on the 58 private tasks.
+            </p>
+          </div>
+
+          <div class="card card-hover" style="border-left: 4px solid var(--accent-cyan);">
+            <div class="pill pill-cyan" style="margin-bottom: 8px;">Final Slot B — Decorrelated Upside Hedge</div>
+            <h4 style="font-size: 0.98rem; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">Stochastic Exploration (`S37`/`S41` at `T=1.0, top_k=64`) or `E24` ($10k Bonus)</h4>
+            <p style="color: var(--text-secondary); font-size: 0.84rem; line-height: 1.6;">
+              Pairing a $T=0.2$ anchor with a $T=1.0, \text{top\_k}=64$ arm (`S37`/`S41`) yields a +1.5 to +2.2 task expected union gain on the private leaderboard. Alternatively, if `E24` (`E4B + swe_lora`) scores &ge; `0.10` (6/58), allocate Slot B to capture the <strong>$10,000 Small-Model Bonus</strong>.
+            </p>
+          </div>
+
+          <div class="card card-hover" style="border-left: 4px solid var(--accent-purple);">
+            <div class="pill pill-purple" style="margin-bottom: 8px;">Track 3 — $35,000 Paper Track</div>
+            <h4 style="font-size: 0.98rem; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">Submit `paper/PAPER.md` Before Nov 12 Deadline</h4>
+            <p style="color: var(--text-secondary); font-size: 0.84rem; line-height: 1.6;">
+              Our academic monograph (`paper/PAPER.md` &amp; `docs/PAPER_TRACK_SUBMISSION.md`) documents the 4-loop architecture, the `AUTO-VERIFY` false-confidence theorem, the 14,336-token compaction cliff, and 100% File@1 AST localization—competing directly for the $35,000 Paper Track prize pool.
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const html = document.documentElement;
+      const current = html.getAttribute('data-theme') || 'dark';
+      html.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+    }
+
+    window.addEventListener('scroll', () => {
+      const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+      const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      const scrolled = height > 0 ? (winScroll / height) * 100 : 0;
+      const bar = document.getElementById('progress-bar');
+      if (bar) bar.style.width = scrolled + '%';
+
+      const sections = document.querySelectorAll('main section[id]');
+      let currentId = 'sec-00';
+      sections.forEach(sec => {
+        const rect = sec.getBoundingClientRect();
+        if (rect.top <= 140) currentId = sec.id;
+      });
+      document.querySelectorAll('#sidebar-nav a').forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + currentId);
+      });
+    });
+
+    function filterLedger(category, btnEl) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      document.querySelectorAll('#ledger-table tbody tr').forEach(row => {
+        const cat = row.getAttribute('data-cat');
+        row.style.display = (category === 'all' || cat === category) ? '' : 'none';
+      });
+    }
+
+    function updateArchitectureSim() {
+      const maxTime = parseFloat(document.getElementById('sim-max-time').value);
+      const timeoutSec = parseInt(document.getElementById('sim-timeout').value);
+      const maxCalls = parseInt(document.getElementById('sim-calls').value);
+      const chkClean = document.getElementById('sim-chk-clean').checked;
+      const chkS39 = document.getElementById('sim-chk-s39').checked;
+      const chkLora = document.getElementById('sim-chk-lora').checked;
+      const chkBo2 = document.getElementById('sim-chk-bo2').checked;
+
+      document.getElementById('sim-max-time-val').innerText = maxTime.toFixed(1) + ' min';
+      document.getElementById('sim-timeout-val').innerText = timeoutSec + ' sec';
+      document.getElementById('sim-calls-val').innerText = maxCalls + ' calls';
+
+      const worstHours = (120 * (maxTime + 0.5) + 15) / 60.0;
+      const worstEl = document.getElementById('sim-worst-hours');
+      const gateEl = document.getElementById('sim-gate-status');
+      worstEl.innerText = worstHours.toFixed(2) + ' h';
+
+      if (worstHours <= 11.5) {
+        worstEl.style.color = 'var(--accent-cyan)';
+        gateEl.innerText = '✔ PASSES ≤11.5h Gate Immediately';
+        gateEl.style.color = 'var(--accent-emerald)';
+      } else {
+        worstEl.style.color = 'var(--accent-amber)';
+        gateEl.innerText = '⚠️ >11.5h: Requires 4xL4 Panel summary ≤11.0h';
+        gateEl.style.color = 'var(--accent-amber)';
+      }
+
+      const auditEl = document.getElementById('sim-audit-warn');
+      if (timeoutSec >= maxTime * 60) {
+        auditEl.innerText = '✘ WARNING: timeout_seconds >= max_time * 60';
+        auditEl.style.color = 'var(--accent-rose)';
+      } else {
+        auditEl.innerText = '0 Warnings (VALID)';
+        auditEl.style.color = 'var(--accent-emerald)';
+      }
+
+      let solvedTasks = 9.0; // S1 baseline (9/58)
+      if (!chkClean) {
+        solvedTasks -= 2.0; // S15-S33 auto-smoke + compaction regression
+      } else {
+        solvedTasks += 0.5;
+      }
+
+      if (timeoutSec >= 180) {
+        solvedTasks += 1.8; // Phase-2 verification fix
+      } else if (timeoutSec >= 120) {
+        solvedTasks += 1.0;
+      }
+
+      if (maxCalls >= 26) {
+        solvedTasks += 1.2; // Call-20 abort recovery
+      } else if (maxCalls < 20) {
+        solvedTasks -= 1.0;
+      }
+
+      if (maxTime >= 7.0) {
+        solvedTasks += 1.2; // 8-min horizon unlock
+      }
+
+      if (chkS39) solvedTasks += 2.2;
+      if (chkLora) solvedTasks += 1.5;
+      if (chkBo2) solvedTasks += 1.4;
+
+      solvedTasks = Math.max(5.0, Math.min(20.0, solvedTasks));
+      const lbScore = solvedTasks / 58.0;
+
+      const scoreEl = document.getElementById('sim-lb-score');
+      scoreEl.innerText = lbScore.toFixed(2);
+      scoreEl.style.color = lbScore >= 0.25 ? 'var(--accent-emerald)' : (lbScore >= 0.22 ? 'var(--accent-cyan)' : 'var(--accent-amber)');
+
+      let tierLabel = 'Baseline Tier';
+      if (lbScore >= 0.25) tierLabel = 'Top-5 Leaderboard Tier';
+      else if (lbScore >= 0.235) tierLabel = 'Top-10 Gold Tier';
+      else if (lbScore >= 0.19) tierLabel = 'Top-25 Silver Tier';
+
+      document.getElementById('sim-lb-tasks').innerText = solvedTasks.toFixed(1) + ' / 58 tasks (' + tierLabel + ')';
+
+      const loTasks = Math.max(0, solvedTasks - 1.8);
+      const hiTasks = Math.min(58, solvedTasks + 1.8);
+      document.getElementById('sim-ci-range').innerText =
+        (loTasks / 58.0).toFixed(2) + ' – ' + (hiTasks / 58.0).toFixed(2) +
+        ' (' + loTasks.toFixed(1) + ' – ' + hiTasks.toFixed(1) + ' / 58)';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateArchitectureSim();
+    });
+  </script>
+</body>
+</html>

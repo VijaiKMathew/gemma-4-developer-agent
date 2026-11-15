@@ -1,0 +1,79 @@
+ i am worse than public baseline
+ multiple argon analysis no effect
+
+ what else can i do 
+ how else should i apprach the problem
+
+ the tasks i solved, tasks solved by gold medal create the matrix 
+ tasks cohort
+
+
+ research on how people try to get good score in other
+  SWE bench for openmodels and harness people create for that
+
+
+  reduce run by 200x
+  dont over bloat it
+
+  google adk ideas and effective use
+
+  timeout issues ,easy to fix
+
+  use meta loop to fix the issues
+
+  create similar eval of kaggle submission score  locally properly for all scenarios and all kind of issues
+
+  optimise this "├── eval_config.yaml                 # Runtime & Phase-2 verification caps
+│     max_time_minutes: 5.0          # 120 * 5.5m + 15m = 11.25h <= 11.5h gate
+│     timeout_seconds: 240           # 4.0m Phase-2 PASS_TO_PASS grading budget
+│     max_tool_calls: 28             # +8 calls headroom over S1 (20)
+│     max_turns: 80
+├── configs/sampling.yaml            # Proven Sampler Regime (0 audit warnings)
+│     temperature: 0.2               # (1.0 + top_k: 64 in S37/S34 decorrelated arm)
+│     top_p: 1.0                     # Monotonic winner in 376-run sweep (#755066)
+│     max_output_tokens: 8192
+│     thinking_budget: 4096
+│     include_thoughts: true "
+
+and review and update custom instruction based on best practiese and leaked claude system prompts
+
+
+do tracing and see at which point each task is failing
+improve the hygience check and guard rails
+
+
+html and web dashboard light color ,anti ai slop good design using hallmark or similar skill ,give me options to show from
+
+
+improved or better method of minimal package manager and docker container
+
+fix the high priority roadblocks ,tell the status after the submission 
+track the releases and fixes by date and timeout
+
+
+check public code ,discussions and kernels to improve the score by a lot and try all
+
+Keep live update Top-5 Lever status and percentage completed ,achieved the goal or notes
+
+
+
+Create a draft for all and update it at the end of the pipeline
+
+
+
+General rules at kaggle level
+
+
+archive stuff and do regular clean up
+use only .agents folder everywhere  ,delete unwanted worktrees once it is completed
+
+
+remove old artifacts and related files once new champion is created 
+,remove or archive in folder or sub folder level once it is longer useful .keep track the experiments in a md file 
+
+
+
+----
+
+.agents and AGENTS.md  at mac level ,kaggle folder level then at  project level 
+
