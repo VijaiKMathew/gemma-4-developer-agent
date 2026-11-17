@@ -1,8 +1,8 @@
 {
-  "tag": "S38",
-  "sha256": "2ccf2aca33d16dd70b939f268c472b66fce89428356e9c76d799f3d2fe641845",
+  "tag": "S41",
+  "sha256": "f67d6b173919dcba82c9f66b38b7adc0c8dc93de664f09f239fc5b64112b0af7",
   "status": "PENDING",
-  "submitted_ref": "58167516",
+  "submitted_ref": "58473699",
   "public_score": null,
   "private_score": null,
   "previous_champion": {
@@ -112,7 +112,7 @@
     "E24",
     "E25"
   ],
-  "notes": "v15 Dual-Track Swarm Command & Loop Engineering Breakthrough: S41 (Track A Public LB Top-10 Precision Champion: 31B T=0.2, sync/async sibling co-anchoring, AST __all__ export gate, expanded scratch purge, 7999B compaction-safe prompt, 28 calls/240s, sha256 f67d6b173919...), S42 (Track B Private LB Top-10 Shakeup-Proof Generalizer: 31B T=0.85, top_p=0.95, top_k=64, sha256 154738129d6c...), E25 (Track B Small-Model Bonus Champion: E4B + swe_lora + v15 inner loops, sha256 f84137fcee4c...). 100.0% File@1 across all 25 snapshots & 21 solvable tasks with 0% footer truncation.",
+  "notes": "v15 Dual-Track Swarm Command & Loop Engineering Breakthrough: S41 (Track A Public LB Top-10 Precision Champion: 31B T=0.2, sync/async sibling co-anchoring, AST __all__ export gate, expanded scratch purge, 7999B compaction-safe prompt, 28 calls/240s, sha256 f67d6b173919...), S42 (Track B Private LB Top-10 Shakeup-Proof Generalizer: 31B T=0.85, top_p=0.95, top_k=64, sha256 154738129d6c...), E25 (Track B Small-Model Bonus Champion: E4B + swe_lora + v15 inner loops, sha256 f84137fcee4c...). 100.0% File@1 across all 25 snapshots & 21 solvable tasks with 0% footer truncation. | ref 58167516 SubmissionStatus.ERROR",
   "s33_score": 0.12,
   "s31_score": 0.13,
   "s28_score": 0.13,
