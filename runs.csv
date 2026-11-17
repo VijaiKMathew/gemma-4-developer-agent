@@ -7,4 +7,7 @@ date,experiment_id,config_hash,public_score,status,notes
 2026-11-08 07:31,S33,979a2326c06c,0.12,COMPLETE,"ref 58111354; kernel v6; S33 v13 Top-10 Champion: timeout_seconds=240, max_tool_calls=28, zero footer truncation, 100% File@1, pass-through demotion"
 2026-11-09 14:31,S38,2ccf2aca33d1,,PENDING,kernel v8; S38 Pure Clean S1 Engine + 240s Phase-2 timeout + proxy delegation rule
 2026-11-10,S39,ccbf066c7af1,,PENDING,L3 single-line file:linenum failed-import report in finalize.py/edit.py + L1 two-pass patch rule + v14 100% File@1 localizer (zero auto-smoke)
-2026-11-12,S40,745bb3557c10,,STAGED,S40 Multi-File Parallel Variants + __all__ export rule + Untracked git status cleanup + 240s Phase-2 timeout
+2026-11-12,S40,745bb3557c10,,STAGED,S40 Multi-File Parallel Variants + __all__ export rule + Untracked file cleanup + 240s Phase-2 timeout
+2026-11-17,S41,f67d6b173919,,STAGED,Track A Public LB Top-10 Champion (v15): sync/async sibling co-anchoring + AST __all__ export gate + 7999B compaction-safe prompt + 240s timeout
+2026-11-17,S42,154738129d6c,,STAGED,Track B Private LB Top-10 Generalizer (v15): T=0.85 top_p=0.95 top_k=64 + sync/async sibling co-anchoring + AST __all__ export gate (Best-of-2 Union with S41)
+2026-11-17,E25,f84137fcee4c,,STAGED,Track B Small-Model $10k Bonus Champion (v15): E4B QAT + swe_lora Rank-16 + v15 sync/async co-anchoring & AST export gate

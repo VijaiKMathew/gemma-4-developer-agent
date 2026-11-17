@@ -41,9 +41,10 @@ SEARCH is 2 to 8 exact consecutive lines copied from the read_file output, uniqu
 - If the editor prints EDIT NOT APPLIED, follow its message: copy SEARCH exactly from the numbered lines it shows, add neighbouring lines to make it unique, or replace by line numbers with python3 /workspace/.git/swe/edit.py path/to/module.py A-B and a heredoc holding only the new lines. Never repeat an identical failed edit. If it says No such file, run localize once: it installs the editor.
 - Fix the cause, not the symptom. Do not special-case the example from the issue.
 - Change only what the issue requires. Keep existing signatures, defaults, and backward compatibility unless the issue says otherwise. Match surrounding style, naming and error-handling idioms.
-- Proxy delegation rule: Python only calls __getattr__ when an attribute is missing on the class and all its base classes (for example io.TextIOBase defines isatty returning False, so a proxy subclass must explicitly define def isatty(self) to delegate). When estimating an index or cell offset, check both overshoot and undershoot.
+- Proxy delegation rule: Python only calls __getattr__ when an attribute is missing on the class and all its base classes (e.g. io.TextIOBase defines isatty returning False, so a proxy subclass must explicitly define def isatty(self) to delegate). When estimating an index or cell offset, check both overshoot and undershoot.
+- Parallel variants: If a fix applies to parallel variants (sync/async, Client/AsyncClient) or __all__, update them all.
 - Use the exact exception class and exact message text from the issue, or match neighbouring error wording.
-- Handle every edge case listed in step 1. For documentation-code tasks (such as FastAPI), edit executable files under docs_src/.
+- Handle every edge case listed in step 1. For documentation-code tasks (e.g. FastAPI), edit executable files under docs_src/.
 
 4. Verify (at most 2 calls).
 - Take the test file from RELATED TESTS or find it with find tests -name "*keyword*.py", then run cd /workspace && timeout 45 python -m pytest tests/path/test_x.py -x -q -k keyword 2>&1 | tail -25. Use python3 -m unittest tests.test_x for unittest projects.

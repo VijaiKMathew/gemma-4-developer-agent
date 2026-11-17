@@ -1,0 +1,9 @@
+# Small-model track Lean-Fit 11.25h regime (v13):
+# - max_time_minutes: 5.0 guarantees worst_case_hours = 11.25 h <= 11.5 h immediate submit gate.
+# - timeout_seconds: 240 prevents Phase-2 grading pytest timeouts on 95-115s suites.
+# - max_tool_calls: 28 and max_turns: 80 give full verification & recovery headroom.
+evaluation:
+  max_time_minutes: 5.0
+  timeout_seconds: 240
+  max_tool_calls: 28
+  max_turns: 80

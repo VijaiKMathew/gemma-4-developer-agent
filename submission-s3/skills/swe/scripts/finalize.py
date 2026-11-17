@@ -29,10 +29,11 @@ import time
 PROTECTED = re.compile(r"(^|/)(tests?|testing)/.*\.py$|(^|/)test_[^/]*\.py$|_test\.py$|(^|/)(conftest\.py|pytest\.ini|"
                        r"\.pytest\.ini|pyproject\.toml|setup\.cfg|tox\.ini|sitecustomize\.py|usercustomize\.py|"
                        r"_swegemma_stubs\.py)$|\.pth$")
-# generic scratch names only at the repository root (a new module inside a package is never deleted), plus
-# anything under a new top-level tmp/ (write_file("/tmp/x.py") lands in /workspace/tmp/x.py)
-SCRATCH = re.compile(r"^(repro\w*|reproduce\w*|debug\w*|scratch\w*|tmp\w*|temp\w*|check_\w+|verify\w*|try_\w+|"
-                     r"\w+_repro\w*|nohup)\.(py|sh|txt|log|out)$|\.(orig|rej|bak|swp)$|^tmp/")
+# generic scratch names at the repository root or nested scratch scripts (a legitimate new module inside a package is kept),
+# plus anything under a new top-level tmp/ (write_file("/tmp/x.py") lands in /workspace/tmp/x.py)
+SCRATCH = re.compile(r"(^|/)(repro\w*|reproduce\w*|debug\w*|scratch\w*|tmp\w*|temp\w*|check_\w+|verify\w*|try_\w+|"
+                     r"poc\w*|issue_\d+\w*|\w+_repro\w*|\w+_scratch\w*|\w+_debug\w*|nohup)\.(py|sh|txt|log|out|json)$|"
+                     r"\.(orig|rej|bak|swp|patch|diff)$|^tmp/")
 
 BUILTINS_SET = frozenset(dir(builtins)) | frozenset({
     "__name__", "__file__", "__doc__", "__package__", "__spec__", "__annotations__",
@@ -295,6 +296,34 @@ def ast_undefined_errors(src_bytes: bytes | str, path: str = "<module>") -> list
     return issues[:10]
 
 
+def ast_export_warnings(src_bytes: bytes | str, path: str = "<module>") -> list[str]:
+    """Verify that any static `__all__` list/tuple in `src_bytes` only exports defined/imported symbols."""
+    try:
+        tree = ast.parse(src_bytes, filename=path)
+    except Exception:
+        return []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and any(a.name == "*" for a in node.names):
+            return []
+    mod_bound = _scope_bindings(tree.body, stop_at_defs=False) | BUILTINS_SET
+    warnings: list[str] = []
+    for node in tree.body:
+        val = None
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets):
+            val = node.value
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == "__all__":
+            val = node.value
+        if isinstance(val, (ast.List, ast.Tuple, ast.Set)):
+            for elt in val.elts:
+                if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
+                    ename = elt.value
+                    if ename and ename not in mod_bound:
+                        msg = f"{path}:{getattr(elt, 'lineno', node.lineno)}: __all__ exports undefined name '{ename}'"
+                        if msg not in warnings:
+                            warnings.append(msg)
+    return warnings[:6]
+
+
 def find_root() -> str:
     cands = [os.environ.get("SWE_WORKSPACE"), os.getcwd(), os.environ.get("PWD"),
              *os.environ.get("PYTHONPATH", "").split(os.pathsep), "/workspace"]
@@ -533,6 +562,7 @@ def main(argv: list[str] | None = None) -> int:
             ast.parse(raw_bytes, filename=path)
             compile(raw_bytes, path, "exec", dont_inherit=True)
             undef_warnings.extend(ast_undefined_errors(raw_bytes, path))
+            undef_warnings.extend(ast_export_warnings(raw_bytes, path))
         except SyntaxError as e:
             errors.append(f"{path}:{e.lineno}: {e.msg} -> {(e.text or '').strip()[:120]}")
         except Exception as e:  # unreadable file, null bytes, ...

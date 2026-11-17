@@ -870,10 +870,39 @@ def ast_undefined_errors(src_bytes: bytes | str, path: str = "<module>") -> list
     return issues[:6]
 
 
+def ast_export_warnings(src_bytes: bytes | str, path: str = "<module>") -> list[str]:
+    """Verify that any static `__all__` list/tuple in `src_bytes` only exports defined/imported symbols."""
+    try:
+        tree = ast.parse(src_bytes, filename=path)
+    except Exception:
+        return []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and any(a.name == "*" for a in node.names):
+            return []
+    mod_bound = _scope_bindings(tree.body, stop_at_defs=False) | BUILTINS_SET
+    warnings: list[str] = []
+    for node in tree.body:
+        val = None
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets):
+            val = node.value
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == "__all__":
+            val = node.value
+        if isinstance(val, (ast.List, ast.Tuple, ast.Set)):
+            for elt in val.elts:
+                if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
+                    ename = elt.value
+                    if ename and ename not in mod_bound:
+                        msg = f"{path}:{getattr(elt, 'lineno', node.lineno)}: __all__ exports undefined name '{ename}'"
+                        if msg not in warnings:
+                            warnings.append(msg)
+    return warnings[:6]
+
+
 def edit_undef_warning(lines: list[str], rel: str) -> str:
     if not rel.endswith(".py"):
         return ""
-    issues = ast_undefined_errors("\n".join(lines) + "\n", rel)
+    src = "\n".join(lines) + "\n"
+    issues = ast_undefined_errors(src, rel) + ast_export_warnings(src, rel)
     if not issues:
         return ""
     return "\nWARNING (UNDEFINED NAME): " + "; ".join(issues) + " — add the missing import or fix the variable name."

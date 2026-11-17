@@ -434,6 +434,10 @@ def test_submission_variants_parity_and_zero_audit_warnings():
         ROOT / "candidates" / "S36" / "bundle",
         ROOT / "candidates" / "S37" / "bundle",
         ROOT / "candidates" / "S38" / "bundle",
+        ROOT / "candidates" / "S39" / "bundle",
+        ROOT / "candidates" / "S40" / "bundle",
+        ROOT / "candidates" / "S41" / "bundle",
+        ROOT / "candidates" / "S42" / "bundle",
         ROOT / "candidates" / "E11" / "bundle",
         ROOT / "candidates" / "E12" / "bundle",
         ROOT / "candidates" / "E13" / "bundle",
@@ -448,6 +452,19 @@ def test_submission_variants_parity_and_zero_audit_warnings():
         ROOT / "candidates" / "E22" / "bundle",
         ROOT / "candidates" / "E23" / "bundle",
         ROOT / "candidates" / "E24" / "bundle",
+        ROOT / "candidates" / "E25" / "bundle",
     ):
         rep = audit_config.audit(target)
         assert not rep["warnings"], f"unexpected audit warnings on {target}: {rep['warnings']}"
+
+
+def test_v15_swarm_command_and_dual_track_gates():
+    from harness import swarm_command
+
+    rep = swarm_command.run_swarm_command()
+    assert rep["all_explorers_verified"] is True
+    assert rep["arbiter_verdict"]["ready_for_top10_public_and_private"] is True
+    assert rep["explorers"]["explorer_3_track_a_public"]["candidate"] == "S41"
+    assert rep["explorers"]["explorer_4_track_b_private"]["track_b_main_candidate"] == "S42"
+    assert rep["explorers"]["explorer_4_track_b_private"]["track_b_small_model_candidate"] == "E25"
+

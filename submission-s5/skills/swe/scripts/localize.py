@@ -753,14 +753,39 @@ def rank_ident(
     return ranked, anchors[:8]
 
 
+def _sibling_variants(name: str) -> list[str]:
+    """Return parallel sync/async sibling symbol names (e.g. AsyncClient <-> Client, aclose <-> close)."""
+    out: list[str] = []
+    if name.startswith("Async") and len(name) > 5 and name[5:6].isupper():
+        out.append(name[5:])
+        out.append("Sync" + name[5:])
+    elif name.startswith("Sync") and len(name) > 4 and name[4:5].isupper():
+        out.append("Async" + name[4:])
+        out.append(name[4:])
+    elif name[:1].isupper() and not name.isupper():
+        out.append("Async" + name)
+        out.append("Sync" + name)
+    elif name.startswith("async_") and len(name) > 6:
+        out.append(name[6:])
+        out.append("sync_" + name[6:])
+    elif name.startswith("sync_") and len(name) > 5:
+        out.append("async_" + name[5:])
+        out.append(name[5:])
+    elif name in ("__aenter__", "__aexit__", "aclose", "aread", "awrite", "asend", "arequest"):
+        out.append(name.replace("a", "", 1))
+    elif name in ("__enter__", "__exit__", "close", "read", "write", "send", "request"):
+        out.append(("__a" + name[2:]) if name.startswith("__") else ("a" + name))
+    return out
+
+
 def rank_call_graph(
     idx: Index,
     ident_ranked: list[str],
     query: str = "",
     bm_qual_scores: dict[str, float] | None = None,
 ) -> list[str]:
-    """Propagate score along 1-hop forward callees, 1-hop reverse callers, and subclass/base-class inheritance,
-    weighted by query lexical overlap and multi-anchor convergence so broad public APIs route to the specific handler."""
+    """Propagate score along 1-hop forward callees, 1-hop reverse callers, subclass/base-class inheritance,
+    and sync/async parallel sibling symbols, weighted by query lexical overlap and multi-anchor convergence."""
     score: dict[str, float] = defaultdict(float)
     anchor_reach: dict[str, set[str]] = defaultdict(set)
     q_set = set(toks(query)) if query else set()
@@ -817,6 +842,15 @@ def rank_call_graph(
                 if bq != q:
                     score[bq] += (0.45 / (1 + 0.25 * rank)) * _q_boost(bq)
                     anchor_reach[bq].add(tail)
+        # 4. Parallel sync/async sibling variants (Cohort 4 multi-file/variant coupling)
+        for sib_name in _sibling_variants(tail):
+            sib_targets = [sq for sq in idx.by_tail.get(sib_name, ()) if not idx.by_qual[sq].aux]
+            if 1 <= len(sib_targets) <= 6:
+                for sq in sib_targets:
+                    if sq != q:
+                        same_f = 1.25 if idx.by_qual[sq].path == sym.path else 1.0
+                        score[sq] += (0.48 / (1 + 0.25 * rank)) * same_f * _q_boost(sq)
+                        anchor_reach[sq].add(tail)
     for tq, reached_by in anchor_reach.items():
         if len(reached_by) >= 2 and not idx.by_qual[tq].passthrough:
             score[tq] *= 1.0 + 0.45 * (len(reached_by) - 1)
