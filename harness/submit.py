@@ -225,6 +225,24 @@ def submit(tag: str, hypothesis: str, dry_run: bool = False, measured_summary: P
     if manifest.get("tag") not in (None, tag):
         raise SystemExit(f"candidate {tag}: MANIFEST.json tag {manifest.get('tag')!r} does not match")
 
+    # Execute hard pre-submission guardrail: byte integrity, AST syntax, extension filter, official check
+    from harness import audit_config
+    audit_res = audit_config.audit(bundle)
+    if audit_res.get("warnings"):
+        raise SystemExit(f"GUARDRAIL FAILURE for {tag}: audit warnings present: {audit_res['warnings']}")
+    for py_file in bundle.rglob("*.py"):
+        try:
+            compile(py_file.read_text(encoding="utf-8"), str(py_file), "exec", dont_inherit=True)
+        except Exception as err:
+            raise SystemExit(f"GUARDRAIL FAILURE for {tag}: Syntax error in {py_file}: {err}")
+    allowed_exts = {".yaml", ".yml", ".md", ".txt", ".py", ".json", ".safetensors"}
+    for p in bundle.rglob("*"):
+        if p.is_file():
+            if p.suffix.lower() not in allowed_exts:
+                raise SystemExit(f"GUARDRAIL FAILURE for {tag}: Disallowed file extension {p.suffix} in {p}")
+            if p.name.startswith("."):
+                raise SystemExit(f"GUARDRAIL FAILURE for {tag}: Hidden file {p.name} in bundle")
+
     # Rebuild from the frozen bundle into an isolated dir (never the shared
     # build/ tree) and require the recorded sha.
     with tempfile.TemporaryDirectory(prefix="g4-submit-") as td:
