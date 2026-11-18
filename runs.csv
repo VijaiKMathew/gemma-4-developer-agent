@@ -7,4 +7,4 @@ date,experiment_id,config_hash,public_score,status,notes
 2026-11-08 07:31,S33,979a2326c06c,0.12,COMPLETE,"ref 58111354; kernel v6; S33 v13 Top-10 Champion: timeout_seconds=240, max_tool_calls=28, zero footer truncation, 100% File@1, pass-through demotion"
 2026-11-09 14:31,S38,2ccf2aca33d1,,ERROR,kernel v8; S38 Pure Clean S1 Engine + 240s Phase-2 timeout + proxy delegation rule | ref 58167516 SubmissionStatus.ERROR
 2026-11-10,S39,ccbf066c7af1,,STAGED,L3 single-line file:linenum failed-import report in finalize.py/edit.py + L1 two-pass patch rule + v14 100% File@1 localizer (zero auto-smoke) | Unsubmitted locally staged
-2026-11-17 15:30,S41,f67d6b173919,,PENDING,"kernel v1; Track A Public Top-10 v15: sync/async sibling co-anchoring, AST __all__ export gate, 7999B prompt, 240s Phase-2 timeout"
+2026-11-17 15:30,S41,f67d6b173919,0.12,COMPLETE,"kernel v1; Track A Public Top-10 v15: sync/async sibling co-anchoring, AST __all__ export gate, 7999B prompt, 240s Phase-2 timeout"
