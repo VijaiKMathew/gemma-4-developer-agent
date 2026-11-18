@@ -29,3 +29,12 @@ eval:
 
 submit:
 	uv run python -m harness.submit --tag S1 --hypothesis "manual submit"
+
+loop:
+	uv run python -m harness.loop_engineering
+
+swarm:
+	uv run python -m harness.swarm_command
+
+finals-check:
+	uv run python -m harness.finals_check

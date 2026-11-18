@@ -1,0 +1,11 @@
+# Lean-Fit 11.25h regime with Phase-2 Verification & Call-Headroom Fix (S32):
+# - max_time_minutes: 8.0 guarantees worst_case_hours = 11.25 h <= 11.5 h safety gate.
+# - timeout_seconds: 240 (< 300s session cap) prevents swegemma Phase-2 grading pytest
+#   from timing out on 95-115s test suites (e.g. psf/requests).
+# - max_tool_calls: 28 and max_turns: 80 prevent premature Call-20 interceptor aborts
+#   right before finalize.py and submit_patch.
+evaluation:
+  max_time_minutes: 8.0
+  timeout_seconds: 240
+  max_tool_calls: 28
+  max_turns: 80

@@ -300,12 +300,27 @@ def submit(tag: str, hypothesis: str, dry_run: bool = False, measured_summary: P
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--tag", required=True)
-    ap.add_argument("--hypothesis", required=True)
+    ap.add_argument("--tag", help="Candidate tag (e.g. S41)")
+    ap.add_argument("--candidate", help="Candidate directory or tag (e.g. candidates/S42 or S42)")
+    ap.add_argument("--hypothesis", help="Hypothesis or notes description")
+    ap.add_argument("--message", help="Alias for --hypothesis")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--measured-summary", type=Path)
+    ap.add_argument("--summary-json", type=Path, help="Alias for --measured-summary")
     a = ap.parse_args(argv)
-    return submit(a.tag, a.hypothesis, a.dry_run, a.measured_summary)
+
+    # Resolve tag
+    tag_val = a.tag or a.candidate
+    if not tag_val:
+        raise SystemExit("Error: pass --tag <tag> or --candidate <candidate>")
+    if "/" in tag_val:
+        tag_val = Path(tag_val).name
+    
+    # Resolve hypothesis
+    hypo_val = a.hypothesis or a.message or f"Submitting {tag_val}"
+    summary_val = a.measured_summary or a.summary_json
+
+    return submit(tag_val, hypo_val, a.dry_run, summary_val)
 
 
 if __name__ == "__main__":

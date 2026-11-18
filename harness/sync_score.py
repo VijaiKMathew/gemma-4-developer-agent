@@ -10,32 +10,59 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import subprocess
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNS_CSV = ROOT / "runs.csv"
 CHAMPION_JSON = ROOT / "CHAMPION.json"
+COMP = "gemma-4-developer-agent"
 
 
-def parse_submission_status(row: dict[str, str]) -> dict[str, Any]:
-    """Parse a ledger row and validate its fields (supports both runs.csv and generic schemas)."""
-    score_raw = (row.get("public_score") or "").strip()
-    return {
-        "date": (row.get("date") or "").strip(),
-        "tag": (row.get("experiment_id") or row.get("tag") or "").strip(),
-        "ref": (row.get("ref") or row.get("config_hash") or "").strip(),
-        "sha256": (row.get("config_hash") or row.get("sha256") or "").strip(),
-        "status": (row.get("status") or "").strip(),
-        "public_score": float(score_raw) if score_raw and score_raw != "null" else None,
-        "notes": (row.get("notes") or "").strip(),
-    }
+def fetch_kaggle_submissions() -> list[dict[str, str]]:
+    """Fetch live submissions from Kaggle CLI via CSV output."""
+    try:
+        res = subprocess.run(
+            ["kaggle", "competitions", "submissions", COMP, "--csv"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        lines = res.stdout.splitlines()
+        start = next((i for i, ln in enumerate(lines) if ln.startswith("ref,")), None)
+        if start is None:
+            return []
+        return list(csv.DictReader(lines[start:]))
+    except Exception as e:
+        print(f"Warning: could not fetch live Kaggle submissions: {e}")
+        return []
 
 
-def sync_score_to_ledger(ref: str, score: float | None, status: str, notes: str = "") -> dict[str, Any]:
+def sync_score_to_ledger(ref: str, score: float | None = None, status: str = "", notes: str = "") -> dict[str, Any]:
     """Atomically update runs.csv and CHAMPION.json with verified score."""
     if not RUNS_CSV.exists():
         raise FileNotFoundError(f"{RUNS_CSV} does not exist")
+
+    # If score or status not passed explicitly, query Kaggle live
+    if not status or score is None:
+        live_subs = fetch_kaggle_submissions()
+        for sub in live_subs:
+            sub_ref = (sub.get("ref") or "").strip()
+            sub_desc = sub.get("description") or ""
+            if sub_ref == ref or ref in sub_desc or f"S{ref}" in sub_desc:
+                stat_raw = sub.get("status") or ""
+                status = stat_raw.removeprefix("SubmissionStatus.").upper()
+                sc = (sub.get("publicScore") or "").strip()
+                if sc and sc != "None":
+                    try:
+                        score = float(sc)
+                    except ValueError:
+                        pass
+                break
+
+    if not status:
+        status = "PENDING"
 
     with open(RUNS_CSV, encoding="utf-8") as fh:
         reader = csv.DictReader(fh)
@@ -63,7 +90,7 @@ def sync_score_to_ledger(ref: str, score: float | None, status: str, notes: str 
 
         if CHAMPION_JSON.exists():
             champ = json.loads(CHAMPION_JSON.read_text(encoding="utf-8"))
-            if champ.get("submitted_ref") == ref or champ.get("tag") == target_tag:
+            if champ.get("submitted_ref") == ref or champ.get("tag") == target_tag or champ.get("tag") == ref:
                 champ["status"] = status
                 champ["public_score"] = score
                 if notes:
@@ -73,11 +100,32 @@ def sync_score_to_ledger(ref: str, score: float | None, status: str, notes: str 
     return {
         "updated": updated,
         "ref": ref,
-        "tag": target_tag,
+        "tag": target_tag or ref,
         "status": status,
         "public_score": score,
     }
 
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--ref", help="Submission reference ID or experiment_id")
+    ap.add_argument("--candidate", help="Candidate tag (e.g. S41)")
+    ap.add_argument("--score", type=float, default=None, help="Verified public score")
+    ap.add_argument("--status", default="", help="Submission status (COMPLETE, PENDING, ERROR)")
+    ap.add_argument("--notes", default="", help="Optional note to append")
+    args = ap.parse_args()
+
+    ref = args.candidate or args.ref
+    if not ref:
+        raise SystemExit("Error: pass --ref <id> or --candidate <tag>")
+
+    res = sync_score_to_ledger(ref, args.score, args.status, args.notes)
+    print(json.dumps(res, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
 
 def evaluate_resubmit_policy(score: float | None, status: str, worst_case_hours: float) -> dict[str, Any]:
     """Determine whether an unscored or zero-scoring submission should be resubmitted byte-identically."""
@@ -88,19 +136,3 @@ def evaluate_resubmit_policy(score: float | None, status: str, worst_case_hours:
         "recommended_action": action,
         "reason": "Scorer premature abort / infrastructure failure" if is_anomaly else "Normal evaluation completion",
     }
-
-
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--ref", required=True, help="Submission reference ID or experiment_id")
-    ap.add_argument("--score", type=float, default=None, help="Verified public score")
-    ap.add_argument("--status", default="COMPLETE", help="Submission status (COMPLETE, PENDING, ERROR)")
-    ap.add_argument("--notes", default="", help="Optional note to append")
-    args = ap.parse_args()
-    res = sync_score_to_ledger(args.ref, args.score, args.status, args.notes)
-    print(json.dumps(res, indent=2))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
