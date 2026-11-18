@@ -36,5 +36,8 @@ loop:
 swarm:
 	uv run python -m harness.swarm_command
 
+boost:
+	uv run python -m harness.boost_top10
+
 finals-check:
 	uv run python -m harness.finals_check
