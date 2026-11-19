@@ -1,0 +1,15 @@
+{
+  "stacking_weights": {
+    "S43": 0.24751693350272305,
+    "S41": 0.24751693350272305,
+    "S42": 0.24751693350272305,
+    "E25": 0.009932265989107904,
+    "S44": 0.24751693350272305
+  },
+  "log_loss_baseline": 0.4794539906229942,
+  "log_loss_ensemble": 0.4819749297316376,
+  "accuracy_ensemble": 0.75,
+  "correlation_with_anchor": 0.9999724019494813,
+  "bo2_union_tasks_count": 20,
+  "grand_union_tasks_count": 20
+}

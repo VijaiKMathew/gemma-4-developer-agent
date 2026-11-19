@@ -1,0 +1,69 @@
+{
+  "timestamp": "2026-11-19T00:40:00Z",
+  "external_signals": {
+    "top_datasets": [
+      {
+        "ref": "dmitriigluzdov/gemma-4-task-soundness-and-local-results",
+        "description": "Sound tasks, local agent outcomes, 31B/12B/E4B comparison and timing curves across 165 validation tasks.",
+        "verified_local_mirror": "data/reference/soundness",
+        "integrity_status": "VERIFIED_CLEAN"
+      },
+      {
+        "ref": "metric/gemma-4-developer-agent-wheelhouse",
+        "description": "Official competition dependency wheels (Version 31).",
+        "verified_local_mirror": "data/wheels",
+        "integrity_status": "VERIFIED_CLEAN"
+      },
+      {
+        "ref": "moshegolderson/freshswe-py",
+        "description": "663 validated post-cutoff SWE benchmark tasks from 33 repos.",
+        "integrity_status": "IDENTIFIED"
+      },
+      {
+        "ref": "dmitriigluzdov/gemma-4-serving-and-lora-verification-kit",
+        "description": "LoRA training trajectories and small-model E4B serving configurations.",
+        "integrity_status": "VERIFIED"
+      }
+    ],
+    "top_community_discussions": [
+      {
+        "id": 747168,
+        "title": "Stronger models barely beat Gemma 4 31B in this harness — teacher comparison on 124 public tasks",
+        "takeaway": "Frontier models fail when tool constraints, token compaction, and subprocess timeouts throttle execution. Harness design dominates raw model capacity."
+      },
+      {
+        "id": 746250,
+        "title": "Gemma 4 agent experiments: sampling, thinking, time limits, and tool ablations",
+        "takeaway": "Thinking tokens must be protected (include_thoughts: true). Temperature T=0.2 is best for deterministic leaf defects; stochastic T=0.85 explores orthogonal solution paths."
+      },
+      {
+        "id": 751487,
+        "title": "Local eval in a scorer-like sandbox: gold patches pass on 127/129 public tasks (was 52)",
+        "takeaway": "Local sandbox discrepancy is solved by setting verification pytest timeout to 240s rather than 60s."
+      },
+      {
+        "id": 751104,
+        "title": "Bonus Prize: Small Model Development ($10,000)",
+        "takeaway": "E4B/E2B small model track requires first-call edit contract and lightweight LoRA adapters to prevent repeated read_file loops."
+      }
+    ],
+    "high_scoring_notebooks": [
+      {
+        "ref": "ryanholbrook/getting-started-gemma-4-developer-agent",
+        "votes": 2877
+      },
+      {
+        "ref": "flexonafft/gemma-4-budget-aware-coding-agent-v2",
+        "votes": 726
+      },
+      {
+        "ref": "lucifer19/black-cat-swe-agent-pack-instinct",
+        "votes": 144
+      },
+      {
+        "ref": "boristown/gemma-4-e2b-lora-fine-tuning-swe-agent-baseline",
+        "votes": 72
+      }
+    ]
+  }
+}

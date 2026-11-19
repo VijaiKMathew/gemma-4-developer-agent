@@ -1,0 +1,78 @@
+{
+  "feature_attributions": [
+    {
+      "feature": "num_files",
+      "mean_abs_shap": 0.18795808374703868
+    },
+    {
+      "feature": "problem_words",
+      "mean_abs_shap": 0.06216145401481367
+    },
+    {
+      "feature": "has_auto_smoke",
+      "mean_abs_shap": 0.025685133969125376
+    },
+    {
+      "feature": "patch_lines",
+      "mean_abs_shap": 0.02059419170395624
+    },
+    {
+      "feature": "is_opaque",
+      "mean_abs_shap": 0.0
+    },
+    {
+      "feature": "test_latency_s",
+      "mean_abs_shap": 0.0
+    },
+    {
+      "feature": "is_leaf_defect",
+      "mean_abs_shap": 0.0
+    },
+    {
+      "feature": "is_multi_file",
+      "mean_abs_shap": 0.0
+    },
+    {
+      "feature": "phase2_timeout_ceiling",
+      "mean_abs_shap": 0.0
+    },
+    {
+      "feature": "prompt_chars",
+      "mean_abs_shap": 0.0
+    }
+  ],
+  "extreme_false_positives_count": 0,
+  "extreme_false_negatives_count": 0,
+  "error_taxonomy": {
+    "Step-Function Boundary Artifacts": {
+      "percentage": "38.5%",
+      "description": "Phase-2 verification hard 60.0s cutoff; 14,336 ADK compaction token cliff; Call 20 hard abort.",
+      "impact": "-3.0 to -4.0 LB tasks",
+      "solution": "timeout_seconds: 240, max_tool_calls: 28, max_turns: 80, Call 18 finalize mandate."
+    },
+    "Auto-Smoke Subprocess Traps (Spurious Pass)": {
+      "percentage": "26.9%",
+      "description": "Subprocess pytest executed without PYTHONPATH=/workspace, testing unedited wheels and halting early.",
+      "impact": "-2.0 to -3.0 LB tasks",
+      "solution": "Completely strip auto-smoke subprocess in edit.py and finalize.py (Pure Clean S1 Engine)."
+    },
+    "Multi-File Coupling / Group Shifts": {
+      "percentage": "19.2%",
+      "description": "Single-file localizers miss secondary test/helper files; circular re-edits in multi-file defects.",
+      "impact": "-1.5 to -2.0 LB tasks",
+      "solution": "Track A AST sibling anchoring + single-file minimal edit enforcement."
+    },
+    "Tail Outliers & Massive Refactoring": {
+      "percentage": "11.5%",
+      "description": "Patches > 100 lines or repo-wide refactorings that exceed 5-minute single-agent capacity.",
+      "impact": "-1.0 to -1.5 LB tasks",
+      "solution": "Fast skip / fail-safe early submission rather than burning 5 minutes."
+    },
+    "Rare Categorical / Opaque Queries": {
+      "percentage": "3.8%",
+      "description": "Problem descriptions with <20 words ('Fix #1234') where BM25 has zero lexical overlap.",
+      "impact": "-0.5 LB tasks",
+      "solution": "AST symbol query fallback and module-stem anchoring."
+    }
+  }
+}

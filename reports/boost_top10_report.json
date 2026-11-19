@@ -33,8 +33,8 @@
     "S41-8m": {
       "verified": true,
       "warnings": [],
-      "zip_bytes": 47750,
-      "sha256": "62c5f8415f5793cd",
+      "zip_bytes": 0,
+      "sha256": "missing",
       "worst_case_hours": 17.25
     },
     "S42": {
@@ -125,8 +125,8 @@
       "stage": "S3",
       "title": "8.0-Minute Budget Escalation Arm (Measured 4xL4 Proof Gate)",
       "candidate": "candidates/S41-8m",
-      "sha256_prefix": "62c5f8415f5793cd",
-      "zip_bytes": 47750,
+      "sha256_prefix": "missing",
+      "zip_bytes": 0,
       "worst_case_hours": 17.25,
       "projected_hours_120": 7.98,
       "solvable_21_pass": "21/21 (100.0%)",
@@ -147,7 +147,7 @@
       "stage": "S4",
       "title": "Swarm Best-of-2 Portfolio & 31B Held-Out LoRA Horizon",
       "candidate": "Slot 1: S41/S41-8m + Slot 2: S42 (or E25 $10k Track)",
-      "sha256_prefix": "S41-8m:62c5f8415f|E25:missing",
+      "sha256_prefix": "S41-8m:missing|E25:missing",
       "zip_bytes": 0,
       "worst_case_hours": 11.25,
       "projected_hours_120": 7.98,

@@ -1,4 +1,4 @@
-.venv/
+.venv
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -9,7 +9,7 @@ __pycache__/
 third_party
 data/raw
 data/reference
-data/snapshots/
+data/snapshots
 data/graphs/
 data/embeddings/
 data/distill/
