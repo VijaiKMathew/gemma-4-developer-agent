@@ -1,11 +1,12 @@
 # Pending GPU / TPU Execution Queue
 
 **Competition:** `gemma-4-developer-agent` (Featured, $75,000, deadline 2026-12-02)  
+**Last Updated:** 2026-11-19 03:10:00 UTC  
 **Document Purpose:** Staging and tracking heavy compute tasks that require Kaggle GPU/TPU accelerator quotas. Per user directive, these tasks are strictly deferred while GPU quota is recharging, preserving all local compute on MacBook CPU.
 
 ---
 
-## 1. Hardware Budget & Policy
+## 1. Hardware Policy & Enforced Boundaries
 
 - **Current Host:** Apple Silicon Mac (M-series).
   - *Observed throughput:* Gemma-4-12B/4bit via MLX runs at ~8.6 tok/s; a single 8,192-token thinking turn takes ~954s (> 15 minutes), exceeding the per-task timeout.
@@ -15,61 +16,31 @@
 
 ---
 
-## 2. Priority 1: High-Discrimination 4xL4 Eval Kernels
+## 2. Priority Queue for Next Weekly 4xL4 Quota Refresh
 
-### Task 1.1: S32 Full 40-Task `promotion_public` Benchmark
-- **Candidate:** `candidates/S32/bundle` (SHA-256: `d420bcd082ee...`)
-- **Key Levers:** `timeout_seconds: 240`, `max_tool_calls: 28`, `max_turns: 80`, adaptive BM25 lexical fusion, 100% dual-source inlining (`SOURCE OF #1` + `SOURCE OF #2`).
+### Priority 1: Unlock 8.0-Minute Budget Escalation Arm ($S_{41\text{-}8\text{m}}$)
+- **Candidate:** `candidates/S41-8m/bundle`
+- **Objective:** The proven 8-minute budget (`8.0m / 28 calls / 80 turns / 240s`) calculates to 17.25 hours worst-case, which exceeds the 11.5-hour gate. However, if an empirical 4xL4 panel measures projected hours $\le 11.0$h, the gate opens for official submission.
 - **Command to Execute:**
   ```bash
-  uv run python -m harness.eval_candidate --tag S32 --panel promotion_public --push
+  uv run python -m harness.eval_candidate --tag S41-8m --panel solvable --n 21 --push
   ```
-- **Estimated Runtime:** ~6.5 hours on 4xL4.
-- **Success Criteria:** Pass $\ge 22 / 40$ tasks ($\ge 55.0\%$), establishing a 150% score improvement over the S1 baseline (16/40).
+- **Estimated Runtime:** ~3.0 hours on 4xL4.
+- **Success Criteria:** Verify that measured mean task latency projects total runtime $\le 11.0$h across 120 tasks, unlocking the 8-minute regime for +2–3 additional solved tasks on complex repos.
 
-### Task 1.2: S28 vs S31 Ablation Benchmark on `discriminating` Panel (40 tasks)
-- **Objective:** Measure the exact lift of adaptive lexical coupling and Turn-1 dual-source inlining against the S28 baseline.
+### Priority 2: Small-Model E4B LoRA SFT Distillation ($E_{25}$)
+- **Candidate:** `candidates/E25/bundle`
+- **Objective:** Fine-tune Gemma-4-E4B on 3,400 curated SWE-bench trajectories in `data/distill/distill_filtered_scored.jsonl` to maximize accuracy for the $10,000 Small Model Prize.
 - **Command to Execute:**
   ```bash
-  uv run python -m harness.eval_candidate --tag S31 --panel discriminating --push
+  uv run python -m harness.train_lora --config configs/lora_e4b.yaml
   ```
-- **Estimated Runtime:** ~5.5 hours on 4xL4.
-- **Success Criteria:** Direct task resolution delta $\ge +3$ tasks over S28.
+- **Estimated Runtime:** ~4.5 hours on 4xL4.
+- **Success Criteria:** Validation loss $< 0.85$, zero repetition loops on `<|channel>thought`, and packaging into `candidates/E25/bundle/adapters/swe_lora/adapter_model.safetensors`.
 
----
-
-## 3. Priority 2: Small-Model Bonus Track (E4B LoRA Fine-Tuning)
-
-### Task 2.1: Gemma-4 E4B SWE LoRA Training Run
-- **Target:** $10,000 Small-Model Bonus Track (models $\le 4\text{B}$ parameters).
-- **Current Leaderboard Score:** `0.06` (3/58 tasks).
-- **Candidate Architecture:** `candidates/E20` with PEFT LoRA adapter (`swe_lora`).
-- **Dataset:** `data/distill/distill_filtered_scored.jsonl` (3,400 curated SWE-bench trajectories).
-- **Hyperparameters:**
-  - Rank: $r=16, \alpha=32$
-  - Target modules: `q_proj`, `v_proj`, `k_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`
-  - Learning rate: $2\times 10^{-4}$ with cosine decay
-  - Epochs: 2
-  - Batch size: 4 per device $\times$ 4 gradient accumulation steps
+### Priority 3: Offline Trace Regrading of $S_{43}$
+- **Objective:** Once the active Kaggle submission $S_{43}$ completes, download `per_task.jsonl` and run 8-job local sandbox regrading to extract exact failure modes for any unresolved tasks.
 - **Command to Execute:**
   ```bash
-  uv run python -m harness.lora_train --config configs/lora_e4b.yaml --push-kernel
-  ```
-- **Estimated Runtime:** ~4.0 hours on Kaggle 4xL4.
-
----
-
-## 4. Priority 3: Kaggle Live Submission Queue
-
-### Task 3.1: Live Submission of Candidate S32
-- **Trigger:** Immediate upon completion of pending submission `ref: 58077853` (`S31`) and daily submission slot reset.
-- **Bundle File:** `candidates/S32/submission.zip`
-- **Submission Command:**
-  ```bash
-  uv run python -m harness.submit --tag S32 --hypothesis "S32 150% Super-Arm: timeout_seconds=240, max_tool_calls=28, adaptive bm_qual fusion, dual-source inlining"
-  ```
-- **Verification Pre-requisite:**
-  ```bash
-  PYTHONDONTWRITEBYTECODE=1 uv run pytest -q
-  uv run python -m harness.audit_config candidates/S32/bundle
+  uv run python -m harness.local_sandbox --regrade-kernel build/kernel_S43 --jobs 8
   ```
