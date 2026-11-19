@@ -48,10 +48,17 @@ def check_candidate_bundle(bundle_dir: Path, competition_cfg: dict) -> list[str]
 
     # Check budget
     if eval_yaml.exists():
-        import yaml
         try:
-            cfg = yaml.safe_load(eval_yaml.read_text(encoding="utf-8")) or {}
-            max_time = cfg.get("max_time_minutes", 5.0)
+            try:
+                import yaml
+                cfg = yaml.safe_load(eval_yaml.read_text(encoding="utf-8")) or {}
+                max_time = cfg.get("max_time_minutes", 5.0)
+            except ImportError:
+                import re
+                txt = eval_yaml.read_text(encoding="utf-8")
+                m = re.search(r"max_time_minutes:\s*([0-9.]+)", txt)
+                max_time = float(m.group(1)) if m else 5.0
+
             worst_case_hours = (120 * (max_time + 0.5) + 15) / 60.0
             if worst_case_hours > 17.5:
                 errors.append(f"Worst case hours {worst_case_hours:.2f} > 17.5 h limit")
