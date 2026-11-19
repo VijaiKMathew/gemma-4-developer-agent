@@ -28,6 +28,17 @@ def main() -> int:
     out = kaggle("competitions", "submissions", COMP, "--csv")
     for line in out.splitlines()[:4]:
         print(line)
+    print("\n== leaderboard ==")
+    try:
+        from harness.leaderboard_watch import get_live_rank_report
+        rep = get_live_rank_report(COMP)
+        my = rep.get("my_standing")
+        if my:
+            print(f"Rank #{my['rank']} / {rep['total_teams']} | Team: {my['team_name']} | Score: {my['score']} | Cutoff Top-10: {rep['top_10_cutoff_score']}")
+        else:
+            print(f"Total Teams: {rep['total_teams']} | Cutoff Top-10: {rep['top_10_cutoff_score']}")
+    except Exception as e:
+        print(f"Leaderboard fetch unavailable: {e}")
     print("\n== eval kernel ==")
     kernel = kaggle("kernels", "status", KERNEL)
     print(kernel.splitlines()[-1] if kernel and not kernel.startswith("ERROR") else "n/a")

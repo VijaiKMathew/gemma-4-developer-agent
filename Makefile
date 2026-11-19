@@ -1,4 +1,4 @@
-.PHONY: setup fetch official test build verify status sync eval submit
+.PHONY: setup fetch official test build verify status lb sync eval submit
 
 setup:
 	uv venv --python 3.13 && uv pip install -r pyproject.toml
@@ -20,6 +20,9 @@ verify:
 
 status:
 	uv run python -m harness.status
+
+lb:
+	uv run python -m harness.leaderboard_watch
 
 sync:
 	uv run python -m harness.sync

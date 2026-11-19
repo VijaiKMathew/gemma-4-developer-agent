@@ -1,9 +1,9 @@
 {
-  "tag": "S41",
-  "sha256": "f67d6b173919dcba82c9f66b38b7adc0c8dc93de664f09f239fc5b64112b0af7",
-  "status": "COMPLETE",
-  "submitted_ref": "58473699",
-  "public_score": 0.12,
+  "tag": "S43",
+  "sha256": "703d1d018ecbdc6438b75b1df5c6247c581b77545d92107b30209efdf23216e8",
+  "status": "PENDING",
+  "submitted_ref": "58532003",
+  "public_score": null,
   "private_score": null,
   "previous_champion": {
     "tag": "S1",
@@ -33,7 +33,7 @@
     "solvable_21_trace_file_at_1": "21/21 (100.0%)",
     "footer_truncation_rate": "0/25 (0.0%)"
   },
-  "primary_next_candidate": "S41",
+  "primary_next_candidate": "S43",
   "track_a_public_top10_candidate": "S41",
   "track_b_private_top10_candidate": "S42",
   "clean_baseline_candidate": "S38",
