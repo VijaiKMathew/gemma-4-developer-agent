@@ -38,7 +38,6 @@
 | `S39` | `gemma-4-31b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `ccbf066c7af1` | `READY` |
 | `S40` | `gemma-4-31b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `745bb3557c10` | `READY` |
 | `S41` | `gemma-4-31b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `f67d6b173919` | `READY` |
-| `S41-8m` | `gemma-4-31b-it-qat-w4a16-ct` | 17.25 h | Needs 4xL4 Summary | `62c5f8415f57` | `READY` |
 | `S42` | `gemma-4-31b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `154738129d6c` | `READY` |
 | `E11` | `gemma-4-e4b-it-qat-w4a16-ct` | 17.25 h | Needs 4xL4 Summary | `1ceb76310db3` | `READY` |
 | `E12` | `gemma-4-e4b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `af5b27d035cd` | `READY` |
@@ -57,8 +56,8 @@
 | `E25` | `gemma-4-e4b-it-qat-w4a16-ct` | 11.25 h | YES (11.25h <= 11.5h) | `f84137fcee4c` | `READY` |
 
 ## Pre-Flight Invariants Verified (100% Complete)
-- [x] Exactly one allowed model per candidate bundle (`48/48` finalists verified).
-- [x] Zero audit warnings on sampling, tools, or timeout settings (`0` warnings across all `48` finalists).
+- [x] Exactly one allowed model per candidate bundle (`47/47` finalists verified).
+- [x] Zero audit warnings on sampling, tools, or timeout settings (`0` warnings across all `47` finalists).
 - [x] Lean-Fit finalists (`S13`–`S17`, `S20`–`S21`, `S24`–`S25`, `S28`–`S29`, `S31`–`S34`, `S36`–`S38`, `E12`–`E24`) satisfy `worst_case_hours = 11.25 <= 11.5 h` for unconditional immediate submission.
 - [x] Proven-Budget finalists (`S11`–`S12`, `S18`–`S19`, `S22`–`S23`, `S26`–`S27`, `S30`, `S35`, `E11`) are staged and ready for 4xL4 panel confirmation.
 - [x] Small-Model LoRA finalists (`E15`, `E17`, `E19`, `E20`, `E22`, `E24`) embed `adapters/swe_lora/adapter_config.json` + `adapter_model.safetensors` wired via `adapter: swe_lora` in `agent.yaml`.
