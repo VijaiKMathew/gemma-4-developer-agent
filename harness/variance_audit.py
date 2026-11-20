@@ -37,6 +37,8 @@ def simulate_leaderboard_variance(
     p05 = scores[int(0.05 * len(scores))]
     p50 = scores[int(0.50 * len(scores))]
     p95 = scores[int(0.95 * len(scores))]
+    p_top100 = sum(1 for s in scores if s >= 0.22) / len(scores)
+    p_top10 = sum(1 for s in scores if s >= 0.24) / len(scores)
 
     return {
         "p_solve": p_solve,
@@ -45,6 +47,8 @@ def simulate_leaderboard_variance(
         "median_score": round(p50, 4),
         "ci_90": [round(p05, 4), round(p95, 4)],
         "tasks_solved_ci_90": [int(round(p05 * n_tasks)), int(round(p95 * n_tasks))],
+        "p_top100_ge_022": round(p_top100, 4),
+        "p_top10_ge_024": round(p_top10, 4),
     }
 
 
