@@ -1,0 +1,9 @@
+# S47 Track B Orthogonal Stochastic Explorer:
+# Temperature 0.6 + top_p 0.95 + thinking_budget 2048 breaks deterministic local minima
+# for Best-of-2 portfolio union diversity while keeping fast 4xL4 turn cadence.
+temperature: 0.6
+top_p: 0.95
+max_output_tokens: 8192
+thinking_config:
+  thinking_budget: 2048
+  include_thoughts: true

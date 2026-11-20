@@ -33,11 +33,11 @@
     "solvable_21_trace_file_at_1": "21/21 (100.0%)",
     "footer_truncation_rate": "0/25 (0.0%)"
   },
-  "primary_next_candidate": "S46",
-  "track_a_public_top10_candidate": "S46",
-  "track_b_private_top10_candidate": "S47",
+  "primary_next_candidate": "S48",
+  "track_a_public_top10_candidate": "S48",
+  "track_b_private_top10_candidate": "S49",
   "clean_baseline_candidate": "S38",
-  "decorrelated_final_b_candidate": "S47",
+  "decorrelated_final_b_candidate": "S49",
   "proven_primary_candidate": "S35",
   "proven_decorrelated_final_b_candidate": "S27",
   "small_model_primary_candidate": "E25",
@@ -89,7 +89,9 @@
     "S44",
     "S45",
     "S46",
-    "S47"
+    "S47",
+    "S48",
+    "S49"
   ],
   "small_model_candidates": [
     "E1",
@@ -117,7 +119,7 @@
     "E24",
     "E25"
   ],
-  "notes": "Score 35+ Global-Optima Breakthrough (2026-11-20): Diagnosed S15-S43 stagnation (0.10-0.13 vs S1 0.15) to thinking_budget=4096 inside 5.0m cap, local-panel prompt overfitting (7999B), missing TDD repro-first loop, and 4 fatal bugs in kernels/lora_train/build.py. Built S46 (Track A Fast-Cadence TDD Champion: thinking_budget=2048, 3599B prompt, 5.0m/24c/72t/240s, 11.25h safe gate, sha256 650075db63c5...), S47 (Track B 6.0m Stochastic Explorer: T=0.6, thinking_budget=2048, sha256 0ff9b26493b6...), and repaired 31B LoRA SFT trainer with assistant-only -100 loss masking and zero random-noise fallback.",
+  "notes": "Gemini 4 Neon Swarm v16 Breakthrough (2026-11-20): Upgraded S46/S47 into S48 (Track A Anchor, sha256 f15e996620de, 11.25h safe gate) and S49 (Track B Explorer, sha256 82b82a42bd6b, 6.0m T=0.6) with 3,924B universal-protocol TDD prompts (Proxy Delegation + Collection Type Fidelity, zero local overfit), compaction-safe 3,600-char localize.py cap (preventing ADK 1.36 14,336-tok cliff), expanded TDD scratch purge in finalize.py, and 5-Agent Neon Swarm v16 verification gate.",
   "s33_score": 0.12,
   "s31_score": 0.13,
   "s28_score": 0.13,

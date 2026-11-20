@@ -1,81 +1,50 @@
 # Pending Tasks & Operational Queue
 
 **Competition:** `gemma-4-developer-agent` (Featured, $75,000, deadline 2026-12-02)  
-**Last Updated:** 2026-11-19 01:26:00 UTC  
-**Repository Branch:** `main` (commit `385d7ed`)
+**Last Updated:** 2026-11-20 21:48:00 +08:00  
+**Repository Branch:** `main`  
 
 ---
 
-## 1. Live In-Flight Submissions (Active Queue)
+## 1. Live In-Flight Submission (Active Queue)
 
-- [ ] **Task 1: Monitor Active Submission S43**
-  - **Ref:** `58532003` (`sha256: 703d1d018ecbdc6438b75b1df5c6247c581b77545d92107b30209efdf23216e8`)
-  - **Dispatched:** `2026-11-19 00:24:34 UTC`
-  - **Current Status:** `SubmissionStatus.PENDING` (healthy, evaluating across 120 sequential tasks)
-  - **Expected Completion:** ~06:00–10:00 UTC (dependent on test suite runtimes)
-  - **Command to Check:**
+- [ ] **Task 1: Check Active Submission S45 (`Ref 58604051`)**
+  - **SHA-256:** `49962eea516c86b5006f41a9bc2eb984f09a44101b677b3ce7429f8f0d017fc8`
+  - **Dispatched:** `2026-11-20 08:26 UTC`
+  - **Command to Check & Sync:**
     ```bash
-    uv run python -m harness.scorer_watch
-    uv run python -m harness.leaderboard_watch
-    ```
-
----
-
-## 2. Immediate Post-Resolution Tasks (Triggered when S43 Completes)
-
-- [ ] **Task 2.1: Sync Live Score into Ledger & Champion**
-  - Fetch public score from Kaggle API.
-  - Automatically append result into `runs.csv` and update `CHAMPION.json`.
-  - **Command:**
-    ```bash
+    uv run python -c "from harness.submit import kaggle; print(kaggle('competitions', 'submissions', 'gemma-4-developer-agent'))"
     uv run python -m harness.sync
     ```
 
-- [ ] **Task 2.2: Evaluate Promotion Gate**
-  - If score $> 0.15$: confirm $S_{43}$ as new Public Champion.
-  - Update `CHAMPION.json` public score and previous champion references.
+---
 
-- [ ] **Task 2.3: Dispatch Next Orthogonal Candidate (Dual-Track Portfolio)**
-  - Select candidate based on dual-track diversification strategy:
-    - **Option A (Track B Defensive Anchor):** Submit $S_{42}$ (`sha256: 154738129d6c`)
-      ```bash
-      uv run python -m harness.submit --tag S42 --hypothesis "Track B honest CV defensive anchor with orthogonal AST fallback"
-      ```
-    - **Option B (Decorrelated Stochastic Explorer):** Submit $S_{44}$ (`sha256: 6696059e3883`)
-      ```bash
-      uv run python -m harness.submit --tag S44 --hypothesis "Decorrelated stochastic explorer @ T=0.85, Top-p=0.95"
-      ```
-    - **Option C (Small-Model $10k Bonus):** Submit $E_{25}$ (`sha256: f84137fcee4c`)
-      ```bash
-      uv run python -m harness.submit --tag E25 --hypothesis "Gemma 4 E4B + PEFT/LoRA adapter bonus track"
-      ```
+## 2. Immediate Next Dispatch (Once S45 Completes — Queue Lock Clear)
+
+- [ ] **Task 2.1: Dispatch Track A Neon v16 Champion (`S48`, 11.25h Safe Gate)**
+  - **SHA-256:** `f15e996620de9e28e7bbbf16641774423618c8e92b0ec8a53d27fb63a4d750a3`
+  - **Spec:** `T=0.2, top_p=0.95, thinking_budget=2048, 5.0m / 24 calls / 72 turns / 240s`, 3,924 B universal-protocol TDD prompt, 3,600-char compaction-safe `localize.py`, expanded TDD scratch purge in `finalize.py`.
+  - **Command:**
+    ```bash
+    uv run python -m harness.submit --tag S48 --hypothesis "Neon v16 Track A: 2048 thinking budget + 3.9KB universal TDD prompt + 3600B compaction-safe localize"
+    ```
+
+- [ ] **Task 2.2: Gate & Dispatch Track B Orthogonal Explorer (`S49`, 6.0m Stochastic Portfolio)**
+  - **SHA-256:** `82b82a42bd6b64275114cbe11a2a93202eefdf6a3f35d286a86dc60c857960c9`
+  - **Spec:** `T=0.6, top_p=0.95, thinking_budget=2048, 6.0m / 26 calls / 78 turns / 240s`.
+  - **4xL4 Panel Gate Command (to unlock 6.0m budget gate):**
+    ```bash
+    uv run python -m harness.eval_candidate --tag S49 --panel solvable --n 21 --push
+    ```
+  - **Submission Command (once panel summary proves <= 11.5h projected):**
+    ```bash
+    uv run python -m harness.submit --tag S49 --hypothesis "Neon v16 Track B: T=0.6 6.0m stochastic explorer for Best-of-2 portfolio union"
+    ```
 
 ---
 
-## 3. Offline Verification & Diagnostics Tasks
+## 3. Stage 3 Global Optima: 31B LoRA Post-Training (Target 0.32–0.35+)
 
-- [ ] **Task 3.1: Download & Regrade Kernel Traces for S43**
-  - Once S43 notebook finishes, download `per_task.jsonl` from Kaggle kernel artifacts.
-  - Run local sandbox regrade with 8 parallel jobs:
-    ```bash
-    uv run python -m harness.local_sandbox --regrade-kernel build/kernel_S43 --jobs 8
-    ```
-
-- [ ] **Task 3.2: Run Post-Resolution TreeSHAP Attribution**
-  - Feed empirical S43 task resolution vectors into `tools/phase2_forensic_error_attribution.py` to compare predicted vs actual failure modes.
-  - Check for any lingering 240s Phase-2 timeout or multi-file coupling failures.
-
----
-
-## 4. Compute & 4xL4 Kernel Evaluation Tasks (Weekly GPU Reset Queue)
-
-- [ ] **Task 4.1: Unlock 8.0-Minute Budget Escalation Arm ($S_{41\text{-}8\text{m}}$)**
-  - Run 4xL4 panel on solvable tasks (21 tasks) with 8-minute cap:
-    ```bash
-    uv run python -m harness.eval_candidate --tag S41-8m --panel solvable --n 21 --push
-    ```
-  - Upon measuring projected hours $\le 11.0$h, unlock $S_{41\text{-}8\text{m}}$ for immediate submission.
-
-- [ ] **Task 4.2: Small-Model LoRA Trajectory SFT Run ($E_{20}$ / $E_{25}$)**
-  - Fine-tune Gemma-4-E4B on 3,400 curated SWE-bench trajectories in `data/distill/distill_filtered_scored.jsonl`.
-  - Re-package adapter into `candidates/E25/bundle/adapters/swe_lora/adapter_model.safetensors`.
+- [ ] **Task 3.1: Push Repaired 31B LoRA SFT Trainer (`kernels/lora_train/`)**
+  - Verified fixes: `{{{call_body}}}` interpolation, `-100` assistant-only loss masking, zero random-noise fallback, `resolved is not False` rejection sampling.
+  - Run on Kaggle 4xL4 GPU quota, package adapter into next `S50` candidate, and validate via `harness.audit_config` + `harness.build_submission`.
