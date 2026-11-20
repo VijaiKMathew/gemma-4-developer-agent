@@ -1,0 +1,9 @@
+# Reference regime (AGENTS.md field evidence): temperature 0.2, top_p 1.0
+# (ssain18 376-run sweep: 3/4/6 of 10 at 0.5/0.8/1.0), 8,192 output tokens,
+# thinking budget 4,096, include_thoughts true (thought summaries off lost 16/129).
+temperature: 0.2
+top_p: 1.0
+max_output_tokens: 8192
+thinking_config:
+  thinking_budget: 4096
+  include_thoughts: true

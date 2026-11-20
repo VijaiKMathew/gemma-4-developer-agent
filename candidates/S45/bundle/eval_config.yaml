@@ -1,0 +1,11 @@
+# S45 Lean Champion Regime (Lever 1):
+# - max_time_minutes: 5.0 guarantees worst_case_hours = 11.25 h <= 11.5 h safety gate.
+# - timeout_seconds: 240 (< 300s session cap) prevents swegemma Phase-2 grading pytest
+#   from timing out on 95-115s test suites (e.g. psf/requests).
+# - max_tool_calls: 20 and max_turns: 60 enforce the lean budget preventing late-turn
+#   degradation, context compaction loss, and secondary oscillation loops.
+evaluation:
+  max_time_minutes: 5.0
+  timeout_seconds: 240
+  max_tool_calls: 20
+  max_turns: 60
