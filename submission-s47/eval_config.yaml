@@ -1,0 +1,9 @@
+# S47 Global-Optima Extended-Budget Stochastic Explorer (Track B):
+# - max_time_minutes: 6.0 projects 10.7-12.0 h on 120 sequential tasks (gated on 4xL4 panel).
+# - timeout_seconds: 240 prevents Phase-2 grading pytest SIGKILL on heavy suites.
+# - max_tool_calls: 26 and max_turns: 78 give deeper verify/refine room on multi-file bugs.
+evaluation:
+  max_time_minutes: 6.0
+  timeout_seconds: 240
+  max_tool_calls: 26
+  max_turns: 78
