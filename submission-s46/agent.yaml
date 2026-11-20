@@ -1,0 +1,12 @@
+name: swe_agent
+model: gemma-4-31b-it-qat-w4a16-ct
+description: Fast-cadence TDD-first SWE issue resolver with lexical/AST localization, heredoc SEARCH/REPLACE editor, and strict diff-vs-spec verification.
+instruction: !include prompts/system.md
+tools:
+  - run_command
+  - read_file
+  - get_status
+  - submit_patch
+skills:
+  - skills/swe
+generate_content_config: !include configs/sampling.yaml

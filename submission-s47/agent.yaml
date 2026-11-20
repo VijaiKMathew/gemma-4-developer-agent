@@ -1,0 +1,12 @@
+name: swe_agent
+model: gemma-4-31b-it-qat-w4a16-ct
+description: Extended-budget stochastic TDD-first SWE issue resolver (Track B orthogonal explorer for Best-of-2 portfolio union).
+instruction: !include prompts/system.md
+tools:
+  - run_command
+  - read_file
+  - get_status
+  - submit_patch
+skills:
+  - skills/swe
+generate_content_config: !include configs/sampling.yaml
