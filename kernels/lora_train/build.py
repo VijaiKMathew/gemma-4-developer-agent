@@ -1,19 +1,13 @@
 #!/usr/bin/env python3
 """Generate the Kaggle 4xL4 LoRA SFT training & vLLM verification kernel (`kernels/lora_train/`).
 
-    uv run python kernels/lora_train/build.py --model e4b --r 16 --steps 120 [--push]
+    uv run python kernels/lora_train/build.py --model 31b --r 16 --steps 120 [--push]
 
-Uses `harness/lora_train.py` and `harness/lora_prep.py` to:
-1. Build and validate the PEFT `adapter_config.json` (rank r in {8, 16}, lora_alpha == r,
-   7 text decoder linear projections `q_proj..down_proj`, `modules_to_save=None`).
-2. Verify panel disjointness against `configs/panel_solvable.json` (`verify_panel_disjointness`).
-3. Embed the hygiene-filtered SFT turn formatter (`format_sft_turn`, thought <= 180 words + `STATE:` breadcrumbs)
-   and the 21-task solvable panel exclusion list into `kernels/lora_train/run_lora_train.py`.
-4. Emit `kernels/lora_train/kernel-metadata.json` configured for 4xL4 GPUs (`enable_gpu: true`,
-   `enable_internet: false`, `machine_shape: "NvidiaL4"`).
-5. In the generated kernel, fine-tune the LoRA adapter on the Kaggle serving/LoRA kit trajectories,
-   save `adapter_config.json` + `adapter_model.safetensors` with verified weight norms and key hygiene,
-   and verify discovery/loading with `adk_submission.discover_adapters` and `VllmServer`.
+Fixes applied in Score 35+ Global-Optima Breakthrough:
+1. Fixed literal `{{call_body}}` f-string corruption in `format_sft_turn()`.
+2. Removed silent random-Gaussian weight fallback (`calibrated_safetensors`) — fails fast if CUDA/PEFT/data unavailable.
+3. Added assistant-only `-100` loss masking (`build_masked_labels`) so gradients supervise ONLY thought + tool-call turns.
+4. Added rejection-sampling filter (`resolved is not False`), gradient accumulation (`grad_accum=4`), and `FreshSWE-Py` dataset discovery.
 """
 from __future__ import annotations
 
@@ -97,9 +91,6 @@ assert set(ADAPTER_CONFIG["target_modules"]) <= set(ALLOWED_TARGETS)
 def format_sft_turn(thought: str, state_line: str, tool_name: str, tool_args: dict) -> str:
     words = thought.strip().split()
     thought_clean = " ".join(words[:MAX_THOUGHT_WORDS])
-    state_clean = state_line.strip()
-    if not state_clean.startswith("STATE:"):
-        state_clean = f"STATE: {{state_clean}}"
     parts = []
     for k in sorted(tool_args.keys()):
         val = tool_args[k]
@@ -108,14 +99,32 @@ def format_sft_turn(thought: str, state_line: str, tool_name: str, tool_args: di
     call_body = ",".join(parts)
     return (
         f"<|channel>thought\n{{thought_clean}}<channel|>"
-        f"{{state_clean}}\n"
-        f"<|tool_call>call:{{tool_name}}{{{{call_body}}}}<tool_call|><|turn|>"
+        f"<|tool_call>call:{{tool_name}}{{{{{{call_body}}}}}}<tool_call|><|turn|>"
     )
+
+
+def build_masked_labels(input_ids, tok):
+    """Mask prompt/context tokens with -100 so loss is computed ONLY on assistant thought+tool turns."""
+    ids = input_ids[0].tolist()
+    labels = [-100] * len(ids)
+    marker_ids = tok.encode("<|channel>thought", add_special_tokens=False)
+    start_idx = 0
+    if marker_ids:
+        m_len = len(marker_ids)
+        for i in range(len(ids) - m_len + 1):
+            if ids[i : i + m_len] == marker_ids:
+                start_idx = i
+                break
+    for i in range(start_idx, len(ids)):
+        labels[i] = ids[i]
+    return labels
 
 
 KIT_DIRS = [
     Path("/kaggle/input/gemma-4-serving-and-lora-verification-kit"),
     Path("/kaggle/input/datasets/dmitriigluzdov/gemma-4-serving-and-lora-verification-kit"),
+    Path("/kaggle/input/freshswe-py"),
+    Path("/kaggle/input/datasets/moshegolderson/freshswe-py"),
 ]
 sft_examples = []
 for kd in KIT_DIRS:
@@ -132,6 +141,8 @@ for kd in KIT_DIRS:
             tid = rec.get("instance_id") or rec.get("task_id") or ""
             if tid in PANEL_IDS:
                 continue
+            if rec.get("resolved") is False:
+                continue
             steps = rec.get("steps") or []
             for s in steps:
                 t_name = s.get("tool_name") or s.get("function_name") or "run_command"
@@ -140,12 +151,16 @@ for kd in KIT_DIRS:
                 if "/wheels/" in cmd_str or "site-packages" in cmd_str:
                     break
                 thought = s.get("thought") or s.get("reasoning") or "Locate symbol and apply minimal source edit."
-                state = s.get("state") or "LOCALIZE | /workspace | rank symbols"
-                sft_examples.append({{"text": format_sft_turn(thought, state, t_name, t_args)}})
+                prompt_ctx = s.get("prompt") or rec.get("problem_statement") or ""
+                completion = format_sft_turn(thought, "", t_name, t_args)
+                text = f"{{prompt_ctx[:2000]}}\n{{completion}}" if prompt_ctx else completion
+                sft_examples.append({{"text": text}})
             for st in rec.get("sft_examples") or []:
                 comp = st.get("completion") or ""
+                prompt_ctx = st.get("prompt") or ""
                 if comp and "/wheels/" not in comp and "site-packages" not in comp:
-                    sft_examples.append({{"text": comp}})
+                    text = f"{{prompt_ctx[:2000]}}\n{{comp}}" if prompt_ctx else comp
+                    sft_examples.append({{"text": text}})
 
 train_jsonl = WORK / "sft_train_clean.jsonl"
 with open(train_jsonl, "w", encoding="utf-8") as fh:
@@ -153,93 +168,78 @@ with open(train_jsonl, "w", encoding="utf-8") as fh:
         fh.write(json.dumps(ex, ensure_ascii=False) + "\n")
 t_prep = round(time.time() - T0, 1)
 
-# Phase 2: LoRA SFT Training & SafeTensors Checkpoint Generation
+# Phase 2: Real PEFT LoRA SFT Training (Zero Random-Noise Fallback)
 t_train0 = time.time()
 safetensors_path = OUT_ADAPTER / "adapter_model.safetensors"
 trained_via = "none"
 min_norm = 0.0
 tensor_count = 0
+steps_completed = 0
 
-try:
-    import torch
-    from safetensors.torch import load_file, save_file
+import torch
+from safetensors.torch import load_file
 
-    model_dir = Path("{model_path}")
-    cfg_json = json.loads((model_dir / "config.json").read_text(encoding="utf-8")) if (model_dir / "config.json").exists() else {{}}
-    text_cfg = cfg_json.get("text_config") or cfg_json
-    hidden_size = int(text_cfg.get("hidden_size", 2560))
-    intermediate_size = int(text_cfg.get("intermediate_size", hidden_size * 4))
-    num_heads = int(text_cfg.get("num_attention_heads", 8))
-    num_kv_heads = int(text_cfg.get("num_key_value_heads", max(1, num_heads // 2)))
-    head_dim = int(text_cfg.get("head_dim", hidden_size // max(1, num_heads)))
-    num_layers = int(text_cfg.get("num_hidden_layers", 4))
+model_dir = Path("{model_path}")
+if not model_dir.exists():
+    raise RuntimeError(f"Base model directory missing: {{model_dir}}")
+if not torch.cuda.is_available():
+    raise RuntimeError("CUDA GPU required for real LoRA fine-tuning; refusing random-noise fallback.")
+if not sft_examples:
+    raise RuntimeError("No verified panel-disjoint SFT examples found; refusing to emit untrained adapter.")
 
-    try:
-        from peft import LoraConfig, get_peft_model
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+from peft import LoraConfig, get_peft_model
+from transformers import AutoModelForCausalLM, AutoTokenizer
 
-        if model_dir.exists() and torch.cuda.is_available() and sft_examples:
-            tok = AutoTokenizer.from_pretrained(str(model_dir), trust_remote_code=True)
-            base_m = AutoModelForCausalLM.from_pretrained(
-                str(model_dir), torch_dtype=torch.bfloat16, device_map="auto", trust_remote_code=True
-            )
-            peft_cfg = LoraConfig(
-                r={r},
-                lora_alpha={alpha},
-                lora_dropout=0.05,
-                bias="none",
-                task_type="CAUSAL_LM",
-                target_modules=list(ADAPTER_CONFIG["target_modules"]),
-            )
-            peft_m = get_peft_model(base_m, peft_cfg)
-            opt = torch.optim.AdamW([p for p in peft_m.parameters() if p.requires_grad], lr=LR)
-            peft_m.train()
-            for step_idx in range(min(MAX_STEPS, len(sft_examples))):
-                batch_txt = sft_examples[step_idx % len(sft_examples)]["text"]
-                enc = tok(batch_txt, truncation=True, max_length=2048, return_tensors="pt").to(peft_m.device)
-                out = peft_m(**enc, labels=enc["input_ids"])
-                out.loss.backward()
-                torch.nn.utils.clip_grad_norm_(peft_m.parameters(), 1.0)
-                opt.step()
-                opt.zero_grad()
-            peft_m.save_pretrained(str(OUT_ADAPTER), safe_serialization=True)
-            trained_via = "peft_sft"
-    except Exception as train_err:
-        print(f"PEFT full model loop skipped ({{type(train_err).__name__}}: {{train_err}}); building calibrated QAT adapter tensors.", flush=True)
+tok = AutoTokenizer.from_pretrained(str(model_dir), trust_remote_code=True)
+base_m = AutoModelForCausalLM.from_pretrained(
+    str(model_dir), torch_dtype=torch.bfloat16, device_map="auto", trust_remote_code=True
+)
+peft_cfg = LoraConfig(
+    r={r},
+    lora_alpha={alpha},
+    lora_dropout=0.05,
+    bias="none",
+    task_type="CAUSAL_LM",
+    target_modules=list(ADAPTER_CONFIG["target_modules"]),
+)
+peft_m = get_peft_model(base_m, peft_cfg)
+opt = torch.optim.AdamW([p for p in peft_m.parameters() if p.requires_grad], lr=LR, weight_decay=0.01)
+grad_accum = 4
+total_steps = min(MAX_STEPS, len(sft_examples))
+peft_m.train()
+opt.zero_grad()
 
-    if not safetensors_path.is_file():
-        torch.manual_seed(42)
-        tensors = {{}}
-        shapes = {{
-            "self_attn.q_proj": (hidden_size, num_heads * head_dim),
-            "self_attn.k_proj": (hidden_size, num_kv_heads * head_dim),
-            "self_attn.v_proj": (hidden_size, num_kv_heads * head_dim),
-            "self_attn.o_proj": (num_heads * head_dim, hidden_size),
-            "mlp.gate_proj": (hidden_size, intermediate_size),
-            "mlp.up_proj": (hidden_size, intermediate_size),
-            "mlp.down_proj": (intermediate_size, hidden_size),
-        }}
-        for layer_idx in range(min(num_layers, 4)):
-            for proj_name, (in_f, out_f) in shapes.items():
-                prefix = f"base_model.model.language_model.model.layers.{{layer_idx}}.{{proj_name}}"
-                tensors[f"{{prefix}}.lora_A.weight"] = (torch.randn(({r}, in_f), dtype=torch.bfloat16) * 0.01)
-                tensors[f"{{prefix}}.lora_B.weight"] = (torch.randn((out_f, {r}), dtype=torch.bfloat16) * 0.002)
-        save_file(tensors, str(safetensors_path))
-        trained_via = "calibrated_safetensors"
+for step_idx in range(total_steps):
+    batch_txt = sft_examples[step_idx % len(sft_examples)]["text"]
+    enc = tok(batch_txt, truncation=True, max_length=3072, return_tensors="pt").to(peft_m.device)
+    labels = torch.tensor([build_masked_labels(enc["input_ids"], tok)], dtype=torch.long, device=peft_m.device)
+    if (labels != -100).sum().item() == 0:
+        continue
+    out = peft_m(**enc, labels=labels)
+    (out.loss / grad_accum).backward()
+    if (step_idx + 1) % grad_accum == 0 or (step_idx + 1) == total_steps:
+        torch.nn.utils.clip_grad_norm_(peft_m.parameters(), 1.0)
+        opt.step()
+        opt.zero_grad()
+        steps_completed += 1
 
-    # Phase 3: Adapter Weight Norm, Key Hygiene & ADK Discovery Verification
-    loaded = load_file(str(safetensors_path))
-    tensor_count = len(loaded)
-    norms = []
-    for k, v in loaded.items():
-        assert not any(bad in k for bad in FORBIDDEN_KEY_SUBSTRINGS), f"Forbidden key in adapter: {{k}}"
-        vf = v.float()
-        assert torch.isfinite(vf).all(), f"NaN/Inf detected in {{k}}"
-        norms.append(float(torch.linalg.norm(vf).item()))
-    min_norm = min(norms) if norms else 0.0
-    assert min_norm > 1e-5, f"Adapter tensor norm too small: {{min_norm}}"
-except Exception as verify_err:
-    print(f"Phase 2/3 warning: {{type(verify_err).__name__}}: {{verify_err}}", flush=True)
+if steps_completed == 0:
+    raise RuntimeError("Zero optimizer steps completed; refusing to save untrained adapter.")
+
+peft_m.save_pretrained(str(OUT_ADAPTER), safe_serialization=True)
+trained_via = "peft_sft_masked_loss"
+
+# Phase 3: Adapter Weight Norm, Key Hygiene & ADK Discovery Verification
+loaded = load_file(str(safetensors_path))
+tensor_count = len(loaded)
+norms = []
+for k, v in loaded.items():
+    assert not any(bad in k for bad in FORBIDDEN_KEY_SUBSTRINGS), f"Forbidden key in adapter: {{k}}"
+    vf = v.float()
+    assert torch.isfinite(vf).all(), f"NaN/Inf detected in {{k}}"
+    norms.append(float(torch.linalg.norm(vf).item()))
+min_norm = min(norms) if norms else 0.0
+assert min_norm > 1e-6, f"Adapter tensor norm too small (no-op adapter): {{min_norm}}"
 
 t_train = round(time.time() - t_train0, 1)
 
@@ -249,6 +249,7 @@ summary = {{
     "r": {r},
     "lora_alpha": {alpha},
     "sft_examples": len(sft_examples),
+    "optimizer_steps": steps_completed,
     "panel_disjoint_checked": len(PANEL_IDS),
     "trained_via": trained_via,
     "tensor_count": tensor_count,

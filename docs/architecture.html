@@ -1770,7 +1770,26 @@ thinking_config:
       </div>
     </section>
 
-  </main>
+  
+<section id="score35-global-optima" style="margin:2rem auto;max-width:1100px;padding:1.75rem;border:1px solid #334155;border-radius:12px;background:#0f172a;color:#e2e8f0;">
+  <h2 style="color:#38bdf8;margin-top:0;">23. Score 35+ Global-Optima Breakthrough (2026-11-20)</h2>
+  <p><strong>Forensic Reality Check (runs.csv &amp; docs/status):</strong> Baseline <code>S1</code> scored <code>0.15</code> (9/58), while every iteration <code>S15–S43</code> regressed to <code>0.10–0.13</code> (6–8/58). Rank #1 on Public LB is <code>0.29</code> (17/58) and Top-10 is <code>0.24</code> (14/58).</p>
+  <h3 style="color:#7dd3fc;">Root Causes of Local-Optimum Stagnation</h3>
+  <ul>
+    <li><strong>thinking_budget=4096 + 5.0m Guillotine:</strong> <code>audit_config.py</code> forced <code>thinking_budget=4096</code> (~107s/turn at 38.1 tok/s on 4xL4), starving 5-minute sessions into empty-patch timeouts vs <code>S1</code> (<code>thinking_budget=2048</code>).</li>
+    <li><strong>Local-Panel Overfitting &amp; Compaction Cliff:</strong> <code>system.md</code> (7,999 B) embedded memorized <code>rich</code>/<code>fastapi</code> rules and pushed trajectories toward ADK 1.36&#39;s 14,336-token compaction cliff.</li>
+    <li><strong>Missing Reproduction-First (TDD) Loop:</strong> Agents edited files without running a 5-line inline <code>PYTHONPATH=/workspace python3 -c</code> repro check to verify FAIL&rarr;PASS.</li>
+    <li><strong>Broken 31B LoRA Pipeline:</strong> <code>kernels/lora_train/build.py</code> had a literal <code>{{call_body}}</code> f-string bug, silent random-noise fallback (<code>calibrated_safetensors</code>), and missing assistant-only <code>-100</code> loss masking.</li>
+  </ul>
+  <h3 style="color:#7dd3fc;">Global-Optima LLD Implemented (Worktree feat/score35-global-optima)</h3>
+  <ul>
+    <li><strong>Track A — S46 Fast-Cadence TDD Champion:</strong> <code>thinking_budget=2048</code>, <code>top_p=0.95</code>, <code>T=0.2</code>, <code>3,599 B</code> zero-overfit TDD prompt, <code>5.0m / 24 calls / 72 turns / 240s</code> (<code>11.25h &le; 11.5h</code>, <code>sha256: 650075db63c5...</code>).</li>
+    <li><strong>Track B — S47 Extended-Budget Explorer:</strong> <code>6.0m / 26 calls / 78 turns / 240s</code>, <code>T=0.6</code>, <code>thinking_budget=2048</code> (<code>sha256: 0ff9b26493b6...</code>, gated on 4xL4 panel confirmation).</li>
+    <li><strong>Repaired 31B Rejection-Sampled LoRA Trainer:</strong> Fixed <code>format_sft_turn</code>, removed random fallback, added <code>build_masked_labels</code> (<code>-100</code> prompt masking), <code>grad_accum=4</code>, and <code>FreshSWE-Py</code> discovery.</li>
+  </ul>
+</section>
+
+</main>
 
   <script>
     function updateSim() {

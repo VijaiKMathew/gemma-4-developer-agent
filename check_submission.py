@@ -78,7 +78,7 @@ def main() -> int:
         comp_cfg = json.load(f)
 
     # Check active champion candidates
-    candidates_to_check = ["S1", "S38", "S41", "S42", "S43", "S44", "S45", "E25"]
+    candidates_to_check = ["S1", "S38", "S41", "S42", "S43", "S44", "S45", "S46", "S47", "E25"]
     all_clean = True
 
     for c in candidates_to_check:

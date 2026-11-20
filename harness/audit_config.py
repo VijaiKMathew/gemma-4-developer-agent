@@ -43,8 +43,10 @@ def audit(bundle: Path) -> dict:
             warnings.append(f"{a.get('name')}: max_output_tokens={out}; reference regime is 8192")
         if think >= out:
             warnings.append(f"{a.get('name')}: thinking_budget={think} >= output={out}")
-        if think != 4096:
-            warnings.append(f"{a.get('name')}: thinking_budget={think}; reference regime is 4096")
+        if not (1024 <= think <= 4096):
+            warnings.append(
+                f"{a.get('name')}: thinking_budget={think}; valid regime is 1024..4096 (2048 for 5-6m cadence, 4096 for 8m+)"
+            )
         if thoughts is False:
             warnings.append(f"{a.get('name')}: include_thoughts=false; public ablation 51/129 on vs 35/129 off")
         tools = a.get("tools") or []
