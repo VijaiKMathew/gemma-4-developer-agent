@@ -30,8 +30,8 @@ T0 = time.monotonic()
 TIME_BUDGET_S = 30.0         # stop indexing new files after this; ranking still runs on what was indexed
 MAX_FILES = 6000
 MAX_FILE_BYTES = 800_000
-MAX_OUT_CHARS = 5200          # ranked list, files, literals, tests (expanded window with lean system prompt)
-SOURCE_MAX_LINES, SOURCE_MAX_CHARS = 65, 3400  # rank-1 (and compact rank-2) source shown inline
+MAX_OUT_CHARS = 3600          # compaction-safe ranked list, files, literals, tests (prevents ADK 14,336-tok cliff)
+SOURCE_MAX_LINES, SOURCE_MAX_CHARS = 65, 3000  # rank-1 (and compact rank-2) source shown inline
 SOURCE2_MAX_LINES = 45
 SKIP_DIRS = frozenset({".git", ".hg", ".svn", "node_modules", ".venv", "venv", "env", ".env", "build", "dist",
                        "site-packages", "__pycache__", ".tox", ".nox", ".eggs", ".mypy_cache", ".pytest_cache",
@@ -954,7 +954,7 @@ def top_test_target(rt: list[str]) -> tuple[str, str] | None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--query", default="")
-    ap.add_argument("--k", type=int, default=24)
+    ap.add_argument("--k", type=int, default=16)
     ap.add_argument("--root", default=None)
     a, rest = ap.parse_known_args(argv)
     query = " ".join([a.query, *[r for r in rest if r != "--"]]).strip()

@@ -302,7 +302,7 @@ def run_neon_swarm_v16() -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--json-out", type=Path, default=None)
-    ap.add_argument("--mode", choices=("v15", "v16"), default="v15")
+    ap.add_argument("--mode", choices=("v15", "v16"), default="v16")
     args = ap.parse_args(argv)
 
     rep = run_neon_swarm_v16() if args.mode == "v16" else run_swarm_command()

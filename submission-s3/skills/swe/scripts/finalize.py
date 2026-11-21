@@ -32,7 +32,7 @@ PROTECTED = re.compile(r"(^|/)(tests?|testing)/.*\.py$|(^|/)test_[^/]*\.py$|_tes
 # generic scratch names at the repository root or nested scratch scripts (a legitimate new module inside a package is kept),
 # plus anything under a new top-level tmp/ (write_file("/tmp/x.py") lands in /workspace/tmp/x.py)
 SCRATCH = re.compile(r"(^|/)(repro\w*|reproduce\w*|debug\w*|scratch\w*|tmp\w*|temp\w*|check_\w+|verify\w*|try_\w+|"
-                     r"poc\w*|issue_\d+\w*|\w+_repro\w*|\w+_scratch\w*|\w+_debug\w*|nohup)\.(py|sh|txt|log|out|json)$|"
+                     r"poc\w*|issue_\d+\w*|\w+_repro\w*|\w+_scratch\w*|\w+_debug\w*|\w+_check\w*|\w+_verify\w*|\w+_poc\w*|\w+_bug\w*|nohup)\.(py|sh|txt|log|out|json)$|"
                      r"\.(orig|rej|bak|swp|patch|diff)$|^tmp/")
 
 BUILTINS_SET = frozenset(dir(builtins)) | frozenset({
