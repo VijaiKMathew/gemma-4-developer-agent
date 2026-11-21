@@ -9,4 +9,5 @@ date,experiment_id,config_hash,public_score,status,notes
 2026-11-10,S39,ccbf066c7af1,,STAGED,L3 single-line file:linenum failed-import report in finalize.py/edit.py + L1 two-pass patch rule + v14 100% File@1 localizer (zero auto-smoke) | Unsubmitted locally staged
 2026-11-17 15:30,S41,f67d6b173919,0.12,COMPLETE,"kernel v1; Track A Public Top-10 v15: sync/async sibling co-anchoring, AST __all__ export gate, 7999B prompt, 240s Phase-2 timeout"
 2026-11-19 00:24,S43,703d1d018ecb,0.12,COMPLETE,kernel v2; S43 Top-10 Breakthrough: Pure Clean S1 Engine + 240s Phase-2 timeout + Call 18 finalize mandate + proxy delegation
-2026-11-20 08:26,S45,49962eea516c,,PENDING,kernel v3; S45 Lean 20-call budget T=0.2 + Proxy Protocol Delegation + Collection Type Fidelity + Symmetric Cell Splitting
+2026-11-20 08:26,S45,49962eea516c,0.10,COMPLETE,kernel v3; S45 Lean 20-call budget T=0.2 + Proxy Protocol Delegation + Collection Type Fidelity + Symmetric Cell Splitting
+2026-11-21 14:55,S48,f15e996620de,,PENDING,kernel v4; Neon v16 Track A: 2048 thinking budget + 3.9KB universal TDD prompt + 3600B compaction-safe localize
