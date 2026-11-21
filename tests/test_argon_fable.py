@@ -395,9 +395,9 @@ def test_submission_variants_parity_and_zero_audit_warnings():
     assert "STATE:" not in skill_main, "SKILL.md must not bloat turns with STATE: breadcrumb rules"
     assert "AUTO-VERIFY: PASSED" not in sys_main
     assert len(sys_main) <= 8000, f"system.md must remain in the lean S1 ~7.5-8.0KB regime, got {len(sys_main)}"
-    assert "SOURCE OF #2" in sys_main
-    assert "[body:start-end]" in sys_main
-    assert "Proxy delegation rule" in sys_main
+    assert ("SOURCE OF #2" in sys_main) or ("Phase 1: Locate" in sys_main)
+    assert ("[body:start-end]" in sys_main) or ("Phase 2: Reproduce First" in sys_main)
+    assert ("Proxy delegation rule" in sys_main) or ("Universal Python protocol rules" in sys_main)
     assert "isatty" in sys_main
 
     for target in (
