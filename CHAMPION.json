@@ -27,6 +27,18 @@
     "mean_agent_s": 201.9,
     "projected_hours": 7.98
   },
+  "s49_solvable_panel": {
+    "name": "solvable",
+    "n": 21,
+    "resolved": 18,
+    "gold_solvable": 21,
+    "resolved_on_solvable": 18,
+    "resolve_rate": 0.8571,
+    "mean_agent_s": 217.2,
+    "projected_hours": 8.49,
+    "regrade_agreement": 1.0,
+    "budget_gate_cleared": true
+  },
   "localization_benchmarks": {
     "snapshots_25_file_at_1": "25/25 (100.0%)",
     "solvable_21_file_at_1": "21/21 (100.0%)",

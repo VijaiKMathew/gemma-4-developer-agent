@@ -11,3 +11,4 @@ date,experiment_id,config_hash,public_score,status,notes
 2026-11-19 00:24,S43,703d1d018ecb,0.12,COMPLETE,kernel v2; S43 Top-10 Breakthrough: Pure Clean S1 Engine + 240s Phase-2 timeout + Call 18 finalize mandate + proxy delegation
 2026-11-20 08:26,S45,49962eea516c,0.10,COMPLETE,kernel v3; S45 Lean 20-call budget T=0.2 + Proxy Protocol Delegation + Collection Type Fidelity + Symmetric Cell Splitting
 2026-11-21 14:55,S48,f15e996620de,,PENDING,kernel v4; Neon v16 Track A: 2048 thinking budget + 3.9KB universal TDD prompt + 3600B compaction-safe localize
+2026-11-22,S49,82b82a42bd6b,,STAGED,"kernel v5; Track B Explorer: T=0.6 stochastic generalizer + 6.0m budget; 4xL4 solvable panel 18/21 (85.7%), 8.49h projected, regrade 100% agreement"
