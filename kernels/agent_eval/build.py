@@ -116,9 +116,15 @@ def make_cfg(results_dir):
 tasks = {{t.instance_id: t for t in load_tasks(DATA / "tasks.jsonl")}}
 for _t in tasks.values():
     if getattr(_t, "patch", None) and not _t.patch.endswith("\n"):
-        _t.patch = _t.patch + "\n"
+        try:
+            _t.patch = _t.patch + "\n"
+        except Exception:
+            object.__setattr__(_t, "patch", _t.patch + "\n")
     if getattr(_t, "test_patch", None) and not _t.test_patch.endswith("\n"):
-        _t.test_patch = _t.test_patch + "\n"
+        try:
+            _t.test_patch = _t.test_patch + "\n"
+        except Exception:
+            object.__setattr__(_t, "test_patch", _t.test_patch + "\n")
 panel = [tasks[i] for i in PANEL if i in tasks]
 agent_ev, gold_ev = Evaluator(make_cfg(OUT / "results")), Evaluator(make_cfg(OUT / "gold"))
 async def _gold_phase1(task, *a, **k):
