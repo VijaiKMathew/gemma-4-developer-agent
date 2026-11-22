@@ -23,11 +23,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--n", type=int, default=21)
     ap.add_argument("--model", choices=["31b", "e4b", "12b"], default="31b")
     ap.add_argument("--gold-only", action="store_true")
+    ap.add_argument("--force", action="store_true", help="force replacing panel.json before previous was downloaded")
     ap.add_argument("--push", action="store_true")
     a = ap.parse_args(argv)
     cmd = [sys.executable, str(BUILD), "--tag", a.tag, "--panel", a.panel, "--n", str(a.n), "--model", a.model]
     if a.gold_only:
         cmd.append("--gold-only")
+    if a.force:
+        cmd.append("--force")
     subprocess.run(cmd, check=True, cwd=ROOT)
     if a.push:
         exe = shutil.which("kaggle")
