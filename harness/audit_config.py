@@ -1,6 +1,6 @@
 """Audit a bundle against the known silent-no-op and off-regime settings.
 
-    uv run python -m harness.audit_config candidates/S4/bundle
+    uv run python -m harness.audit_config candidates/S48/bundle
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ import json
 import sys
 from pathlib import Path
 
+from harness import ui
 from harness.build_submission import _agents, _resolve_includes, _yaml
 
 
@@ -81,12 +82,31 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     for b in a.bundles:
         r = audit(b)
-        print(f"\n== {b} ==")
-        print(json.dumps({"models": r["models"], "eval": r["eval"]}, indent=1))
-        for w in r["warnings"]:
-            print("  WARN", w)
-        for i in r["infos"]:
-            print("  info", i)
+        tag = b.parent.name if b.name == "bundle" else b.name
+        models_str = ", ".join(r["models"])
+        eval_cfg = r["eval"]
+        max_time = eval_cfg.get("max_time_minutes", "N/A")
+        timeout = eval_cfg.get("timeout_seconds", "N/A")
+        max_calls = eval_cfg.get("max_tool_calls", "N/A")
+        max_turns = eval_cfg.get("max_turns", "N/A")
+
+        lines = [
+            f"Candidate Tag:      {ui.style(tag, bold=True, fg=ui.BRIGHT_GREEN)}",
+            f"Base Model:         {ui.style(models_str, fg=ui.CYAN)}",
+            f"Budget Settings:    {ui.metric_pill('Time', f'{max_time}m')} {ui.metric_pill('Timeout', f'{timeout}s')} {ui.metric_pill('Calls', f'{max_calls}')} {ui.metric_pill('Turns', f'{max_turns}')}",
+        ]
+        for inf in r["infos"]:
+            lines.append(f"Operational Info:   {ui.badge(inf, 'info')}")
+
+        if r["warnings"]:
+            warn_count = len(r["warnings"])
+            lines.append(f"Audit Feedback:     {ui.badge(f'{warn_count} item(s) to optimize', 'diagnostic')}")
+            for w in r["warnings"]:
+                lines.append(f"  • {ui.style(w, fg=ui.YELLOW)}")
+            print(ui.box(f"Bundle Configuration Audit: {tag}", lines, style_color="yellow", icon="🔍"))
+        else:
+            lines.append(f"Regime Status:      {ui.badge('Clean & Optimal (0 audit warnings)', 'ok')}")
+            print(ui.box(f"Bundle Configuration Audit: {tag}", lines, style_color="green", icon="✨"))
     return 0
 
 
