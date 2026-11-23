@@ -201,6 +201,7 @@ peft_cfg = LoraConfig(
     bias="none",
     task_type="CAUSAL_LM",
     target_modules=list(ADAPTER_CONFIG["target_modules"]),
+    exclude_modules=r".*(vision_tower|audio_tower|multi_modal_projector|ple).*",
 )
 peft_m = get_peft_model(base_m, peft_cfg)
 opt = torch.optim.AdamW([p for p in peft_m.parameters() if p.requires_grad], lr=LR, weight_decay=0.01)
@@ -227,6 +228,7 @@ if steps_completed == 0:
     raise RuntimeError("Zero optimizer steps completed; refusing to save untrained adapter.")
 
 peft_m.save_pretrained(str(OUT_ADAPTER), safe_serialization=True)
+(OUT_ADAPTER / "adapter_config.json").write_text(json.dumps(ADAPTER_CONFIG, indent=2), encoding="utf-8")
 trained_via = "peft_sft_masked_loss"
 
 # Phase 3: Adapter Weight Norm, Key Hygiene & ADK Discovery Verification
