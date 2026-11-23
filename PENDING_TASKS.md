@@ -38,7 +38,7 @@
 
 ---
 
-## 3. Staged Next Candidate for Queue Dispatch ($S_{50}$)
+## 3. Staged Candidates for Queue Dispatch ($S_{50}$ & $S_{51}$)
 
 - [ ] **Task 3.1: Live Kaggle Dispatch of Anti-Deadlock Champion (`S50`)**
   - **Tag:** `S50` (Track A Anchor Anti-Deadlock Champion)
@@ -49,4 +49,15 @@
   - **Submission Command (Run immediately upon S49 completion):**
     ```bash
     uv run python -m harness.submit --tag S50 --hypothesis "Candidate S50: Anti-deadlock fast-cadence TDD prompt + Call 6 edit mandate + universal proxy rules"
+    ```
+
+- [ ] **Task 3.2: Staged Direct-to-Edit Champion (`S51`) in Reserve**
+  - **Tag:** `S51` (Track A Pure Direct-to-Edit Champion)
+  - **SHA-256:** `d08bc8849bbe940bba7531e3d900a47e138d87b880f396cd77da65222fb72e42`
+  - **Spec:** `T=0.2, top_p=0.95, thinking_budget=2048, 5.0m / 24 calls / 72 turns / 240s`, worst-case $11.25\text{ h} \le 11.5\text{ h}$ safe gate.
+  - **Key Breakthrough:** Completely purged Phase 2 (reproduction script writing) from the prompt. Immediate direct-to-edit instinct on Call 2 if `SOURCE OF #1` shows defect; Call 5 hard edit cutoff.
+  - **Preflight Verification:** 100% PASS (`check_submission.py`, `submit.py --tag S51 --dry-run`).
+  - **Submission Command (Run following S50 evaluation):**
+    ```bash
+    uv run python -m harness.submit --tag S51 --hypothesis "Candidate S51: Zero-reproduction direct-to-edit + Call 2-4 immediate patch instinct"
     ```

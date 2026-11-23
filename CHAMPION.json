@@ -46,6 +46,7 @@
     "footer_truncation_rate": "0/25 (0.0%)"
   },
   "primary_next_candidate": "S50",
+  "staged_direct_to_edit_candidate": "S51",
   "track_a_public_top10_candidate": "S50",
   "track_b_private_top10_candidate": "S49",
   "clean_baseline_candidate": "S38",

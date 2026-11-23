@@ -103,14 +103,15 @@ On the 58 public evaluation tasks:
   - Kept prompts ultra-compact at 3,963 bytes with **0 backticks** and **0 local-panel overfitting keywords**.
 - **Completion Metric:** 100% (Verified across all candidate prompt templates).
 
-#### Phase 5: Multi-Track Candidate Engineering ($S_1 \to S_{50}$) (95% COMPLETE)
+#### Phase 5: Multi-Track Candidate Engineering ($S_1 \to S_{51}$) (98% COMPLETE)
 - **Objective:** Build orthogonal candidate families covering both deterministic exploitation (Track A) and stochastic exploration (Track B).
 - **Key Deliverables:**
   - **$S_{48}$ (Track A Anchor):** $T=0.2, top\_p=0.95, tb=2048$, 5.0m / 24 calls / 72 turns, worst-case $11.25\text{ h} \le 11.5\text{ h}$.
   - **$S_{49}$ (Track B Explorer):** $T=0.6, top\_p=0.95, tb=2048$, 6.0m / 26 calls / 78 turns, panel-projected $8.49\text{ h}$ runtime.
-  - **$S_{50}$ (Track A Anti-Deadlock Champion):** Re-anchored fast-cadence edits, 3,963 B prompt, $11.25\text{ h}$ safe gate.
-  - All 13 candidate bundles frozen and compliant with competition rules.
-- **Remaining 5%:** Score validation on Kaggle live evaluation.
+  - **$S_{50}$ (Track A Anti-Deadlock Champion):** Re-anchored fast-cadence edits, Call 6 mandatory edit policy, 3,963 B prompt, $11.25\text{ h}$ safe gate.
+  - **$S_{51}$ (Track A Direct-to-Edit Champion):** Completely purged Phase 2 reproduction writing from the prompt; immediate direct patch instinct on Call 2 if `SOURCE OF #1` shows defect; Call 5 hard edit cutoff, 3,760 B prompt, $11.25\text{ h}$ safe gate.
+  - All 14 candidate bundles frozen and compliant with competition rules.
+- **Remaining 2%:** Score validation on Kaggle live evaluation.
 
 #### Phase 6: Live Kaggle Dispatch & Scorer Lock Pipeline (90% COMPLETE)
 - **Objective:** Maintain continuous submission pipeline adhering to the single-pending-submission competition gate.
