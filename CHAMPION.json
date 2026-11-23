@@ -1,15 +1,15 @@
 {
-  "tag": "S48",
-  "sha256": "f15e996620de9e28e7bbbf16641774423618c8e92b0ec8a53d27fb63a4d750a3",
+  "tag": "S49",
+  "sha256": "82b82a42bd6b64275114cbe11a2a93202eefdf6a3f35d286a86dc60c857960c9",
   "status": "PENDING",
-  "submitted_ref": "58674349",
+  "submitted_ref": "58762101",
   "public_score": null,
   "private_score": null,
   "previous_champion": {
-    "tag": "S45",
-    "sha256": "49962eea516c86b5006f41a9bc2eb984f09a44101b677b3ce7429f8f0d017fc8",
-    "submitted_ref": "58604051",
-    "public_score": 0.10,
+    "tag": "S48",
+    "sha256": "f15e996620de9e28e7bbbf16641774423618c8e92b0ec8a53d27fb63a4d750a3",
+    "submitted_ref": "58674349",
+    "public_score": 0.12,
     "status": "COMPLETE"
   },
   "baseline_champion": {
@@ -45,8 +45,8 @@
     "solvable_21_trace_file_at_1": "21/21 (100.0%)",
     "footer_truncation_rate": "0/25 (0.0%)"
   },
-  "primary_next_candidate": "S48",
-  "track_a_public_top10_candidate": "S48",
+  "primary_next_candidate": "S50",
+  "track_a_public_top10_candidate": "S50",
   "track_b_private_top10_candidate": "S49",
   "clean_baseline_candidate": "S38",
   "decorrelated_final_b_candidate": "S49",
@@ -103,7 +103,8 @@
     "S46",
     "S47",
     "S48",
-    "S49"
+    "S49",
+    "S50"
   ],
   "small_model_candidates": [
     "E1",
