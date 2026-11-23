@@ -91,7 +91,7 @@ def main() -> int:
         comp_cfg = json.load(f)
 
     candidates_to_check = [
-        "S1", "S38", "S41", "S42", "S43", "S44", "S45", "S46", "S47", "S48", "S49", "E25"
+        "S1", "S38", "S41", "S42", "S43", "S44", "S45", "S46", "S47", "S48", "S49", "S50", "E25"
     ]
     total_candidates = len(candidates_to_check)
     passed_count = 0
