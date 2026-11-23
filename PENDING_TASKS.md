@@ -25,10 +25,10 @@
 
 ## 2. In-Flight GPU Accelerator Training (`kernels/lora_train/`)
 
-- [x] **Task 2.1: Deploy 31B LoRA SFT Trainer (`vijaikm/g4-lora-train` Version 2) — RUNNING**
+- [x] **Task 2.1: Deploy 31B LoRA SFT Trainer (`vijaikm/g4-lora-train` Version 3) — RUNNING**
   - **Target:** Fine-tune `gemma-4-31b-it-qat-w4a16-ct` on verified solved trajectories.
   - **Hardware:** Kaggle 4x Nvidia L4 GPUs (`machine_shape: NvidiaL4`).
-  - **Status:** **`KernelWorkerStatus.RUNNING`**.
+  - **Status:** **`KernelWorkerStatus.RUNNING`** (Version 3 deployed with `json.loads(repr)` config fix).
   - **Hyperparameters:** `rank: 16`, `lora_alpha: 16`, `steps: 120`, `grad_accum: 4`.
   - **Verified Architecture:** Assistant-only `-100` loss masking, explicit `{{{call_body}}}` jinja formatting, rejection sampling on gold-verified solver traces only.
   - **Check Status Command:**
