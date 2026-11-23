@@ -73,7 +73,7 @@ OUT_ADAPTER = WORK / "lora_adapter" / "{model}"
 OUT_ADAPTER.mkdir(parents=True, exist_ok=True)
 
 PANEL_IDS = set({panel_ids_json})
-ADAPTER_CONFIG = {adapter_config_json}
+ADAPTER_CONFIG = json.loads({adapter_config_json!r})
 ALLOWED_TARGETS = {allowed_targets_json}
 FORBIDDEN_KEY_SUBSTRINGS = ("vision_tower", "audio_tower", "multi_modal_projector", "ple.", "embed_tokens", "lm_head")
 MAX_THOUGHT_WORDS = {max_thought_words}
