@@ -1,0 +1,9 @@
+# S51 v17 Track B Orthogonal Deep-Reasoning Explorer (Private LB Top-10 / 0.22+ Partner):
+# - max_time_minutes: 6.5 (gated by 4xL4 panel; S49 at 6.0m projected only 8.49h <= 11.0h).
+# - timeout_seconds: 240 prevents Phase-2 grading pytest SIGKILL on heavy suites.
+# - max_tool_calls: 28 and max_turns: 80 eliminate the 26-call ceiling observed on S49.
+evaluation:
+  max_time_minutes: 6.5
+  timeout_seconds: 240
+  max_tool_calls: 28
+  max_turns: 80

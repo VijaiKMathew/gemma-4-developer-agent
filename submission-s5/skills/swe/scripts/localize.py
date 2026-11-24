@@ -940,6 +940,41 @@ def related_tests(top: list[Sym], test_texts: dict[str, str], query: str = "") -
     return out
 
 
+def companion_sites_line(top: list[Sym], min_gap: int = 100) -> str:
+    """Surface distant same-file companion edit sites (>100 lines from #1) to overcome the 150-line read_file horizon."""
+    if len(top) < 2:
+        return ""
+    primary = top[0]
+    sites: list[str] = []
+    for s in top[1:12]:
+        if s.path == primary.path and s.short != "<module>":
+            if abs(s.start - primary.start) >= min_gap:
+                sites.append(f"{s.path}:{s.start}-{s.end} ({s.short})")
+                if len(sites) >= 3:
+                    break
+    return ("COMPANION SITES (>100L from #1): " + ", ".join(sites)) if sites else ""
+
+
+def _record_localize_recap(root: str, top: list[Sym]) -> None:
+    if not top:
+        return
+    try:
+        tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
+        os.makedirs(tr_dir, exist_ok=True)
+        r_file = os.path.join(tr_dir, "recap.txt")
+        item = f"localized #1={top[0].path}:{top[0].start}-{top[0].end} ({top[0].short})"
+        existing: list[str] = []
+        if os.path.isfile(r_file):
+            with open(r_file, encoding="utf-8", errors="replace") as fh:
+                existing = [ln.strip() for ln in fh if ln.strip()]
+        if not existing or existing[-1] != item:
+            existing.append(item)
+        with open(r_file, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(existing[-6:]) + "\n")
+    except OSError:
+        pass
+
+
 def top_test_target(rt: list[str]) -> tuple[str, str] | None:
     """Extract (test_file, single_test_fn) from the top RELATED TESTS entry for automatic post-edit smoke testing."""
     if not rt:
@@ -1069,6 +1104,9 @@ def localize(query: str, k: int, root: str) -> int:
         if per_path_hits[s.path] <= 4:
             files_rank[s.path] += 1.0 / (r + 1)
     footer_lines = ["FILES: " + ", ".join(p for p, _ in files_rank.most_common(6))]
+    comp_line = companion_sites_line(top)
+    if comp_line:
+        footer_lines.append(comp_line)
     if lit_found:
         footer_lines.append("LITERAL MATCHES: " + "; ".join(lit_found))
     rt = related_tests(top, test_texts, query=query)
@@ -1098,6 +1136,7 @@ def localize(query: str, k: int, root: str) -> int:
         os.makedirs(tr_dir, exist_ok=True)
         with open(os.path.join(tr_dir, "localize.txt"), "w", encoding="utf-8") as fh:
             fh.write(full_out)
+        _record_localize_recap(root, top)
         tt = top_test_target(rt)
         if tt:
             with open(os.path.join(tr_dir, "top_test.txt"), "w", encoding="utf-8") as fh:

@@ -151,6 +151,18 @@ def verify_inner_loops(bundle_dir: Path | None = None) -> dict[str, Any]:
     v15_scratch_ok = bool(fin.SCRATCH.search("sub/poc_bug.py") and fin.SCRATCH.search("debug.patch"))
     v15_ok = bool(v15_sibling_ok and v15_export_ok and v15_scratch_ok)
 
+    # v17 Top-10 Loop Engineering checks (backwards-compatible for frozen S48/S49 bundles):
+    v17_scratch_guard = hasattr(edit, "SCRATCH") and bool(edit.SCRATCH.search("check_field.py"))
+    v17_tb_compress = hasattr(edit, "compress_traceback") and (
+        "platform linux" not in edit.compress_traceback("platform linux\nE   AssertionError: boom\n")
+    )
+    v17_companion = hasattr(loc, "companion_sites_line")
+    v17_recap = hasattr(edit, "_append_recap") and hasattr(edit, "_read_recap")
+    sys_md_p = target / "prompts" / "system.md"
+    sys_txt = sys_md_p.read_text(encoding="utf-8") if sys_md_p.is_file() else ""
+    v17_outdated_rule = "Outdated-test rule" in sys_txt
+    v17_ok = bool(v17_scratch_guard and v17_tb_compress and v17_companion and v17_recap and v17_outdated_rule)
+
     return {
         "bundle": str(target),
         "loop_l1_fault_window_and_overload_filter": l1_ok,
@@ -160,6 +172,7 @@ def verify_inner_loops(bundle_dir: Path | None = None) -> dict[str, Any]:
         "v9_private_lb_generalization": v9_ok,
         "v13_cohort_breakthrough": v13_ok,
         "v15_dual_track_parallel_and_export_gate": v15_ok,
+        "v17_horizon_scratch_traceback_recap": v17_ok,
         "all_loops_verified": bool(l1_ok and l2_ok and l3_ok and l4_ok and v9_ok and v13_ok and v15_ok),
     }
 

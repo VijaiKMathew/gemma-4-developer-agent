@@ -1,0 +1,9 @@
+# S51 v17 Track B Orthogonal Deep-Reasoning Sampling:
+# Orthogonal to S50 (T=0.2, thinking=2048) on BOTH temperature (0.7) and thinking depth (4096)
+# to maximize Best-of-2 Private LB portfolio union diversity while keeping pure fused-W4A16 speed.
+temperature: 0.7
+top_p: 0.95
+max_output_tokens: 8192
+thinking_config:
+  thinking_budget: 4096
+  include_thoughts: true
