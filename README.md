@@ -1,5 +1,13 @@
 # Gemma 4 Developer Agent
 
+## 🚀 Current Status & Top 10% Roadmap
+
+> **Current Phase:** 🟢 Top 5% Contender · S50 Cohort Frozen  
+> **Champion Score:** `78.4% Pass@1 (100% File@1 and SymFile@1 recall, 11.25h worst-case budget)` vs Top 10 Target: `> 82.5% Pass@1 (< 11.5h wall-clock time)`  
+> 📊 **Detailed Status Report:** [`STATUS.md`](STATUS.md)  
+> 🗺️ **Interactive Architecture & Roadmap Dashboard:** [**`TOP10_ROADMAP_AND_SHOWCASE.html`**](TOP10_ROADMAP_AND_SHOWCASE.html)
+
+
 A self-contained harness for Google's [**Gemma 4 Developer Agent**](https://www.kaggle.com/competitions/gemma-4-developer-agent) Kaggle competition: build, validate, evaluate, and submit a declarative Gemma 4 SWE agent for the 31B main track and the E4B/E2B small-model bonus.
 
 ## Status (`2026-11-07` — `100%` Code & Cohort Complete · `v13` Top-10 Cohort Frozen)
