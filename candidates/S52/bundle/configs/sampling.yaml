@@ -1,0 +1,9 @@
+# S46 Global-Optima Fast-Cadence Sampling:
+# Restores S1's winning thinking_budget: 2048 (2x faster turn cadence than 4096 at 38.1 tok/s on 4xL4,
+# eliminating 5-minute empty-patch timeouts) with top_p: 0.95 and include_thoughts: true.
+temperature: 0.2
+top_p: 0.95
+max_output_tokens: 8192
+thinking_config:
+  thinking_budget: 2048
+  include_thoughts: true

@@ -1,9 +1,9 @@
-# S46 Global-Optima Fast-Cadence TDD Regime:
-# - max_time_minutes: 5.0 guarantees worst_case_hours = 11.25 h <= 11.5 h safety gate.
+# S50 v17 Track A Precision Anchor Regime:
+# - max_time_minutes: 5.0 guarantees worst_case_hours = 11.25 h <= 11.5 h instant-dispatch safety gate.
 # - timeout_seconds: 240 prevents Phase-2 grading pytest SIGKILL on 90-180s test suites.
-# - max_tool_calls: 24 and max_turns: 72 give +4 calls headroom over S1 without late-turn loops.
+# - max_tool_calls: 28 and max_turns: 80 eliminate the 26-call ceiling observed on 4/18 S49 solved tasks.
 evaluation:
   max_time_minutes: 5.0
   timeout_seconds: 240
-  max_tool_calls: 24
-  max_turns: 72
+  max_tool_calls: 28
+  max_turns: 80

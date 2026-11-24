@@ -450,6 +450,15 @@ def empty_patch_recovery_hint(root: str) -> str:
                 return "\nCACHED LOCALIZATION FOR IMMEDIATE 1-CALL EDIT:\n" + snippet.strip()
     except OSError:
         pass
+    rec_file = os.path.join(tr_dir, "recap.txt")
+    try:
+        if os.path.isfile(rec_file):
+            with open(rec_file, encoding="utf-8", errors="replace") as fh:
+                items = [ln.strip() for ln in fh if ln.strip()]
+            if items:
+                return "\n[RECAP: " + " ; ".join(items[-4:])[:280] + "]"
+    except OSError:
+        pass
     return ""
 
 

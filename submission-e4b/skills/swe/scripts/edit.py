@@ -51,6 +51,9 @@ EDITOR = "/workspace/.git/swe/edit.py" if _HERE.endswith("/workspace/.git/swe/ed
 PROTECTED = re.compile(r"(^|/)(tests?|testing)/.*\.py$|(^|/)test_[^/]*\.py$|_test\.py$|(^|/)(conftest\.py|pytest\.ini|"
                        r"\.pytest\.ini|pyproject\.toml|setup\.cfg|tox\.ini|sitecustomize\.py|usercustomize\.py|"
                        r"_swegemma_stubs\.py)$|\.pth$")  # identical to finalize.py (a test checks parity)
+SCRATCH = re.compile(r"(^|/)(repro\w*|reproduce\w*|debug\w*|scratch\w*|tmp\w*|temp\w*|check_\w+|verify\w*|try_\w+|"
+                     r"poc\w*|issue_\d+\w*|\w+_repro\w*|\w+_scratch\w*|\w+_debug\w*|\w+_check\w*|\w+_verify\w*|\w+_poc\w*|\w+_bug\w*|nohup)\.(py|sh|txt|log|out|json)$|"
+                     r"\.(orig|rej|bak|swp|patch|diff)$|^tmp/")
 SEARCH_RX = re.compile(r"^\s*<{5,9}\s*SEARCH\s*$")
 DIVIDER_RX = re.compile(r"^\s*={5,9}\s*$")
 REPLACE_RX = re.compile(r"^\s*>{5,9}\s*REPLACE\s*$")
@@ -109,13 +112,47 @@ def _telemetry(root: str, advice: str = "") -> str:
     flush_s = _get_flush_threshold(root)
     if elapsed >= flush_s and not advice:
         advice = "EMERGENCY FLUSH (T-90s): run finalize.py and call submit_patch immediately"
-    if not advice and elapsed < flush_s:
+    recap_note = _read_recap(root) if calls >= 4 else ""
+    if not advice and elapsed < flush_s and not recap_note:
         return ""
     msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
     if advice:
         msg += f" | {advice}"
     msg += "]"
+    if recap_note:
+        msg += f"\n[RECAP: {recap_note}]"
     return msg
+
+
+def _append_recap(root: str, item: str) -> None:
+    try:
+        tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
+        os.makedirs(tr_dir, exist_ok=True)
+        r_file = os.path.join(tr_dir, "recap.txt")
+        existing: list[str] = []
+        if os.path.isfile(r_file):
+            with open(r_file, encoding="utf-8", errors="replace") as fh:
+                existing = [ln.strip() for ln in fh if ln.strip()]
+        if not existing or existing[-1] != item:
+            existing.append(item)
+        with open(r_file, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(existing[-6:]) + "\n")
+    except OSError:
+        pass
+
+
+def _read_recap(root: str) -> str:
+    try:
+        tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
+        r_file = os.path.join(tr_dir, "recap.txt")
+        if os.path.isfile(r_file):
+            with open(r_file, encoding="utf-8", errors="replace") as fh:
+                items = [ln.strip() for ln in fh if ln.strip()]
+            if items:
+                return " ; ".join(items[-4:])[:280]
+    except OSError:
+        pass
+    return ""
 
 
 class EditError(Exception):
@@ -958,6 +995,26 @@ def extract_failure_frame(root: str, rel: str, output_text: str) -> str:
     return ""
 
 
+_PYTEST_NOISE_RX = re.compile(
+    r"^(?:={3,}|-{3,}|platform |cachedir:|rootdir:|configfile:|plugins:|collected \d+ item|"
+    r"\s*File \".*(?:_pytest|pluggy|pytest)/|\s*in _pytest|\s*in pluggy)"
+)
+
+
+def compress_traceback(raw_out: str, max_lines: int = 8) -> str:
+    """Strip pytest runner/setup boilerplate to retain root-cause assertion and source frames (~30% token saving)."""
+    kept: list[str] = []
+    for ln in raw_out.splitlines():
+        s = ln.strip()
+        if not s or _PYTEST_NOISE_RX.match(s):
+            continue
+        if s.startswith(("E ", "FAILED ", "File \"", "AssertionError", "TypeError", "ValueError", "AttributeError", "KeyError", "NameError")) or ":" in s:
+            kept.append(s[:200])
+    if not kept:
+        kept = [ln.strip()[:200] for ln in raw_out.splitlines() if ln.strip()]
+    return "\n    ".join(kept[-max_lines:])
+
+
 def auto_smoke_test(root: str, rel: str) -> str:
     """Run a fast 12-second targeted pytest smoke check after a clean source edit. Never raises or blocks."""
     if os.environ.get("SWE_DISABLE_AUTO_SMOKE") == "1" or not rel.endswith(".py"):
@@ -996,10 +1053,13 @@ def auto_smoke_test(root: str, rel: str) -> str:
             if " failed" not in low_out and (" error in " in low_out or " errors in " in low_out):
                 return ""
             _save_smoke_trace(root, f"FAILED ({label})")
-            combined = [ln.strip() for ln in raw_out.splitlines() if ln.strip()]
-            tail = "\n    ".join(ln[:200] for ln in combined[-6:])
+            tail = compress_traceback(raw_out, max_lines=8)
             frame = extract_failure_frame(root, rel, raw_out)
-            return f"\nAUTO-VERIFY: FAILED ({label}):\n    {tail}{frame}"
+            return (
+                f"\nAUTO-VERIFY: FAILED ({label}):\n    {tail}{frame}"
+                "\nNOTE: If this test explicitly asserts the OLD buggy behavior that the issue asks to change, "
+                "do NOT undo your fix; otherwise fix the regression."
+            )
         return ""
     except Exception:
         return ""
@@ -1018,6 +1078,12 @@ def run(argv: list[str], payload: str, root: str) -> int:
         raise EditError(f"no edit text on stdin. Pass it with a quoted heredoc:\n{TEMPLATE}")
     exists = os.path.isfile(full)
     if not exists:
+        if SCRATCH.search(rel):
+            raise EditError(
+                f"{rel} looks like a scratch/repro script. Never create temporary or scratch files in /workspace "
+                "(they contaminate submit_patch). Run an inline check with PYTHONPATH=/workspace python3 -c '...' "
+                "or edit the real source file directly."
+            )
         if rng:
             raise EditError(f"{rel} does not exist; to create it, call the editor without a line range.")
         blocks = parse_blocks(payload) if any(SEARCH_RX.match(x) for x in payload.split("\n")) else []
@@ -1061,6 +1127,7 @@ def run(argv: list[str], payload: str, root: str) -> int:
                         "and run the editor again.")
     write_atomic(full, out, eol, final_nl)
     save_journal(root, keys)
+    _append_recap(root, f"edited {rel}:{regions[0][0]}-{regions[0][1]}" if regions else f"edited {rel}")
     osc_warn = check_oscillation(root, rel, out)
     undef_warn = "" if err else edit_undef_warning(out, rel)
     shown = "\n".join(f"NOW lines {max(1, lo - CONTEXT)}-{min(len(out), hi + CONTEXT)}:\n"
