@@ -25,7 +25,8 @@
    - Verify zero untracked data files > 25MB before commit.
    - Run local linting / formatting checks:
      ```bash
-     .git/hooks/pre-commit
+     bash .git/hooks/pre-commit
+     # or: uv run python tools/check_precommit.py
      ```
    *Completion Criterion*: Pre-commit hook exits with code 0.
 

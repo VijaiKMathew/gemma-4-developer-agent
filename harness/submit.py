@@ -331,8 +331,54 @@ def submit(tag: str, hypothesis: str, dry_run: bool = False, measured_summary: P
     return 0
 
 
+def get_submissions_summary(limit: int = 10) -> list[dict]:
+    out = kaggle("competitions", "submissions", COMP, "--csv", "--page-size", "200")
+    lines = out.splitlines()
+    start = next((i for i, ln in enumerate(lines) if ln.startswith("ref,")), None)
+    if start is None:
+        return []
+    rows = list(csv.DictReader(lines[start:]))
+    return rows[:limit]
+
+
+def print_status_table(limit: int = 10) -> None:
+    subs = get_submissions_summary(limit=limit)
+    if not subs:
+        print("No submissions found.")
+        return
+    try:
+        from rich.console import Console
+        from rich.table import Table
+
+        console = Console()
+        table = Table(title=f"🏆 Kaggle Competition Submissions: {COMP}", border_style="bright_blue")
+        table.add_column("Ref", style="bold cyan")
+        table.add_column("Date", style="dim")
+        table.add_column("Status", style="bold")
+        table.add_column("Public Score", justify="center", style="bold yellow")
+        table.add_column("Description")
+
+        for s in subs:
+            st = s.get("status", "")
+            status_style = "green" if "COMPLETE" in st else ("yellow" if "PENDING" in st else "red")
+            score = s.get("publicScore") or "-"
+            table.add_row(
+                str(s.get("ref", "")),
+                str(s.get("date", ""))[:19],
+                f"[{status_style}]{st}[/{status_style}]",
+                str(score),
+                str(s.get("description", ""))[:65],
+            )
+        console.print(table)
+    except ImportError:
+        print(f"=== Kaggle Submissions: {COMP} ===")
+        for s in subs:
+            print(f"- Ref {s.get('ref')}: {s.get('status')} | Score: {s.get('publicScore') or '-'} | {s.get('date')} | {s.get('description', '')[:50]}")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--status", action="store_true", help="Print recent Kaggle competition submissions and status")
     ap.add_argument("--tag", help="Candidate tag (e.g. S41)")
     ap.add_argument("--candidate", help="Candidate directory or tag (e.g. candidates/S42 or S42)")
     ap.add_argument("--hypothesis", help="Hypothesis or notes description")
@@ -342,10 +388,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--summary-json", type=Path, help="Alias for --measured-summary")
     a = ap.parse_args(argv)
 
+    if a.status:
+        print_status_table()
+        return 0
+
     # Resolve tag
     tag_val = a.tag or a.candidate
     if not tag_val:
-        raise SystemExit("Error: pass --tag <tag> or --candidate <candidate>")
+        raise SystemExit("Error: pass --tag <tag>, --candidate <candidate>, or --status")
     if "/" in tag_val:
         tag_val = Path(tag_val).name
     
