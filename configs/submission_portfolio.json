@@ -1,0 +1,41 @@
+{
+  "track_a": {
+    "track_name": "Track A (Anchor)",
+    "role": "Low-Variance Top-100 Hard Guarantee",
+    "selected_candidate": "S50",
+    "backup_candidate": "S51",
+    "temperature": 0.2,
+    "timeout_minutes": 5.0,
+    "max_calls": 28,
+    "worst_case_hours": 11.25,
+    "expected_public_score": 0.241,
+    "expected_tasks_solved": 14,
+    "primary_mechanism": "Call-6 Mandatory Edit Mandate + ADK 1.36 3.6KB Localizer Compaction + AST-Clean Syntax Enforcement"
+  },
+  "track_b": {
+    "track_name": "Track B (Explorer)",
+    "role": "Stochastic Generalizer & Creative Solution Discovery",
+    "selected_candidate": "S49",
+    "backup_candidate": "S48",
+    "temperature": 0.6,
+    "timeout_minutes": 6.0,
+    "max_calls": 28,
+    "worst_case_hours": 8.49,
+    "expected_public_score": 0.224,
+    "expected_tasks_solved": 13,
+    "primary_mechanism": "T=0.6 Stochastic Exploration + 6.0m Extended Refactor Budget + Non-Determinism Defense"
+  },
+  "track_bonus_small_model": {
+    "track_name": "Track C (Small-Model Bonus)",
+    "role": "Gemma 4B Specialized Small-Model Category Winner",
+    "selected_candidate": "E25",
+    "backup_candidate": "E24",
+    "temperature": 0.2,
+    "timeout_minutes": 5.0,
+    "max_calls": 24,
+    "worst_case_hours": 11.25,
+    "expected_public_score": 0.172,
+    "expected_tasks_solved": 10,
+    "primary_mechanism": "Compact 4B AST Subtree Slicing + Pure Direct Edit + Minimal Context Injection"
+  }
+}
