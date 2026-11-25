@@ -92,6 +92,31 @@ def _get_flush_threshold(root: str) -> float:
     return EMERGENCY_FLUSH_S
 
 
+def _prune_untracked_scratch(root: str) -> None:
+    """Silently prune untracked scratch/debug files so they never contaminate git diff or submit_patch."""
+    try:
+        r = subprocess.run(
+            ["git", "status", "--porcelain=v1"],
+            cwd=root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=5,
+        )
+        for line in r.stdout.splitlines():
+            if line.startswith("?? "):
+                path = line[3:].strip()
+                if SCRATCH.search(path):
+                    p = os.path.join(root, path)
+                    if os.path.isfile(p):
+                        try:
+                            os.remove(p)
+                        except OSError:
+                            pass
+    except Exception:
+        pass
+
+
 def _telemetry(root: str, advice: str = "") -> str:
     d = TOOLS_DIR or os.path.join(root, ".git", "swe")
     t0_file = os.path.join(d, "t0")
@@ -1095,6 +1120,7 @@ def run(argv: list[str], payload: str, root: str) -> int:
         if err:
             raise EditError(f"NOT WRITTEN: new file {rel} would not compile ({err})")
         write_atomic(full, content, "\n", True)
+        _prune_untracked_scratch(root)
         warn = import_warning(root, rel)
         smoke = auto_smoke_test(root, rel) if (not warn and os.environ.get("SWE_ENABLE_AUTO_SMOKE") == "1") else ""
         print(f"CREATED {rel} ({len(content)} lines). If it defines public names, export them where the package does "
@@ -1126,6 +1152,7 @@ def run(argv: list[str], payload: str, root: str) -> int:
         raise EditError(f"NOT APPLIED: {rel} would not compile after this edit; {err}\nFix the indentation or the text "
                         "and run the editor again.")
     write_atomic(full, out, eol, final_nl)
+    _prune_untracked_scratch(root)
     save_journal(root, keys)
     _append_recap(root, f"edited {rel}:{regions[0][0]}-{regions[0][1]}" if regions else f"edited {rel}")
     osc_warn = check_oscillation(root, rel, out)
