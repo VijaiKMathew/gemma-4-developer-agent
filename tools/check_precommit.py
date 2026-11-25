@@ -95,7 +95,16 @@ def check_staged_files() -> int:
     return 0
 
 
+def clean_pycache() -> None:
+    for pat in ("candidates", "submission", "submission-*"):
+        for p in ROOT.glob(f"{pat}/**/__pycache__"):
+            if p.is_dir():
+                import shutil
+                shutil.rmtree(p, ignore_errors=True)
+
+
 def main() -> int:
+    clean_pycache()
     return check_staged_files()
 
 
