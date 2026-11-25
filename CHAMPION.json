@@ -45,9 +45,9 @@
     "solvable_21_trace_file_at_1": "21/21 (100.0%)",
     "footer_truncation_rate": "0/25 (0.0%)"
   },
-  "primary_next_candidate": "S50",
-  "staged_direct_to_edit_candidate": "S51",
-  "track_a_public_top10_candidate": "S50",
+  "primary_next_candidate": "S53",
+  "staged_direct_to_edit_candidate": "S53",
+  "track_a_public_top10_candidate": "S53",
   "track_b_private_top10_candidate": "S49",
   "reserve_candidate": "S52",
   "clean_baseline_candidate": "S38",
@@ -108,7 +108,8 @@
     "S49",
     "S50",
     "S51",
-    "S52"
+    "S52",
+    "S53"
   ],
   "small_model_candidates": [
     "E1",

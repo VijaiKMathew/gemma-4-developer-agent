@@ -91,7 +91,7 @@ def main() -> int:
         comp_cfg = json.load(f)
 
     candidates_to_check = [
-        "S1", "S38", "S41", "S42", "S43", "S44", "S45", "S46", "S47", "S48", "S49", "S50", "S51", "S52", "E25"
+        "S1", "S38", "S41", "S42", "S43", "S44", "S45", "S46", "S47", "S48", "S49", "S50", "S51", "S52", "S53", "E25"
     ]
     total_candidates = len(candidates_to_check)
     passed_count = 0
@@ -118,7 +118,7 @@ def main() -> int:
     # Summary Dashboard
     summary_lines = [
         f"Verified: {passed_count}/{total_candidates} candidates compliant with all competition gates",
-        f"Active Track A Anchor: S52 (v17 28-call Precision Anchor, 11.25h safe gate)",
+        f"Active Track A Anchor: S53 (v18 28-call Gold Frontier Anchor, 11.25h safe gate)",
         f"Active Track B Explorer: S51 (v17 T=0.7 thinking=4096 Orthogonal Deep Explorer)",
         f"Integrity Status: {ui.badge('100% Ready for Kaggle Dispatch', 'ok') if all_clean else ui.badge('Review Needed', 'diagnostic')}",
     ]

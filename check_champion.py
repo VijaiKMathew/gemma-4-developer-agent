@@ -50,7 +50,7 @@ def main() -> int:
     card_lines = [
         f"Active Champion Tag:   {ui.style(tag, bold=True, fg=ui.BRIGHT_GREEN)}  {status_disp}",
         f"Candidate SHA-256:     {ui.style(sha256[:16] + '...', fg=ui.CYAN)}",
-        f"Track A Anchor:        {ui.style(track_a, bold=True)} (T=0.2, 5.0m, Fast-cadence TDD)",
+        f"Track A Anchor:        {ui.style(track_a, bold=True)} (T=0.6, 5.0m, Gold Frontier Anchor)",
         f"Track B Explorer:      {ui.style(track_b, bold=True)} (T=0.6, 6.0m, Stochastic Generalizer)",
         f"Baseline Reference:    {base.get('tag', 'S1')} (Public LB: {base.get('public_score', 0.15)})",
         f"Previous Evaluation:   {prev.get('tag', 'S45')} (Public LB: {prev.get('public_score', 0.10)})",

@@ -15,8 +15,8 @@ from harness import build_submission, ui
 ROOT = Path(__file__).resolve().parent.parent
 CANDIDATES = ROOT / "candidates"
 
-CHAMPION_TAGS = {"S48", "S49", "E25"}
-REFERENCE_TAGS = {"S1", "S35", "S38", "S41", "S43", "S45", "S46", "S47"}
+CHAMPION_TAGS = {"S48", "S49", "S53", "E25"}
+REFERENCE_TAGS = {"S1", "S35", "S38", "S41", "S43", "S45", "S46", "S47", "S50", "S51", "S52"}
 
 
 def _verify_one(man_path: Path, use_cache: bool) -> tuple[int, dict]:

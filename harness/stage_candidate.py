@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 CANDIDATES = ROOT / "candidates"
 SUBMISSION = ROOT / "submission"
-TAG_BREADCRUMB = SUBMISSION / ".active_candidate_tag"
+TAG_BREADCRUMB = ROOT / "build" / ".active_candidate_tag"
 
 
 def stage(tag: str, dry_run: bool = False) -> int:

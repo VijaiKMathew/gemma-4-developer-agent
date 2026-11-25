@@ -81,6 +81,7 @@ def test_s52_and_s51_bundles_pass_v17_invariants():
     specs = (
         ("S52", 0.2, 5.0, 2048, 11.25),
         ("S51", 0.7, 6.5, 4096, 14.25),
+        ("S53", 0.6, 5.0, 2048, 11.25),
     )
     for tag, exp_temp, exp_time, exp_think, exp_hours in specs:
         bundle = ROOT / "candidates" / tag / "bundle"

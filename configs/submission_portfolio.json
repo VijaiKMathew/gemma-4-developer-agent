@@ -1,16 +1,16 @@
 {
   "track_a": {
     "track_name": "Track A (Anchor)",
-    "role": "Low-Variance Top-100 Hard Guarantee",
-    "selected_candidate": "S50",
-    "backup_candidate": "S51",
-    "temperature": 0.2,
+    "role": "Low-Variance Top-100 Hard Guarantee & 0.24 Gold Frontier",
+    "selected_candidate": "S53",
+    "backup_candidate": "S52",
+    "temperature": 0.6,
     "timeout_minutes": 5.0,
     "max_calls": 28,
     "worst_case_hours": 11.25,
     "expected_public_score": 0.241,
     "expected_tasks_solved": 14,
-    "primary_mechanism": "Call-6 Mandatory Edit Mandate + ADK 1.36 3.6KB Localizer Compaction + AST-Clean Syntax Enforcement"
+    "primary_mechanism": "T=0.6 Stochastic Exploration + Call-6 Mandatory Edit Mandate + Traceback Compression + Companion Sites + 28 Calls Headroom"
   },
   "track_b": {
     "track_name": "Track B (Explorer)",
