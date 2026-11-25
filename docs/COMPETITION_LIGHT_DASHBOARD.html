@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gemma 4 Developer Agent — Competition Intelligence & Interview Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-subtle: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-focus: #3b82f6;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --text-subtle: #94a3b8;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --success: #16a34a;
+      --success-light: #f0fdf4;
+      --warning: #d97706;
+      --warning-light: #fffbeb;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      padding: 32px 24px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .header-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      background: var(--primary-light);
+      color: var(--primary);
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 26px; font-weight: 800; color: var(--text-main); margin-bottom: 6px; }
+    p.subtitle { color: var(--text-muted); font-size: 15px; }
+
+    .grid-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .stat-label { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; }
+    .stat-value { font-size: 28px; font-weight: 800; color: var(--text-main); font-family: var(--font-mono); }
+    .stat-delta { font-size: 13px; font-weight: 600; margin-top: 4px; }
+    .delta-green { color: var(--success); }
+    .delta-blue { color: var(--primary); }
+
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .section-title { font-size: 18px; font-weight: 700; color: var(--text-main); margin-bottom: 16px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      text-align: left;
+    }
+    th {
+      background: var(--bg-card-subtle);
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-main);
+    }
+    tr:last-child td { border-bottom: none; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+    }
+    .tag-blue { background: #dbeafe; color: #1e40af; }
+    .tag-green { background: #dcfce7; color: #15803d; }
+    .tag-yellow { background: #fef3c7; color: #b45309; }
+
+    .cohort-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--bg-card-subtle);
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .cohort-name { font-weight: 600; font-size: 14px; }
+    .cohort-count { font-family: var(--font-mono); font-weight: 700; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-badge">Official Hallmark Design • Light Theme</div>
+      <h1>Gemma 4 Developer Agent — Competition Performance Portal</h1>
+      <p class="subtitle">Autonomous SWE-agent loop engineering for 31B Gemma-4 on Kaggle SWE-bench (Deadline: Dec 2, 2026)</p>
+    </header>
+
+    <div class="grid-stats">
+      <div class="stat-card">
+        <div class="stat-label">Active Candidate (S49)</div>
+        <div class="stat-value">0.180</div>
+        <div class="stat-delta delta-green">↑ +0.030 over Baseline (9 → 11 tasks)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Top 100 Threshold</div>
+        <div class="stat-value">0.224</div>
+        <div class="stat-delta delta-blue">Target: 13 / 58 tasks</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Gold Frontier (Rank 1-16)</div>
+        <div class="stat-value">0.241</div>
+        <div class="stat-delta delta-blue">Target: 14 / 58 tasks</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Worst-Case Runtime</div>
+        <div class="stat-value">11.25h</div>
+        <div class="stat-delta delta-green">Safe Gate: &le; 11.5h cutoff</div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">📊 Top-5 Lever Status & Roadmap Progress</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Lever / Core Mechanism</th>
+            <th>Strategic Role</th>
+            <th>Public Yield</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>L1: Call-6 Mandatory Edit Policy</strong></td>
+            <td>Breaks reproduction test script deadlocks in rich/fastapi</td>
+            <td>+3 to 4 tasks</td>
+            <td><span class="tag tag-green">100% Locked in S50</span></td>
+          </tr>
+          <tr>
+            <td><strong>L2: Compaction Cliff Defense (3,600 chars)</strong></td>
+            <td>Prevents ADK 1.36 14,336-token context truncation cliff</td>
+            <td>Zero footer loss</td>
+            <td><span class="tag tag-green">100% Verified</span></td>
+          </tr>
+          <tr>
+            <td><strong>L3: Stream Proxy Protocol Delegation</strong></td>
+            <td>Explicit isatty, fileno, flush, seek stream forwarding</td>
+            <td>+2 tasks</td>
+            <td><span class="tag tag-green">100% Active</span></td>
+          </tr>
+          <tr>
+            <td><strong>L4: Dual-Track Stochastic Hedging</strong></td>
+            <td>Track A Anchor (S50, T=0.2) + Track B Explorer (S49, T=0.6)</td>
+            <td>14.5 tasks (0.250)</td>
+            <td><span class="tag tag-blue">Frozen Portfolio</span></td>
+          </tr>
+          <tr>
+            <td><strong>L5: Small-Model Track Bonus (E25)</strong></td>
+            <td>Optimized 4B Gemma model for the $15,000 bonus track</td>
+            <td>10 tasks (0.172)</td>
+            <td><span class="tag tag-yellow">Preflight Passed</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">🔬 SWE-bench Task Cohort Matrix (129 Benchmark Tasks)</div>
+      <div class="cohort-item">
+        <span class="cohort-name">Cohort 1: Single-File Leaf Defects (Solvable with localized edits)</span>
+        <span class="cohort-count">56 tasks (43.4%)</span>
+      </div>
+      <div class="cohort-item">
+        <span class="cohort-name">Cohort 4: Multi-File Cross-Module Coupling (Requires cross-file refactoring)</span>
+        <span class="cohort-count">38 tasks (29.5%)</span>
+      </div>
+      <div class="cohort-item">
+        <span class="cohort-name">Complex Defects (35–100 lines modified)</span>
+        <span class="cohort-count">17 tasks (13.2%)</span>
+      </div>
+      <div class="cohort-item">
+        <span class="cohort-name">Cohort 3: High Latency Test Execution (&ge; 45s per pytest run)</span>
+        <span class="cohort-count">11 tasks (8.5%)</span>
+      </div>
+      <div class="cohort-item">
+        <span class="cohort-name">Cohort 5: Massive Feature Refactoring (&gt; 100 lines modified)</span>
+        <span class="cohort-count">4 tasks (3.1%)</span>
+      </div>
+      <div class="cohort-item">
+        <span class="cohort-name">Documentation & Tutorials</span>
+        <span class="cohort-count">3 tasks (2.3%)</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

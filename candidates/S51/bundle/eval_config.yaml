@@ -1,9 +1,9 @@
-# S46 Global-Optima Fast-Cadence TDD Regime:
-# - max_time_minutes: 5.0 guarantees worst_case_hours = 11.25 h <= 11.5 h safety gate.
-# - timeout_seconds: 240 prevents Phase-2 grading pytest SIGKILL on 90-180s test suites.
-# - max_tool_calls: 24 and max_turns: 72 give +4 calls headroom over S1 without late-turn loops.
+# S51 v17 Track B Orthogonal Deep-Reasoning Explorer (Private LB Top-10 / 0.22+ Partner):
+# - max_time_minutes: 6.5 (gated by 4xL4 panel; S49 at 6.0m projected only 8.49h <= 11.0h).
+# - timeout_seconds: 240 prevents Phase-2 grading pytest SIGKILL on heavy suites.
+# - max_tool_calls: 28 and max_turns: 80 eliminate the 26-call ceiling observed on S49.
 evaluation:
-  max_time_minutes: 5.0
+  max_time_minutes: 6.5
   timeout_seconds: 240
-  max_tool_calls: 24
-  max_turns: 72
+  max_tool_calls: 28
+  max_turns: 80

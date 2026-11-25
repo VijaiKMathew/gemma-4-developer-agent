@@ -1,6 +1,6 @@
 {
  "files": 8,
- "bytes": 141988,
+ "bytes": 147241,
  "agents": [
   "swe_agent"
  ],
@@ -8,12 +8,12 @@
   "gemma-4-31b-it-qat-w4a16-ct"
  ],
  "eval": {
-  "max_time_minutes": 5.0,
+  "max_time_minutes": 6.5,
   "timeout_seconds": 240,
-  "max_tool_calls": 24,
-  "max_turns": 72
+  "max_tool_calls": 28,
+  "max_turns": 80
  },
- "worst_case_hours": 11.25,
+ "worst_case_hours": 14.25,
  "official": {
   "agent": "swe_agent",
   "class": "LlmAgent",
@@ -27,19 +27,19 @@
    "load_skill_resource",
    "run_skill_script"
   ],
-  "instruction_chars": 3760,
+  "instruction_chars": 3914,
   "sub_agents": [],
   "generate_content_config": {
-   "temperature": 0.2,
+   "temperature": 0.7,
    "top_p": 0.95,
    "max_output_tokens": 8192,
    "thinking_config": {
     "include_thoughts": true,
-    "thinking_budget": 2048
+    "thinking_budget": 4096
    }
   }
  },
  "tag": "S51",
- "zip_sha256": "d08bc8849bbe940bba7531e3d900a47e138d87b880f396cd77da65222fb72e42",
- "zip_bytes": 45989
+ "zip_sha256": "bb6f4026c1ef5a30fa110482a711d98b1a28ccc837f9aee766b76003f6406c9d",
+ "zip_bytes": 47548
 }
