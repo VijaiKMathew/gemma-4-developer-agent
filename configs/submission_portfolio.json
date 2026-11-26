@@ -2,8 +2,8 @@
   "track_a": {
     "track_name": "Track A (Anchor)",
     "role": "Low-Variance Top-100 Hard Guarantee & 0.24 Gold Frontier",
-    "selected_candidate": "S53",
-    "backup_candidate": "S52",
+    "selected_candidate": "S54",
+    "backup_candidate": "S53",
     "temperature": 0.6,
     "timeout_minutes": 5.0,
     "max_calls": 28,
