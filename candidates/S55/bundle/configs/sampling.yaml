@@ -1,0 +1,10 @@
+# S53 Gold Frontier Breakthrough Sampling:
+# Combines S49's proven stochastic exploration (temperature: 0.6) that broke through
+# the 0.10-0.12 plateau to score 0.18 on Kaggle with fast-cadence thinking_budget: 2048
+# (eliminating empty-patch timeouts on 4xL4 GPUs) and top_p: 0.95.
+temperature: 0.6
+top_p: 0.95
+max_output_tokens: 8192
+thinking_config:
+  thinking_budget: 2048
+  include_thoughts: true
