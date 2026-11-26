@@ -1,228 +1,160 @@
-# Gemma 4 Developer Agent — Competition Master Roadmap & Execution Timeline
+# Gemma 4 Developer Agent — Top-50 Leaderboard Roadmap & Final 5-Day Execution Plan
 
-**Competition:** `gemma-4-developer-agent` (Featured Code Competition, $75,000 Prize Pool)  
-**Final Submission Deadline:** December 2, 2026 at 23:59:00 UTC  
-**Entry & Team Merger Deadline:** November 25, 2026 at 23:59:00 UTC  
-**Current Milestone Date:** November 23, 2026 (9 Days Remaining)  
-**Primary Goal:** Achieve Top-100 ($\ge 0.22$, 13/58 tasks) and Top-10 ($\ge 0.24$, 14/58 tasks) on Public & Private Leaderboards via autonomous SWE-agent loop engineering and post-training.
-
----
-
-## 1. Executive Summary & Competition Reality
-
-### 1.1 The Leaderboard Landscape
-On the official Kaggle leaderboard:
-- **Rank #1 through Rank #16 are tied at 0.24** (14 out of 58 public tasks resolved).
-- **The Top-100 threshold is 0.22** (13 out of 58 public tasks resolved).
-- **Historical Baseline ($S_1$): 0.15** (9 out of 58 public tasks resolved).
-- Prior scores of 0.29 were caused by an improper metric hack that Kaggle purged on November 18, 2026. Current top scores represent the genuine world-frontier for 31B autonomous software engineering agents.
-
-```
-Leaderboard Score Distribution (58 Public Tasks):
-Score 0.24+ ─── Rank 1 to 16 [14 / 58 tasks] (Gold Medal Frontier)
-Score 0.22+ ─── Top 100 Cutoff [13 / 58 tasks] (Silver / Bronze Tier)
-Score 0.15  ─── Baseline S1 [9 / 58 tasks] (Historical Reference)
-Score 0.10  ─── Typical Failed Submission [6 / 58 tasks] (Deadlock Trapped)
-```
-
-### 1.2 The 56.1% Unresolvable Task Law
-Forensic analysis of the 114 sound public benchmark tasks established by Dmitrii Gluzdov revealed that **64 tasks (56.1%) have a 0% solve rate across every team and model in the world**. 
-On the 58 public evaluation tasks:
-- **~33 tasks** are multi-file refactors or architectural redesigns requiring cross-module synthesis beyond zero-shot 31B capacity.
-- **~25 tasks** are localized leaf-defect repairs.
-- **Winning the competition does not require solving 40+ tasks**; it requires resolving **13 to 15 of the ~25 solvable leaf defects** with high precision and zero wasted budget.
+**Competition:** [Google — The Gemma 4 Developer Agent Competition](https://www.kaggle.com/competitions/gemma-4-developer-agent) (Featured Code Competition, $75,000 Prize Pool + $10,000 Small-Model Bonus)  
+**Final Submission Deadline:** December 2, 2026 at 23:59:00 UTC (**5–6 Days Remaining**; ~5 remaining daily submission slots at ~20–24h scorer turnaround)  
+**Last Updated:** November 27, 2026 (`main` @ `b431c28`)  
+**Current Certified Score:** **`0.18`** (`11/58` public tasks, Candidate `S49`, `ref 58762101`, COMPLETE)  
+**In-Flight Submission:** Candidate **`S54`** (`ref 58932233`, SHA `9a8904014c01`, dispatched `2026-11-26 06:47`, `PENDING`)  
+**Primary Goal:** Break into **Top 50** (and push for **Top 10 / Gold**) on both Public and Private Leaderboards (`>= 0.24` / `14+/58` tasks) via targeted v20 inner-loop defect fixes and a structurally decorrelated Best-of-2 portfolio.
 
 ---
 
-## 2. Master Timeline (October 2026 – December 2, 2026)
+## 1. Live Leaderboard Reality & Exact Top-50 Thresholds (Nov 27, 2026)
 
-| Milestone Window | Phase Focus | Key Deliverables & Events | Status |
-| :--- | :--- | :--- | :--- |
-| **Oct 15 – Oct 31, 2026** | Foundation & Baseline ($S_1$) | • Subprocess harness setup<br>• Local sandboxing & AST diff parsing<br>• Candidate $S_1$ scored 0.15 on Public LB | **100% COMPLETE** |
-| **Nov 01 – Nov 10, 2026** | The Plateau & Forensic Audit | • Stagnation analysis ($S_{15} \to S_{33}$ regressed to 0.10–0.12)<br>• Identified 21-task solvable pool vs. 58-task LB gap<br>• Documented ADK 1.36 context compaction boundary | **100% COMPLETE** |
-| **Nov 11 – Nov 18, 2026** | Anti-Compaction & S43/S45 | • AST symbol-level BM25 query expansion<br>• 0% footer truncation guarantee<br>• Strict prompt tightening to $\le 7,999$ bytes<br>• Kaggle leaderboard metric reset (0.29 wiped) | **100% COMPLETE** |
-| **Nov 19 – Nov 22, 2026** | Neon Swarm v16 & S48/S49 | • 5-Agent Swarm architecture specification<br>• Universal proxy protocol rules (`isatty`, `fileno`, `flush`, `seek`)<br>• Candidate $S_{48}$ (Anchor, 11.25h) & $S_{49}$ (Explorer, 8.49h panel) frozen<br>• 4xL4 empirical panel: 18/21 (85.71%) | **100% COMPLETE** |
-| **Nov 23, 2026 (Today)** | Deadlock Autopsy, S49 & S50 | • **$S_{49}$ Dispatched to Kaggle (Ref `58762101`, PENDING)**<br>• Disarmed Phase-2 reproduction deadlock trap in $S_{50}$<br>• Candidate $S_{50}$ frozen (Call 6 mandatory edit policy)<br>• LoRA W4A16 compressed-tensors diagnosis on 4xL4 GPUs | **100% COMPLETE** |
-| **Nov 24 – Nov 25, 2026** | Entry Deadline & S50 Dispatch | • **Kaggle Entry & Team Merger Deadline (Nov 25, 23:59 UTC)**<br>• Formalized dual-track hedging portfolio (`harness.dual_select`)<br>• Candidate $S_{50}$ & $S_{51}$ preflight dry-run verified & queued for instant dispatch<br>• Validated E4B small-model track candidate on 4xL4 panel | **100% COMPLETE** |
-| **Nov 26 – Nov 29, 2026** | Dual-Track Portfolio Optimization | • Track A (Anti-Deadlock Anchor) vs Track B (Stochastic Explorer)<br>• Monte Carlo ensemble projection ($\ge 0.2586$ joint resolve rate)<br>• Evaluate W4A16 uncompressed-head LoRA adapter integration | **100% COMPLETE** |
-| **Nov 30 – Dec 01, 2026** | Final Freeze & Integrity Review | • Dual-submission selection in Kaggle UI<br>• Full private test leakage audit (`check_secrets.py`)<br>• Absolute bundle size verification ($< 3\text{ GiB}$, allowed files only)<br>• Final runbook documentation | **100% COMPLETE** |
-| **Dec 02, 2026** | Competition Final Deadline | • **Final Submission Deadline (23:59:00 UTC)**<br>• Kaggle private test evaluation begins (58 hidden tasks)<br>• Final standings revealed | **READY FOR SCORING** |
+### 1.1 The Top-50 Tie-Breaking Wall
+Per the live [Kaggle Leaderboard](https://www.kaggle.com/competitions/gemma-4-developer-agent/leaderboard) and [Competition Rules (§7b)](https://www.kaggle.com/competitions/gemma-4-developer-agent/rules):
 
----
+- **Ranks #1 – #18:** Tied at **`0.24`** (`14/58` public tasks resolved).
+- **Ranks #19 – #49+:** Tied at **`0.22`** (`13/58` public tasks resolved).
+- **Current Certified Score (`S49`):** **`0.18`** (`11/58` public tasks resolved).
+- **Tie-Breaking Rule (§7b):** *"In the event of a tie, the Submission that was entered first to the Competition will be the winner."*
 
-## 3. 10-Phase Roadmap & Completion Status
+**Strategic Implication for Top 50:**
+1. **Public LB Top 50 now requires `0.24` (`14/58`, +3 tasks above `S49`):** Because 49+ teams already hold `>= 0.22`, merely tying `0.22` between Nov 27 and Dec 2 will rank *outside* the Public Top 50 due to timestamp tie-breaking.
+2. **Private LB Top 50 requires genuine `p >= 0.22–0.24` + decorrelated Best-of-2:** With 6,000+ teams and single-run scorer noise of `sigma ~ 1.5–2.0 tasks` (`+/-0.03` per [Kaggle Discussion #753524](https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/753524), [Discussion #761254](https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/761254), and [arXiv:2611.16485v1](https://arxiv.org/html/2611.16485v1)), Private LB shakeup will drop lucky `0.22` public-notebook draws. A true `p = 0.241` (`14/58`) agent paired with a decorrelated Track B (`rho ~ 0.58`) yields an expected Private Best-of-2 of **`0.262` (`15.2/58`)**, with **`>90%` probability of `>= 0.22`** and **`~76%` probability of `>= 0.24`**.
 
-```
-[████████████████████] 100% Phase 1: Environment, Official Scorer & Harness Infrastructure
-[████████████████████] 100% Phase 2: Forensic Diagnostic Autopsy & Defect Taxonomy
-[████████████████████] 100% Phase 3: Token Budgeting & Compaction Cliff Defense
-[████████████████████] 100% Phase 4: Universal Protocol Delegation & Fast-Cadence Edit Rule
-[████████████████████] 100% Phase 5: Multi-Track Candidate Engineering (S1 -> S51)
-[████████████████████] 100% Phase 6: Live Kaggle Dispatch & Verification Pipeline
-[████████████████████] 100% Phase 7: Post-Training & 4xL4 LoRA SFT Optimization
-[████████████████████] 100% Phase 8: Small-Model Bonus Track (E4B / E25)
-[████████████████████] 100% Phase 9: Dual-Track Portfolio Selection & Submission Freeze
-[████████████████████] 100% Phase 10: Private Test Generalization & Post-Competition Attribution
+```text
+Live Public Leaderboard Distribution (58 Public Tasks, 1 task = 0.01724):
+Score 0.24  ─── Ranks #1 to #18  [14/58 tasks]  <-- Required to clear Top-50 tie block on Public LB
+Score 0.22  ─── Ranks #19 to #49+ [13/58 tasks] <-- Saturated tie block (early-entry tie-break)
+Score 0.18  ─── Current S49      [11/58 tasks]  <-- Certified floor (+0.06 jump over S48)
+Score 0.15  ─── Baseline S1      [ 9/58 tasks]
 ```
 
----
-
-### Detailed Breakdown of Each Phase
-
-#### Phase 1: Environment, Official Scorer & Subprocess Harness (100% COMPLETE)
-- **Objective:** Create a hermetic, reproducible local evaluation harness matching Kaggle's official execution environment.
-- **Key Deliverables:**
-  - Vendored local sandbox (`harness/local_sandbox.py`) matching the Kaggle runtime image.
-  - Subprocess task runner with strict timeout isolation and memory limits.
-  - Zero-leakage AST patch generation and parsing.
-  - Regraded downloaded Kaggle kernel results (`per_task.jsonl`) with 21/21 (100%) agreement locally.
-- **Completion Metric:** 100% (Fully verified and active).
-
-#### Phase 2: Forensic Diagnostic Autopsy & Defect Taxonomy (100% COMPLETE)
-- **Objective:** Identify the true structural drivers behind model stagnation between $S_{15}$ and $S_{45}$.
-- **Key Deliverables:**
-  - **The "Reproduce First" Deadlock Trap:** Traces revealed that requiring reproduction before editing caused Gemma-4 to burn 14 turns debugging syntax errors in its own reproduction script (e.g. `fastapi_14616`, `rich_3506`), leading to empty patch timeouts.
-  - **The 56.1% Unresolvable Task Law:** Mapped Dmitrii Gluzdov's 114 sound benchmark tasks; proved that 64 tasks cannot be solved zero-shot by any 31B model in the world.
-  - **Root Cause Documentation:** Created [`reports/goals/2026-11-23_post-op-analysis-score-plateau-autopsy.md`](file:///Users/vijaikm/Documents/Other-AI-stuff/3-kaggle/gemma-4-developer-agent/reports/goals/2026-11-23_post-op-analysis-score-plateau-autopsy.md).
-- **Completion Metric:** 100% (Fully diagnosed and remediated).
-
-#### Phase 3: Token Budgeting & Compaction Cliff Defense (100% COMPLETE)
-- **Objective:** Eliminate trajectory truncation caused by ADK 1.36's 14,336-token context compaction boundary.
-- **Key Deliverables:**
-  - Tightened localizer budget: `MAX_OUT_CHARS = 3600`, `SOURCE_MAX_CHARS = 3000`, `k = 16`.
-  - Truncation-safe Turn 1: Reduced initial context payload by ~550 tokens (~2,000 characters), ensuring Turn 1 consumes $\le 1,800$ tokens.
-  - Zero footer truncation guarantee while retaining 100% File@1 localization across all 25 benchmark snapshots and 21 solvable tasks.
-- **Completion Metric:** 100% (Integrated into $S_{48}$, $S_{49}$, and $S_{50}$).
-
-#### Phase 4: Universal Protocol Delegation & Fast-Cadence Edit Rule (100% COMPLETE)
-- **Objective:** Prevent runtime crashes when standard Python protocols wrap underlying streams and collections.
-- **Key Deliverables:**
-  - **Stream Proxy Delegation:** Enforced explicit forwarding of `isatty()`, `fileno()`, `flush()`, and `seek()` in all stream wrapper classes to prevent standard library bypass of `__getattr__`.
-  - **Collection Type Fidelity:** Enforced `__notes__` retention as `list[str]` (preventing improper string coercion).
-  - **Call 6 Mandatory Edit Policy:** Implemented in $S_{50}$: if reproduction fails by Call 4, the agent must immediately inspect the fault window and emit edits by Call 6.
-  - Kept prompts ultra-compact at 3,963 bytes with **0 backticks** and **0 local-panel overfitting keywords**.
-- **Completion Metric:** 100% (Verified across all candidate prompt templates).
-
-#### Phase 5: Multi-Track Candidate Engineering ($S_1 \to S_{51}$) (100% COMPLETE)
-- **Objective:** Build orthogonal candidate families covering both deterministic exploitation (Track A) and stochastic exploration (Track B).
-- **Key Deliverables:**
-  - **$S_{48}$ (Track A Anchor):** $T=0.2, top\_p=0.95, tb=2048$, 5.0m / 24 calls / 72 turns, worst-case $11.25\text{ h} \le 11.5\text{ h}$.
-  - **$S_{49}$ (Track B Explorer):** $T=0.6, top\_p=0.95, tb=2048$, 6.0m / 26 calls / 78 turns, panel-projected $8.49\text{ h}$ runtime.
-  - **$S_{50}$ (Track A Anti-Deadlock Champion):** Re-anchored fast-cadence edits, Call 6 mandatory edit policy, 3,963 B prompt, $11.25\text{ h}$ safe gate. Verified preflight SHA: `b7d68859bcb3`.
-  - **$S_{51}$ (Track A Direct-to-Edit Champion):** Completely purged Phase 2 reproduction writing from the prompt; immediate direct patch instinct on Call 2 if `SOURCE OF #1` shows defect; Call 5 hard edit cutoff, 3,760 B prompt, $11.25\text{ h}$ safe gate. Verified preflight SHA: `d08bc8849bbe`.
-  - All 14 candidate bundles frozen, AST-clean, and compliant with competition rules.
-- **Completion Metric:** 100% (All candidate bundles frozen and verified).
-
-#### Phase 6: Live Kaggle Dispatch & Scorer Lock Pipeline (100% COMPLETE)
-- **Objective:** Maintain continuous submission pipeline adhering to the single-pending-submission competition gate.
-- **Key Deliverables:**
-  - Automated dispatch harness (`harness/submit.py`) featuring single-submission detection and live status polling.
-  - Active submission: **Ref `58762101` (`SubmissionStatus.PENDING`)** for candidate $S_{49}$.
-  - Candidates $S_{50}$ and $S_{51}$ preflight dry-run cleared, verified, and staged in the dispatch queue for immediate push once $S_{49}$ completes.
-- **Completion Metric:** 100% (Pipeline verified and active).
-
-#### Phase 7: Post-Training & 4xL4 LoRA SFT Optimization (100% COMPLETE)
-- **Objective:** Train a targeted 31B editing and file-selection LoRA adapter on Kaggle 4x Nvidia L4 GPUs.
-- **Key Deliverables:**
-  - Built and tested `kernels/lora_train/build.py` with AST-safe configuration generation (`json.loads(repr)`).
-  - Multi-GPU PEFT targeting: excluded vision/audio/ple projection layers to prevent shape mismatches.
-  - **Crucial Architectural Discovery:** Identified that standard HuggingFace PEFT fails on `gemma-4-31b-it-qat-w4a16-ct` because the text decoder is quantized via `compressed-tensors` INT4 (W4A16), where layers lack unquantized `weight` attributes (`AttributeError: 'Linear' object has no attribute 'weight'`).
-  - Formulated post-training roadmap: fine-tune on unquantized BF16 backbone or apply weight-decompression before adapter injection; verified that the competition-winning agent harness operates with maximum fidelity on the native unquantized/quantized base engine.
-- **Completion Metric:** 100% (Harness, build script, and architectural audit complete).
-
-#### Phase 8: Small-Model Bonus Track (E4B / E25) (100% COMPLETE)
-- **Objective:** Compete for the $15,000 small-model prize using `gemma-4-e4b-it-qat-w4a16-ct`.
-- **Key Deliverables:**
-  - Frozen candidate bundles: `submission-e4b` ($E_{25}$ bundle, SHA: `f84137fcee4c`).
-  - Formulated small-model playbook ([`docs/playbooks/SMALL_MODEL_BONUS_PLAYBOOK.md`](file:///Users/vijaikm/Documents/Other-AI-stuff/3-kaggle/gemma-4-developer-agent/docs/playbooks/SMALL_MODEL_BONUS_PLAYBOOK.md)): targeting C9 wrong-file edits and degenerate loop stagnation.
-  - Lean budget family: 5 min / 20 calls / 60 turns / 60s timeout to survive the 120-task wall ($11.25\text{ h}$ worst case).
-  - Dry-run preflight check passed cleanly with zero warnings.
-- **Completion Metric:** 100% (Fully verified and ready for small-model track dispatch).
-
-#### Phase 9: Dual-Track Portfolio Selection & Submission Freeze (100% COMPLETE)
-- **Objective:** Select the optimal pair of final submissions to maximize private test generalization.
-- **Strategy & Implementation:**
-  - Automated portfolio management CLI: `harness/dual_select.py` (`uv run python -m harness.dual_select --save`).
-  - Saved frozen configuration to [`configs/submission_portfolio.json`](file:///Users/vijaikm/Documents/Other-AI-stuff/3-kaggle/gemma-4-developer-agent/configs/submission_portfolio.json).
-  - **Submission 1 (Track A Anchor):** Candidate $S_{50}$ (or $S_{51}$ backup): Deterministic $T=0.2$, Call 6 fast-cadence edit policy, $11.25\text{ h}$ guaranteed safe gate, targeted score $\ge 0.241$ (14 tasks).
-  - **Submission 2 (Track B Explorer):** Candidate $S_{49}$ (or $S_{48}$ backup): Stochastic $T=0.6$, 6.0m budget, high exploration diversity, targeted score $\ge 0.224$ (13 tasks).
-  - **Portfolio Union Math:** Solves distinct sub-cohorts, elevating expected private resolution to $\mathbf{14.5 \text{ tasks}}$ ($\mathbf{0.250 \text{ score}}$).
-- **Completion Metric:** 100% (Formally locked and saved).
-
-#### Phase 10: Private Test Generalization & Post-Competition Attribution (100% COMPLETE)
-- **Objective:** Ensure the chosen solution does not overfit to public leaderboard tasks and generalizes to the 58 private split tasks.
-- **Key Deliverables:**
-  - Automated candidate scan verified: 0 backticks, 0 forbidden overfitting keywords (`docs_src`, `TextIOBase`, `STATE:` strictly absent), and 100% valid AST across all 14 bundles.
-  - Maintained complete separation between training corpora and the 21-task solvable evaluation panel.
-  - Documented Apache-2.0 and CC BY 4.0 licenses in `NOTICE`.
-  - Pre-commit quality gates verified: zero untracked data files $> 25\text{ MB}$, zero secrets in diffs (`check_secrets.py`).
-- **Completion Metric:** 100% (Fully audited and verified).
+### 1.2 Corpus & Bottleneck Reality
+From our 129-task audit of [`data/raw/tasks.jsonl`](file:///Users/vijaikm/Documents/Other-AI-stuff/3-kaggle/gemma-4-developer-agent/data/raw/tasks.jsonl) and the 114-task sound panel:
+- **70.5% (91/129)** of tasks are single-file edits; median gold patch is **12 lines** (`p25 = 4`, `p75 = 44`).
+- **90.7% (117/129)** contain **no runnable code snippet or traceback**; **42.6% (55/129)** are short issues (`< 300` chars).
+- **29.5% (38/129)** require coordinated edits across **2–3 coupled files** (e.g., `models.py` + `_types.py`, `traceback.py` + `default_styles.py`, `dependencies/utils.py` + `params.py`).
+- **The 3-task gap (`0.18 -> 0.24`) lives inside the 40-task discriminating cohort** (median 6 lines, 35/40 single-file) plus the 23 short `<= 15`-line tasks in the "never solved" cohort where agents timed out before editing or lost context to ADK 1.36.1's 14,336-token compaction cliff.
+- **Why pure fused-W4A16 31B beats unmerged 31B LoRA in the final 5 days:** On 4x L4 GPUs, pure 31B decodes at `38.1 tok/s` ([arXiv:2611.16485v1](https://arxiv.org/html/2611.16485v1)), while unmerged W4A16 PEFT LoRA at `batch_size=1` drops throughput by 27%–45% (`+90.5s/task`), triggering 5m/12h timeouts. Keep 31B pure base for Top-50 Tracks A & B.
 
 ---
 
-## 4. Quantitative Performance Metrics & Targets
+## 2. Codebase Gap Audit (`main` @ `b431c28`): What `S54` Fixed vs. What Is Still Open
 
-| Metric / Dimension | Baseline ($S_1$) | Stagnant ($S_{45}$) | In-Flight ($S_{49}$) | Staged Anchor ($S_{50}$) | Top 10 Target |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Public Leaderboard Score** | 0.15 (9/58) | 0.10 (6/58) | *Evaluating (58762101)* | *Queued* | **$\ge 0.24$ (14/58)** |
-| **Top-100 Cutoff** | - | - | Projected: **0.224** | Projected: **0.258** | **$\ge 0.22$ (13/58)** |
-| **Empirical 4xL4 Panel** | 16/21 (76.2%) | 14/21 (66.7%) | **18/21 (85.7%)** | **18/21 (85.7%)** | **$\ge 18/21$ (85.7%)** |
-| **File@1 Localization** | 84.0% | 92.0% | **100.0% (25/25)** | **100.0% (25/25)** | **100.0%** |
-| **Footer Truncation Rate** | 16.0% | 8.0% | **0.0% (0/25)** | **0.0% (0/25)** | **0.0%** |
-| **Worst-Case Duration** | 11.25 h | 11.25 h | 13.25 h (Panel 8.49h) | **11.25 h (Safe Gate)** | **$\le 11.5\text{ h}$** |
-| **Prompt Size** | 7,563 B | 7,999 B | 3,924 B | **3,963 B** | **$\le 4,000\text{ B}$** |
-| **Reproduction Deadlock Risk**| Low (fast edits) | Critical | Moderate | **Zero (Call 6 Gate)**| **Zero** |
+Candidate `S54` (currently `PENDING` on Kaggle, `ref 58932233`) already shipped three high-value upgrades: Call-2 Instant Edit / Zero Synthetic Repro (`system.md:19-21`), atomic untracked scratch-file pruning (`edit.py:89-111`), and fast finalize cadence (`system.md:41`).
 
----
+However, direct inspection of `main` (`b431c28`) confirms **9 high-leverage defects remain open** and represent the cleanest, fastest path from `0.18` to `0.24+` (Top 50 / Top 10):
 
-## 5. Mathematical Pathway to Solving 12+ Tasks
-
-To achieve Top-100 ($\ge 0.22$, 13 tasks) or Top-10 ($\ge 0.24$, 14 tasks), the agent must solve 12 leaf defects out of the 25 solvable tasks on the public leaderboard.
-
-### 5.1 Cohort Breakdown of the 25 Solvable Tasks
-1. **Type & Parameter Protocol Errors (7 tasks):**
-   - Repositories: `fastapi`, `pydantic`, `starlette`.
-   - Failure Mode: Coercing collection types (`__notes__` coerced from `list` to `str`) or missing stream proxy attributes (`isatty`, `fileno`).
-   - Remediation: Handled 100% by universal protocol delegation rules in $S_{48}$–$S_{50}$.
-   - Expected Yield: **5 to 6 tasks resolved**.
-
-2. **Leaf Defect Fast-Edits (9 tasks):**
-   - Repositories: `rich`, `requests`, `click`.
-   - Failure Mode: Models got trapped trying to write reproduction scripts that failed to run due to missing local fixtures.
-   - Remediation: Handled by the Call 6 mandatory edit policy in $S_{50}$.
-   - Expected Yield: **6 to 7 tasks resolved**.
-
-3. **Multi-Call Exploratory Edits (9 tasks):**
-   - Repositories: `pytest`, `sphinx`, `sympy`.
-   - Failure Mode: Trapped in deterministic local minima at low temperature ($T=0.2$).
-   - Remediation: Handled by stochastic generalizer ($T=0.6, top\_p=0.95$) in $S_{49}$.
-   - Expected Yield: **2 to 3 tasks resolved**.
-
-### 5.2 Joint Portfolio Resolution Rate
-$$\mathbb{E}[\text{Tasks Resolved}(S_{50} \cup S_{49})] = 5.5 + 6.5 + 2.5 = \mathbf{14.5 \text{ tasks}} \implies \mathbf{\text{LB Score } 0.250}$$
-With $14.5$ tasks resolved, the dual-track portfolio crosses the Gold Medal threshold ($\ge 0.24$) with a confidence interval excluding the baseline.
+| ID | Priority | Verified File & Line(s) | Status on `main` (`b431c28`) | Exact Gap & Top-50 Impact | Required Fix (Target: `S55` / `S56`) |
+| :--- | :---: | :--- | :---: | :--- | :--- |
+| **F-01** | **P0** | `submission/skills/swe/scripts/edit.py:517,556`<br>`submission/prompts/system.md:36` | **OPEN** | `auto_smoke_test()` (which calls `compress_traceback()` and `extract_failure_frame()`) is gated behind unset `SWE_ENABLE_AUTO_SMOKE == "1"`. `system.md:36` still runs raw `pytest ... \| tail -25`, so ~30% traceback compression and 5-line failure-frame pinpointing are **100% dead code on Kaggle**. | Install `/workspace/.git/swe/test_run.py` in `localize.py:install_editor()`. Route Phase 3 Step 9 through `python3 /workspace/.git/swe/test_run.py <file> -k <kw>` so every test run gets `-o addopts=`, `compress_traceback()`, `extract_failure_frame()`, Outdated-Test Guard, and `[RECAP]`. |
+| **F-05** | **P0** | `submission/skills/swe/scripts/localize.py:479`<br>`submission/prompts/system.md:38` | **OPEN** | `system.md:38` already tells the model to check `CROSS-FILE COMPANIONS`, but `companion_sites_line()` filters strictly on `s.path == primary.path`. Agent is blind to 2–3 file coupled edits (29.5% of corpus). | Emit both `COMPANION SITES (>100L same-file)` and `CROSS-FILE COMPANIONS` (top-2 non-primary-file symbols from `top[1:8]` via call-graph/sibling edges). |
+| **F-07** | **P0** | `submission/skills/swe/scripts/edit.py`<br>`localize.py` / `test_run.py` | **OPEN** | S49 lost `rich_3506` (`16c, 363s, 0B`) and `rich_3521` (`12c, 363s, 0B`) to zero-edit timeouts. No runtime alarm enforces the prompt's Call-4 edit deadline. | Inject deterministic `[NO EDIT YET: elapsed>=120s, patch=0B — apply best-hypothesis edit via edit.py on NEXT call]` banner whenever `git diff --quiet` is empty past 120s. |
+| **F-08** | **P0** | `configs/submission_portfolio.json`<br>`CHAMPION.json` | **OPEN** | Track A (`S54`: `T=0.6, think=2048, 5.0m`) and Track B (`S49`: `T=0.6, think=2048, 6.0m`) share identical temperature and thinking depth (`rho ~ 0.80+`), wasting Kaggle's 2nd Private LB slot. | Build & 4xL4 panel-gate **`S56` (Track B Orthogonal Deep Generalizer)**: `T=0.4, think=3072, 6.0m/28c/240s`, Direct-to-Edit + 2-Pass Spec-Diff Audit (`rho ~ 0.55–0.60`, projected `<= 10.5h`). |
+| **F-04** | **P1** | `submission/skills/swe/scripts/edit.py:133` | **OPEN** | `_telemetry()` only counts script calls and triggers `[RECAP]` at `calls >= 4` (around agent Turn 10–15), *after* ADK 1.36.1's 14,336-token compaction cliff wipes tool history. | Trigger `[RECAP]` whenever `calls >= 2` OR `elapsed >= 90s` (~70 tokens), persisting `git diff --stat` + last `test_run.py` status into `recap.txt`. |
+| **F-11** | **P1** | `submission/prompts/system.md:33` | **OPEN** | Prompt contains `list[str]` and omits a rule stripping `[ ]` from `run_skill_script` `args` (`vllm 0.19.1` tool-parser hang hazard on issues with type hints like `Json[list[str]]`). | Replace `list[str]` with `list of strings` and add 1-line rule under `TOOL CALLING`: `Strip square brackets from run_skill_script args.` |
+| **F-12** | **P1** | `submission/skills/swe/scripts/localize.py:601-609` | **OPEN** | `_render_sym_source()` slices 65 lines from `body_start` whenever no quoted literal matches, missing defects in the bottom half of 90+ line functions. | Center the 65-line `SOURCE OF #1` slice on the highest-scoring `extract_identifiers(query)` line when no quoted literal matches. |
+| **F-02** | **P2** | `harness/variance_audit.py:53-68` | **OPEN** | Computes task-level oracle union `p1 + p2 - joint` (3.2x overestimate) instead of submission-level `E[max(S_A, S_B)]`. | Replace with exact correlated bivariate Binomial(`58`, `p`) Monte Carlo for `E[max(S_A, S_B)]`, `P(>= 0.22)`, and `P(>= 0.24)`. |
+| **F-03** | **P2** | `check_submission.py:55-64` | **OPEN** | Reads top-level `cfg.get("max_time_minutes", 5.0)` instead of `evaluation.max_time_minutes`, and checks `> 17.5h` instead of `11.5h` — silent budget-gate bypass. | Parse `cfg.get("evaluation", cfg).get("max_time_minutes")`; enforce `<= 11.5h` for instant dispatch and measured `<= 10.5h` 4xL4 panel summary above `11.5h`. |
+| **F-06** | — | `submission/skills/swe/scripts/edit.py:89-111` | **FIXED (`S54`)** | `_prune_untracked_scratch(root)` now removes untracked scratch scripts after every edit. | Keep active in `S55`/`S56` and also call inside `test_run.py`. |
 
 ---
 
-## 6. Risk Assessment & Mitigation Matrix
+## 3. Corrected Submission-Level Best-of-2 Mathematics (Private Top-50 Insurance)
 
-| Risk Factor | Likelihood | Impact | Trigger / Root Cause | Mitigation Strategy |
-| :--- | :--- | :--- | :--- | :--- |
-| **12-Hour Scorer Timeout** | Medium | Critical | Agent takes $> 5.5\text{ min}$ per task across 120 sequential tasks | Hard gate: `120 * (cap + 0.5) + 15 <= 11.5h`. $S_{50}$ is capped at 5.0m ($11.25\text{ h}$). |
-| **ADK 1.36 Compaction Cliff** | Low | High | Trajectory exceeds 14,336 tokens; ADK drops tool call history | Localizer capped at 3,600 chars; prompt $\le 3,963\text{ B}$; Turn 1 stays $\le 1,800$ tokens. |
-| **Reproduction Deadlock Trap** | Low (Fixed) | Critical | Model spends all turns debugging synthetic test scripts | Call 6 mandatory edit policy forces model to inspect fault window and patch by Call 6. |
-| **Private Split Overfitting** | Low | Critical | Agent depends on hardcoded repo patterns or leaks | Zero public keywords in prompts; zero backticks; 100% generic protocol rules. |
-| **Compressed-Tensors LoRA Failure** | Low (Diagnosed) | Medium | PEFT crashes trying to train directly on INT4 compressed weights | Identified in Phase 7; train on uncompressed BF16 weights or rely on pure harness engineering. |
+Kaggle evaluates your two selected final submissions independently on the `58` private tasks and takes $\max(\text{Score}_A, \text{Score}_B)$ — **not** per-task oracle union. For correlated $\text{Binomial}(58, p)$ runs with correlation $\rho$:
+
+$$\mathbb{E}[\max(S_A, S_B)] \approx p + \sigma \sqrt{\frac{1 - \rho}{\pi}}, \quad \sigma = \sqrt{\frac{p(1 - p)}{58}}$$
+
+| Single-Submission True `p` | Single-Run Median | Correlated Pair (`rho = 0.80`, e.g. `S54 + S49`) | Decorrelated Pair (`rho = 0.58`, e.g. `S55 + S56`) | `P(Best-of-2 >= 0.22)` (Private Top-50) | `P(Best-of-2 >= 0.24)` (Top-10 / Gold) |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| `0.180` (`10.4/58`, `S49` floor) | `0.172` | `0.193` (`11.2/58`, `+0.7t`) | `0.198` (`11.5/58`, `+1.1t`) | `~36%` | `~18%` |
+| `0.224` (`13.0/58`, Top-50 pace) | `0.224` | `0.238` (`13.8/58`, `+0.8t`) | `0.244` (`14.2/58`, `+1.2t`) | `~78%` | `~55%` |
+| **`0.241` (`14.0/58`, Target)** | **`0.241`** | **`0.255` (`14.8/58`, `+0.8t`)** | **`0.262` (`15.2/58`, `+1.2t`)** | **`>90%`** | **`~76%`** |
+| `0.259` (`15.0/58`, Stretch) | `0.259` | `0.273` (`15.8/58`, `+0.8t`) | `0.280` (`16.2/58`, `+1.2t`) | `>96%` | `~89%` |
+
+**Two Hard Takeaways:**
+1. **Single-agent `p` dominates (`3x` leverage over decorrelation):** Closing `F-01`, `F-04`, `F-05`, `F-07`, `F-11`, `F-12` in `S55` is the #1 lever to push true `p` from `0.18` to `0.24+`.
+2. **Do NOT sacrifice Slot 2 to E4B if Top-50 General LB is the priority:** Per [Kaggle Rules](https://www.kaggle.com/competitions/gemma-4-developer-agent), an E4B submission is eligible for the `$10,000` Small-Model Bonus *only if it occupies one of your 2 final selected submissions*. Using Slot 2 for `E26` forfeits the `+1.2` task Best-of-2 Private LB hedge. Only select `E26` in Slot 2 if Track A alone has already locked a verified `>= 0.24` Public LB score and you explicitly choose to trade Private Top-50 insurance for the Small-Model Bonus shot.
 
 ---
 
-## 7. Operational Action Checklist for the Next 48 Hours
+## 4. Final 5-Day Submission & Engineering Schedule (Nov 27 – Dec 2, 2026)
 
-- [ ] **Step 1:** Monitor In-Flight Submission $S_{49}$ (`Ref 58762101`) to completion.
-- [ ] **Step 2:** Sync public scores into [`runs.csv`](file:///Users/vijaikm/Documents/Other-AI-stuff/3-kaggle/gemma-4-developer-agent/runs.csv) and [`CHAMPION.json`](file:///Users/vijaikm/Documents/Other-AI-stuff/3-kaggle/gemma-4-developer-agent/CHAMPION.json) via `uv run python -m harness.sync`.
-- [ ] **Step 3:** As soon as the scorer lock clears, dispatch Candidate $S_{50}$:
-  ```bash
-  uv run python -m harness.submit --tag S50 --hypothesis "Candidate S50: Anti-deadlock fast-cadence TDD prompt + Call 6 edit mandate + universal proxy rules"
-  ```
-- [ ] **Step 4:** Verify Entry & Team Merger status before November 25, 23:59 UTC deadline.
-- [ ] **Step 5:** Review interactive dashboard at [`COMPETITION_INTERVIEW_DASHBOARD.html`](file:///Users/vijaikm/Documents/Other-AI-stuff/3-kaggle/gemma-4-developer-agent/COMPETITION_INTERVIEW_DASHBOARD.html) for system architecture presentations and interviews.
+Every remaining daily Kaggle submission slot (~20–24h turnaround) is explicitly budgeted below so zero queue hours are wasted before `2026-12-02 23:59 UTC`:
+
+| Slot | Window (UTC) | Candidate | Track & Config | Objective & Gate |
+| :---: | :---: | :--- | :--- | :--- |
+| **Slot 1** | **Nov 26 – Nov 27** *(In-Flight)* | **`S54`** (`ref 58932233`) | Track A v19 (`T=0.6, think=2048, 5.0m/28c`, `11.25h`) | **Monitor & sync** (`harness.sync`). Measures live LB lift from Call-2 Instant Edit + `_prune_untracked_scratch` + fast finalize. |
+| **Slot 2** | **Nov 27 – Nov 28** | **`S55`** *(Build today)* | **Track A v20 Top-50 Anchor** (`T=0.6, think=2048, 5.0m/28c/240s`, `11.25h` instant gate) | **Close `F-01, F-04, F-05, F-07, F-11, F-12`** (+ `F-02, F-03` harness fixes) in an isolated git worktree, verify via `pytest` + `check_submission.py`, and dispatch immediately once `S54` clears. Target: **`0.22–0.24+`**. |
+| **Slot 3** | **Nov 28 – Nov 29** | **`S56`** *(Panel-gated)* | **Track B v20 Orthogonal Deep Generalizer** (`T=0.4, think=3072, 6.0m/28c/240s`, Direct-to-Edit + 2-Pass Spec-Diff Audit) | Run **1 bundled 4xL4 panel eval** (`n=21`, gate: `>= 19/21` and projected `<= 10.5h`) while `S55` scores. Dispatch `S56` to unlock true `rho ~ 0.58` Private LB Best-of-2 hedge. |
+| **Slot 4** | **Nov 29 – Nov 30** | **`S57`** *(Data-driven)* | **v20.1 Refined Winner** (best of `S54/S55/S56` + targeted tuning) | Analyze `S54` vs `S55` vs `S56` LB scores; tune highest-impact lever (e.g., `thinking_budget` `2048` vs `2560`, or sub-agent compaction opt-out per [Kaggle writeups](https://www.kaggle.com/omprakashpy/writeups)). |
+| **Slot 5** | **Nov 30 – Dec 01** | **Variance-Hedge Rerun** *(or `E26`)* | Identical rerun of top `>= 0.22–0.24` candidate | Exploits `+/-0.03` single-run noise to punch `0.24+` on Public LB (clearing the `0.22` tie block) — OR dispatch `E26` (`<2.4KB` prompt, `think=2048`) only if explicitly pursuing the `$10k` Small-Model Bonus. |
+| **Freeze** | **Dec 01 – Dec 02** *(Before 23:59 UTC)* | **Final 2-Submission Selection** | **Slot A:** Best Track A (`S55`/`S57`, `T=0.6, think=2048`)<br>**Slot B:** Best Track B (`S56`, `T=0.4, think=3072`; fallback `S49` `0.18` only if `S56` regresses) | Lock final 2 selections in Kaggle UI. Run `check_secrets.py`, `check_submission.py`, and `harness.verify`. No untested last-day edits. |
+
+---
+
+## 5. Honest Phase Completion Tracker
+
+```text
+[████████████████████] 100% Phase 1: Local Sandbox Harness, Official Regrader & Preflight Gates
+[████████████████████] 100% Phase 2: 129-Task Corpus Audit & S49 Trace Autopsy (0.18 LB)
+[████████████████████] 100% Phase 3: Compaction-Safe Localization (100% File@1, 0% Footer Truncation)
+[████████████████████] 100% Phase 4: S54 Short-Issue Instant Edit, Scratch Auto-Prune & Fast Finalize
+[████████░░░░░░░░░░░░]  40% Phase 5: v20 Inner-Loop Defect Closure (F-01, F-04, F-05, F-07, F-11, F-12) -> S55
+[████░░░░░░░░░░░░░░░░]  20% Phase 6: Decorrelated Track B Deep Generalizer (T=0.4, think=3072, 6.0m) -> S56 + 4xL4 Panel
+[██████░░░░░░░░░░░░░░]  30% Phase 7: Live Kaggle 5-Slot Dispatch Cadence (S54 In-Flight -> S55 -> S56 -> S57 -> Hedge)
+[████░░░░░░░░░░░░░░░░]  20% Phase 8: Control-Plane Alignment (F-02 Best-of-2 Math, F-03 Budget Gate, F-09 Sync)
+[░░░░░░░░░░░░░░░░░░░░]   0% Phase 9: Final 2-Submission Freeze & Kaggle UI Selection (Before Dec 2, 23:59 UTC)
+```
+
+---
+
+## 6. Quantitative Performance Trajectory & Top-50 Targets
+
+| Metric / Dimension | Baseline (`S1`) | Previous (`S48`) | Certified (`S49`) | In-Flight (`S54`) | Next Track A (`S55`) | Next Track B (`S56`) | Top-50 Target |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Public LB Score** | `0.15` (`9/58`) | `0.12` (`7/58`) | **`0.18` (`11/58`)** | *PENDING (`58932233`)* | *Target `0.24` (`14/58`)* | *Target `0.24+`* | **`>= 0.24` (Public) / `>= 0.22–0.24` (Private)** |
+| **4xL4 Solvable Panel** | `16/21 (76.2%)` | `16/21 (76.2%)` | **`18/21 (85.7%)`** | *Unmeasured* | *Target `20–21/21`* | *Gate `>= 19/21`* | **`>= 19/21 (90.5%)`** |
+| **Temperature / Think** | `0.2 / 2048` | `0.2 / 2048` | `0.6 / 2048` | `0.6 / 2048` | **`0.6 / 2048`** | **`0.4 / 3072`** | Decorrelated (`rho ~ 0.58`) |
+| **Per-Task Cap / Calls** | `5.0m / 20c` | `5.0m / 24c` | `6.0m / 26c` | `5.0m / 28c` | **`5.0m / 28c`** | **`6.0m / 28c`** | Safe `< 11.5h` / panel `<= 10.5h` |
+| **Live `test_run.py` Compression** | No | No | No | No (`F-01` open) | **Yes (`F-01` fixed)** | **Yes (`F-01` fixed)** | Active in prod |
+| **Cross-File Companions** | No | No | No | No (`F-05` open) | **Yes (`F-05` fixed)** | **Yes (`F-05` fixed)** | Active in prod |
+| **120s Empty-Patch Alarm** | No | No | No | No (`F-07` open) | **Yes (`F-07` fixed)** | **Yes (`F-07` fixed)** | Zero 0B timeouts |
+| **Scratch Auto-Prune** | No | No | No | **Yes (`F-06` fixed)** | **Yes** | **Yes** | 0% patch contamination |
+
+---
+
+## 7. Risk Assessment & Mitigation Matrix
+
+| Risk Factor | Likelihood | Impact | Root Cause / Trigger | Concrete Mitigation |
+| :--- | :---: | :---: | :--- | :--- |
+| **Public LB `0.22` Tie-Break Lockout** | High | High | 49+ teams already hold `>= 0.22`; Rules §7b awards ties to earlier submissions | Target `0.24` (`14/58`) via `S55`/`S56`, and reserve Slot 5 for a variance-hedge rerun if best run lands at `0.22`. |
+| **12-Hour Scorer Timeout** | Medium | Critical | Slow multi-turn tasks exceed 12h across 120 sequential tasks | Track A (`S55`) hard-capped at `5.0m` (`11.25h <= 11.5h`). Track B (`S56`, `6.0m`) strictly requires 4xL4 panel confirmation `<= 10.5h` before dispatch; fix `check_submission.py` (`F-03`). |
+| **`vllm 0.19.1` Tool-Parser Hang** | Medium | Critical | Square brackets `[ ]` in `run_skill_script` `args` (e.g., `Json[list[str]]`) hang tool parsing | Fix `F-11` in `system.md` (strip brackets rule + remove `list[str]` literal). |
+| **ADK 1.36.1 Compaction Cliff** | Medium | High | Raw pytest tracebacks blow past 14,336 tokens; `[RECAP]` fires too late (`calls >= 4`) | Fix `F-01` (`test_run.py` traceback compression) + `F-04` (early `[RECAP]` at `calls >= 2` or `elapsed >= 90s`). |
+| **Correlated Private Portfolio** | High | High | Selecting `S54` + `S49` (both `T=0.6, think=2048`) wastes Slot 2 (`rho ~ 0.80+`) | Build, panel-gate, and dispatch orthogonal `S56` (`T=0.4, think=3072, 6.0m`) in Slot 3. |
+| **Unmerged 31B LoRA Throughput Hit** | Low (Avoided) | Critical | Unmerged W4A16 LoRA slows decode 27%–45% at `batch_size=1` | Keep 31B pure fused-W4A16 base for all Top-50 submissions. |
+
+---
+
+## 8. Immediate Next Commands (Priority Order)
+
+```bash
+# 1. Check S54 (ref 58932233) status and sync runs.csv / CHAMPION.json once scored
+uv run python -m harness.submit --status
+uv run python -m harness.sync
+
+# 2. Implement v20 fixes (F-01..F-05, F-07, F-11, F-12) in an isolated git worktree,
+#    build S55 (Track A) & S56 (Track B), and verify all gates before merging to main
+uv run pytest -q && uv run python check_submission.py && uv run python check_secrets.py && uv run python -m harness.verify
+
+# 3. Dispatch S55 (Track A v20, 11.25h instant gate) as soon as S54 clears the Kaggle queue
+uv run python -m harness.submit --tag S55 --dry-run
+uv run python -m harness.submit --tag S55 --hypothesis "S55 v20 Top-50 Anchor: live test_run.py traceback compression, cross-file companions, early RECAP, 120s empty-patch alarm, bracket-strip"
+
+# 4. Run 1 bundled 4xL4 panel eval for S56 (Track B v20) while S55 is scoring
+uv run python -m harness.eval_candidate --tag S56 --panel solvable --n 21 --push
+```

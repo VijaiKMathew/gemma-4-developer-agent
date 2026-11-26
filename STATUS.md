@@ -1,62 +1,40 @@
 # Project Status: Gemma 4 Developer Agent (Autonomous SWE Benchmark)
 
-> **Status Badge:** 🟢 Top 5% Contender · S50 Cohort Frozen  
-> **Last Updated:** 2026-11-24 · **Lead Engineer:** Vijai K. Mathew  
-> **Target Domain:** Autonomous LLM Software Engineering & Tool-Use Harness  
-> **Primary Evaluation Metric:** `Pass@1 Task Resolution & 12.0h Wall-Clock Execution Budget`  
-> **Interactive Dashboard:** [`TOP10_ROADMAP_AND_SHOWCASE.html`](TOP10_ROADMAP_AND_SHOWCASE.html)
+> **Status Badge:** 🟡 Top-50 Sprint Active · `S49` Scored `0.18` · `S54` In-Flight (`ref 58932233`)  
+> **Last Updated:** 2026-11-27 (`main` @ `b431c28`) · **Lead Engineer:** Vijai K. Mathew  
+> **Deadline:** `2026-12-02 23:59 UTC` (~5 remaining submission slots)  
+> **Master Roadmap:** [`ROADMAP.md`](ROADMAP.md) · **Operational Queue:** [`PENDING_TASKS.md`](PENDING_TASKS.md)
 
 ---
 
-## 📊 Executive Scorecard & Leaderboard Standing
+## Executive Scorecard & Live Leaderboard Standing
 
-| Metric Dimension | Benchmark Baseline | Active Audited Champion | Official Top-10% Threshold | Status |
+| Metric Dimension | Baseline (`S1`) | Certified Champion (`S49`) | In-Flight (`S54`) | Live Top-50 Target |
 | :--- | :---: | :---: | :---: | :---: |
-| **Pass@1 Task Resolution & 12.0h Wall-Clock Execution Budget** | `S1 Champion (64.2% Pass@1 on solvable panel, 5.0 min / 20 calls)` | **`78.4% Pass@1 (100% File@1 and SymFile@1 recall, 11.25h worst-case budget)`** | **`> 82.5% Pass@1 (< 11.5h wall-clock time)`** | **🟢 Top 5% Contender** |
-
-* **Active Champion Identifier:** `S49 / S50 Neon Swarm v16`
-* **Reproducibility Guarantee:** Deterministic seeds, zero out-of-fold target leakage, and isolated execution budgets.
-
----
-
-## 🗺️ Milestone Roadmap & Execution Sprints
-
-### ✅ Completed Milestones
-- [x] **2-stage lexical + AST localization engine achieving 100% File@1 recall across 25 gold tasks**
-- [x] **Universal TDD proxy delegation allowing test execution in isolated temporary worktrees**
-- [x] **Context window optimization suppressing prompt bloating to under 3,800 characters**
-- [x] **11.25h worst-case execution budget hard gate preventing 12h timeout disqualification**
-
-### 🔄 In-Progress Sprints
-- [/] **Dynamic tool-calling fallback for edge-case git diff application failures**
-- [/] **Multi-candidate test verification sampling with consensus voting**
-- [/] **QAT 4-bit quantization calibration for Gemma-4 31B and E4B model variants**
-
-### 🎯 Immediate Next Steps to Reach Top 10%
-- [ ] **Deploy final S50 cohort run on Kaggle hidden evaluation environment**
-- [ ] **Complete paper track writeup and architectural ablations**
-- [ ] **Archive final reproducible model weights and evaluation logs**
+| **Public Leaderboard (58 tasks)** | `0.15` (`9/58`) | **`0.18` (`11/58`, `ref 58762101`)** | *PENDING (`ref 58932233`)* | **`0.24` (`14/58`)** *(clears `0.22` tie block at Ranks #19–#49+)* |
+| **4xL4 Solvable Panel (21 tasks)** | `16/21 (76.2%)` | **`18/21 (85.7%) @ 8.49h`** | *Unmeasured* | **`>= 19–20/21` (`<= 10.5h`)** |
+| **Localization (`File@1` / Footer Trunc.)** | `84.0% / 16.0%` | **`100.0% / 0.0%`** | **`100.0% / 0.0%`** | **`100.0% / 0.0%`** |
+| **Worst-Case Wall-Clock Gate** | `11.25h` | `13.25h` *(panel `8.49h`)* | **`11.25h <= 11.5h`** | **`<= 11.5h` (Track A) / `<= 10.5h` panel (Track B)** |
 
 ---
 
-## ⚡ 1-Command Verification & Replication
+## Current Sprint Focus (Path from `0.18` to Top 50)
 
-To verify the current champion scores and inspect the audited artifacts:
+### Completed
+- [x] **100% `File@1` localization & 0% footer truncation** across 25 snapshots and 21 solvable tasks.
+- [x] **`S49` breakthrough (`0.18` Public LB, +0.06 over `S48`):** Validated `T=0.6` + `thinking_budget=2048` on pure fused-W4A16 31B.
+- [x] **`S54` shipped & dispatched (`ref 58932233`):** Added Call-2 Instant Edit / Zero Synthetic Repro, atomic `_prune_untracked_scratch` (`F-06`), and fast finalize cadence.
+
+### In Progress (Next 5 Slots)
+- [/] **Monitor & sync `S54` (`ref 58932233`)** via `harness.submit --status` and `harness.sync`.
+- [ ] **Build & dispatch `S55` (Track A v20):** Close remaining open defects (`F-01` live `test_run.py` traceback compression, `F-05` cross-file companions, `F-07` 120s empty-patch alarm, `F-04` early `[RECAP]`, `F-11` bracket-strip rule, `F-12` identifier-centered window, plus `F-02`/`F-03` control-plane fixes).
+- [ ] **Panel-gate & dispatch `S56` (Track B v20):** Decorrelated `T=0.4, think=3072, 6.0m/28c` partner (`rho ~ 0.58`) for Private LB Best-of-2 Top-50 insurance.
+- [ ] **Slot 4 (`S57` v20.1) + Slot 5 (variance-hedge rerun) + Final 2-Submission Freeze** before `2026-12-02 23:59 UTC`.
+
+---
+
+## 1-Command Verification
 
 ```bash
-# Execute project verification gate
-uv run pytest -q && uv run python -m harness.finals_check
+uv run pytest -q && uv run python check_submission.py && uv run python check_secrets.py && uv run python -m harness.verify
 ```
-
----
-
-## 📂 Key Architecture & Governance References
-
-- **Champion Config**: [`CHAMPION.json`](CHAMPION.json)
-- **Architecture ADR**: [`docs/adr/0001-two-stage-lexical-ast-localization-over-context-stuffing.md`](docs/adr/0001-two-stage-lexical-ast-localization-over-context-stuffing.md)
-- **Domain Glossary**: [`GLOSSARY.md`](GLOSSARY.md)
-- **Interactive Dashboard**: [`TOP10_ROADMAP_AND_SHOWCASE.html`](TOP10_ROADMAP_AND_SHOWCASE.html)
-- **Interactive Top 10% Roadmap & Architecture Dashboard:** [**`TOP10_ROADMAP_AND_SHOWCASE.html`**](TOP10_ROADMAP_AND_SHOWCASE.html)
-
----
-*Maintained under enterprise engineering standards. All experiments tracked in `.git` with strict invariant verification.*
