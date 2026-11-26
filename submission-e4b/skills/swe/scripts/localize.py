@@ -103,15 +103,16 @@ def install_editor(root: str) -> str:
             with open(tmp, "wb") as fh:
                 fh.write(data)
             os.replace(tmp, dst)
-        fin_src = os.path.join(here, "finalize.py")
-        if os.path.isfile(fin_src):
-            with open(fin_src, "rb") as fh:
-                fin_data = fh.read()
-            fin_dst = os.path.join(d, "finalize.py")
-            fin_tmp = f"{fin_dst}.{os.getpid()}.tmp"
-            with open(fin_tmp, "wb") as fh:
-                fh.write(fin_data)
-            os.replace(fin_tmp, fin_dst)
+        for extra in ("finalize.py", "test_run.py"):
+            ex_src = os.path.join(here, extra)
+            if os.path.isfile(ex_src):
+                with open(ex_src, "rb") as fh:
+                    ex_data = fh.read()
+                ex_dst = os.path.join(d, extra)
+                ex_tmp = f"{ex_dst}.{os.getpid()}.tmp"
+                with open(ex_tmp, "wb") as fh:
+                    fh.write(ex_data)
+                os.replace(ex_tmp, ex_dst)
     except OSError as e:
         return f"EDITOR NOT INSTALLED ({type(e).__name__}: {e}); run this script once more."
     in_workspace = not TOOLS_DIR and os.path.basename(os.path.normpath(root)) == "workspace"
@@ -955,6 +956,23 @@ def companion_sites_line(top: list[Sym], min_gap: int = 100) -> str:
     return ("COMPANION SITES (>100L from #1): " + ", ".join(sites)) if sites else ""
 
 
+def cross_file_companions_line(top: list[Sym]) -> str:
+    """Surface up to 2 distinct non-test cross-file companion modules from top ranked symbols."""
+    if len(top) < 2:
+        return ""
+    primary = top[0]
+    cross: list[str] = []
+    seen: set[str] = set()
+    for s in top[1:10]:
+        if s.path != primary.path and s.short != "<module>" and not TEST_RX.search(s.path):
+            if s.path not in seen:
+                seen.add(s.path)
+                cross.append(f"{s.path}:{s.start}-{s.end} ({s.short})")
+                if len(cross) >= 2:
+                    break
+    return ("CROSS-FILE COMPANIONS: " + ", ".join(cross)) if cross else ""
+
+
 def _record_localize_recap(root: str, top: list[Sym]) -> None:
     if not top:
         return
@@ -1107,6 +1125,9 @@ def localize(query: str, k: int, root: str) -> int:
     comp_line = companion_sites_line(top)
     if comp_line:
         footer_lines.append(comp_line)
+    cross_line = cross_file_companions_line(top)
+    if cross_line:
+        footer_lines.append(cross_line)
     if lit_found:
         footer_lines.append("LITERAL MATCHES: " + "; ".join(lit_found))
     rt = related_tests(top, test_texts, query=query)
@@ -1130,7 +1151,7 @@ def localize(query: str, k: int, root: str) -> int:
     text = "\n".join([*header_lines, *sym_lines, *footer_lines])
     if len(text) > MAX_OUT_CHARS:
         text = text[:MAX_OUT_CHARS - 20] + "\n...[truncated]"
-    full_out = text + source_block(top, mode, src_texts, lit_found) + telemetry_footer(root)
+    full_out = text + source_block(top, mode, src_texts, lit_found, query=query) + telemetry_footer(root)
     try:
         tr_dir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "traces")
         os.makedirs(tr_dir, exist_ok=True)
@@ -1167,6 +1188,7 @@ def _render_sym_source(
     max_lines: int,
     lit_found: list[str] | None = None,
     max_chars: int = SOURCE_MAX_CHARS,
+    query_idents: list[str] | None = None,
 ) -> tuple[str, int, int]:
     if s.short == "<module>" and rank_label != "1":
         return "", 0, 0
@@ -1174,6 +1196,13 @@ def _render_sym_source(
     if ((hi - lo + 1) > max_lines or (s.body_start - s.start) >= 25) and s.body_start > s.start:
         lo = s.body_start
     anchors = _extract_anchor_lines(s.path, s.start, s.end, lit_found)
+    if not anchors and query_idents and (hi - lo + 1) > max_lines:
+        flines = src_texts.get(s.path, [])
+        for idx_ln in range(lo, min(hi, len(flines)) + 1):
+            ln_txt = flines[idx_ln - 1]
+            if any(ident in ln_txt for ident in query_idents):
+                anchors = [idx_ln]
+                break
     if (hi - lo + 1) > max_lines:
         if anchors:
             center = anchors[0]
@@ -1209,12 +1238,13 @@ def _render_sym_source(
     return "", 0, 0
 
 
-def source_block(top: list[Sym], mode: str, src_texts: dict[str, list[str]], lit_found: list[str] | None = None) -> str:
+def source_block(top: list[Sym], mode: str, src_texts: dict[str, list[str]], lit_found: list[str] | None = None, query: str = "") -> str:
     """Show rank 1's source (and rank 2's when it is a distinct compact companion symbol) so the model can edit on
     Call 2 without a read_file round trip."""
     if not top:
         return ""
-    blk1, lo1, hi1 = _render_sym_source(top[0], "1", src_texts, SOURCE_MAX_LINES, lit_found=lit_found)
+    q_idents = [t for t in extract_identifiers(query) if len(t) >= 4] if query else []
+    blk1, lo1, hi1 = _render_sym_source(top[0], "1", src_texts, SOURCE_MAX_LINES, lit_found=lit_found, query_idents=q_idents)
     if not blk1:
         return ""
     if len(blk1) > SOURCE_MAX_CHARS:

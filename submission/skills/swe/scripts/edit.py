@@ -137,7 +137,14 @@ def _telemetry(root: str, advice: str = "") -> str:
     flush_s = _get_flush_threshold(root)
     if elapsed >= flush_s and not advice:
         advice = "EMERGENCY FLUSH (T-90s): run finalize.py and call submit_patch immediately"
-    recap_note = _read_recap(root) if calls >= 4 else ""
+    elif elapsed >= 120.0 and not advice:
+        try:
+            st = subprocess.run(["git", "status", "--porcelain=v1"], cwd=root, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=5)
+            if not st.stdout.strip():
+                advice = "NO EDIT YET: patch=0B"
+        except Exception:
+            pass
+    recap_note = _read_recap(root) if (calls >= 2 or elapsed >= 90.0) else ""
     if not advice and elapsed < flush_s and not recap_note:
         return ""
     msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
