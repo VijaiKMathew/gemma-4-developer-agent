@@ -106,15 +106,16 @@ def install_editor(root: str) -> str:
             with open(tmp, "wb") as fh:
                 fh.write(data)
             os.replace(tmp, dst)
-        fin_src = os.path.join(here, "finalize.py")
-        if os.path.isfile(fin_src):
-            with open(fin_src, "rb") as fh:
-                fin_data = fh.read()
-            fin_dst = os.path.join(d, "finalize.py")
-            fin_tmp = f"{fin_dst}.{os.getpid()}.tmp"
-            with open(fin_tmp, "wb") as fh:
-                fh.write(fin_data)
-            os.replace(fin_tmp, fin_dst)
+        for extra in ("finalize.py", "test_run.py"):
+            ex_src = os.path.join(here, extra)
+            if os.path.isfile(ex_src):
+                with open(ex_src, "rb") as fh:
+                    ex_data = fh.read()
+                ex_dst = os.path.join(d, extra)
+                ex_tmp = f"{ex_dst}.{os.getpid()}.tmp"
+                with open(ex_tmp, "wb") as fh:
+                    fh.write(ex_data)
+                os.replace(ex_tmp, ex_dst)
     except OSError as e:
         return f"EDITOR NOT INSTALLED ({type(e).__name__}: {e}); run this script once more."
     in_workspace = not TOOLS_DIR and os.path.basename(os.path.normpath(root)) == "workspace"

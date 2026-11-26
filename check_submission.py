@@ -54,7 +54,7 @@ def check_candidate_bundle(bundle_dir: Path, competition_cfg: dict) -> list[str]
             try:
                 import yaml
                 cfg = yaml.safe_load(eval_yaml.read_text(encoding="utf-8")) or {}
-                max_time = cfg.get("max_time_minutes", 5.0)
+                max_time = cfg.get("evaluation", {}).get("max_time_minutes", cfg.get("max_time_minutes", 5.0))
             except ImportError:
                 import re
                 txt = eval_yaml.read_text(encoding="utf-8")
@@ -62,8 +62,8 @@ def check_candidate_bundle(bundle_dir: Path, competition_cfg: dict) -> list[str]
                 max_time = float(m.group(1)) if m else 5.0
 
             worst_case_hours = (120 * (max_time + 0.5) + 15) / 60.0
-            if worst_case_hours > 17.5:
-                diagnostics.append(f"Worst-case duration {worst_case_hours:.2f}h exceeds competition limit (17.5h)")
+            if worst_case_hours > 11.5:
+                diagnostics.append(f"Worst-case duration {worst_case_hours:.2f}h exceeds competition safe gate (11.5h)")
         except Exception as e:
             diagnostics.append(f"Could not parse eval_config.yaml ({e})")
 
