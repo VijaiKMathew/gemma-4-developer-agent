@@ -596,6 +596,10 @@ def main(argv: list[str] | None = None) -> int:
         print("WARNING: the patch is EMPTY. Make the source change before calling submit_patch.\n" + install_editor(root) + rec_hint)
     else:
         print("PATCH:\n" + (stat or "(only new files)"))
+    if errors:
+        best_diff = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "candidates", "best.diff")
+        if os.path.isfile(best_diff):
+            print("ROLLBACK AVAILABLE (Loop L6 clean candidate): git checkout -- . && git apply /workspace/.git/swe/candidates/best.diff")
     if not errors and (stat or kept_new):
         smoke_note = run_finalize_smoke_check(root, changed_py, dry_run=a.dry_run) if os.environ.get("SWE_ENABLE_AUTO_SMOKE") == "1" else ""
         print("OK: call submit_patch now." + smoke_note + telemetry_footer(root))

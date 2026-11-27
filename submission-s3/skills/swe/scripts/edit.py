@@ -187,6 +187,21 @@ def _read_recap(root: str) -> str:
     return ""
 
 
+def _save_clean_candidate(root: str) -> None:
+    """Loop L6: Snapshot clean AST/import-passing git diff to .git/swe/candidates/best.diff for rollback safety."""
+    try:
+        r = subprocess.run(["git", "diff", "HEAD"], cwd=root, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=5)
+        diff_txt = r.stdout or ""
+        if not diff_txt.strip():
+            return
+        cdir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "candidates")
+        os.makedirs(cdir, exist_ok=True)
+        with open(os.path.join(cdir, "best.diff"), "w", encoding="utf-8") as fh:
+            fh.write(diff_txt)
+    except Exception:
+        pass
+
+
 class EditError(Exception):
     """Nothing is written; the message tells the model what to change."""
 
@@ -1169,6 +1184,8 @@ def run(argv: list[str], payload: str, root: str) -> int:
     msg = (f"APPLIED to {rel}: " + "; ".join(report) + "\n" + removed + shown
            + ("\nWARNING: the file did not compile before this edit either." if err else ""))
     warn = "" if err else import_warning(root, rel)
+    if not err and not warn and not undef_warn:
+        _save_clean_candidate(root)
     smoke = auto_smoke_test(root, rel) if (not err and not warn and os.environ.get("SWE_ENABLE_AUTO_SMOKE") == "1") else ""
     full_msg = (
         (msg if len(msg) <= MAX_OUT else msg[:MAX_OUT - 40] + "\n...[output shortened]")
@@ -1204,7 +1221,8 @@ def main(argv: list[str] | None = None) -> int:
         root = root or find_root()
         return run(argv, untranslate(read_payload(), root), root)
     except EditError as e:
-        print(f"EDIT NOT APPLIED: {e}")
+        tele = _telemetry(root) if root else ""
+        print(f"EDIT NOT APPLIED: {e}{tele}")
         return 1
 
 
