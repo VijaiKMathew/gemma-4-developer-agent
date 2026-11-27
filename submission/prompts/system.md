@@ -38,4 +38,4 @@ Phase 3: Verify and Companion-Audit (Calls 4-8)
 
 Phase 4: Finalize and Submit (Calls 5-10)
 12. As soon as your edit is applied and targeted test verified (or if no existing test applies), call run_skill_script with skill_name swe and file_path scripts/finalize.py immediately. Do not delay or invent extra work.
-13. Fix any syntax or import error finalize.py reports, confirm git diff is clean and non-empty (patch_size > 0), then call submit_patch once. End with a one-sentence summary and make no tool call after submit_patch.
+13. Fix any syntax or import error finalize.py reports, confirm git diff is clean and non-empty (patch_size > 0), then call submit_patch once. End with a single word ("Done.") and make no tool call after submit_patch.

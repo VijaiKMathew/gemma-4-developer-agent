@@ -1,10 +1,10 @@
 # S56 v21 Track A Public LB Top-10 Precision Maximizer:
 # Official Gemma 4 top_k: 64 + top_p: 0.95 + T=0.55 with fast-cadence thinking_budget: 1536
 # (reclaiming ~20-30% of the 91% decode wall-clock while keeping include_thoughts: true).
-temperature: 0.55
+temperature: 0.60
 top_p: 0.95
 top_k: 64
 max_output_tokens: 8192
 thinking_config:
-  thinking_budget: 1536
+  thinking_budget: 2048
   include_thoughts: true
