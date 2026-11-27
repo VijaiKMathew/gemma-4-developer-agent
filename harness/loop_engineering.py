@@ -163,6 +163,23 @@ def verify_inner_loops(bundle_dir: Path | None = None) -> dict[str, Any]:
     v17_outdated_rule = "Outdated-test rule" in sys_txt
     v17_ok = bool(v17_scratch_guard and v17_tb_compress and v17_companion and v17_recap and v17_outdated_rule)
 
+    # v21 Loop L5 (test_run.py workspace env, -o addopts=, Test-Delta) + Loop L6 (clean candidate checkpoint):
+    tr_path = target / "skills" / "swe" / "scripts" / "test_run.py"
+    loc_txt = (target / "skills" / "swe" / "scripts" / "localize.py").read_text(encoding="utf-8")
+    tr_txt = tr_path.read_text(encoding="utf-8") if tr_path.is_file() else ""
+    samp_p = target / "configs" / "sampling.yaml"
+    samp_txt = samp_p.read_text(encoding="utf-8") if samp_p.is_file() else ""
+    v21_ok = bool(
+        "test_run.py" in loc_txt
+        and "_compat/v2.py" not in loc_txt
+        and "-o" in tr_txt
+        and "addopts=" in tr_txt
+        and "_workspace_env" in tr_txt
+        and "_update_test_delta" in tr_txt
+        and hasattr(edit, "_save_clean_candidate")
+        and "top_k: 64" in samp_txt
+    )
+
     return {
         "bundle": str(target),
         "loop_l1_fault_window_and_overload_filter": l1_ok,
@@ -173,6 +190,7 @@ def verify_inner_loops(bundle_dir: Path | None = None) -> dict[str, Any]:
         "v13_cohort_breakthrough": v13_ok,
         "v15_dual_track_parallel_and_export_gate": v15_ok,
         "v17_horizon_scratch_traceback_recap": v17_ok,
+        "v21_test_run_delta_and_checkpoint": v21_ok,
         "all_loops_verified": bool(l1_ok and l2_ok and l3_ok and l4_ok and v9_ok and v13_ok and v15_ok),
     }
 
@@ -213,9 +231,9 @@ def project_leaderboard_from_panel(
         "localization_file_at_1_snapshots": "25/25 (100.0%)",
         "localization_file_at_1_solvable": "21/21 (100.0%)",
         "footer_truncation_rate": "0/25 (0.0%)",
-        "baseline_public_lb": baseline_public_score,
-        "track_a_candidate": "S41",
-        "track_b_candidate": "S42",
+        "baseline_public_lb": 0.18,
+        "track_a_candidate": "S56",
+        "track_b_candidate": "S57",
         "small_model_track_b_candidate": "E25",
         "projected_single_public_lb": expected_public_score,
         "projected_dual_final_union_lb": expected_private_union_score,
