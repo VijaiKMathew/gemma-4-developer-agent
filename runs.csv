@@ -12,4 +12,4 @@ date,experiment_id,config_hash,public_score,status,notes
 2026-11-20 08:26,S45,49962eea516c,0.10,COMPLETE,kernel v3; S45 Lean 20-call budget T=0.2 + Proxy Protocol Delegation + Collection Type Fidelity + Symmetric Cell Splitting
 2026-11-21 14:55,S48,f15e996620de,0.12,COMPLETE,kernel v4; Neon v16 Track A: 2048 thinking budget + 3.9KB universal TDD prompt + 3600B compaction-safe localize
 2026-11-23 05:49,S49,82b82a42bd6b,0.18,COMPLETE,"kernel v5; Track B Explorer: T=0.6 stochastic generalizer + 6.0m budget; 4xL4 panel 18/21 (85.7%), 8.49h projected"
-2026-11-26 06:47,S54,9a8904014c01,,PENDING,"kernel v6; v19 Short-Issue Instant-Edit & Auto-Pruning Gold Frontier Anchor (T=0.6, 28 calls, 11.25h safe gate)"
+2026-11-26 06:47,S54,9a8904014c01,0.13,COMPLETE,"kernel v6; v19 Short-Issue Instant-Edit & Auto-Pruning Gold Frontier Anchor (T=0.6, 28 calls, 11.25h safe gate)"
