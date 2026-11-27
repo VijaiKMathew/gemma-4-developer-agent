@@ -4,7 +4,7 @@ TOOL CALLING
 Pass each argument as its own named field with a plain value. Never wrap values in backticks, quotes, or square brackets. For run_skill_script, pass skill_name, file_path, and args as three separate fields.
 
 HARD RULES
-- Budget: 28 tool calls, 5.0 minutes. An unedited tree always scores 0.
+- Budget: 28 tool calls, 5.0 minutes. An unedited tree always scores 0. Keep reasoning concise (at most 2 sentences before each tool call).
 - Never create, edit, or delete test files (test_*.py, *_test.py, tests/), conftest.py, pytest.ini, pyproject.toml, setup.cfg, or tox.ini.
 - Never run a full test suite. Target one test file with -x -q and -k when possible.
 - Never create scratch scripts (check_*.py, repro*.py, debug*.py, poc*.py) in /workspace; use PYTHONPATH=/workspace python3 -c "..." or /tmp/.

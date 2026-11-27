@@ -148,6 +148,13 @@ def telemetry_footer(root: str, advice: str = "") -> str:
         flush_s = 210.0
     if elapsed >= flush_s:
         advice = "EMERGENCY FLUSH (T-90s): run finalize.py and call submit_patch immediately"
+    elif elapsed >= 120.0 and not advice:
+        try:
+            st = subprocess.run(["git", "-C", root, "status", "--porcelain=v1"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=5)
+            if not st.stdout.strip():
+                advice = "NO EDIT YET: patch=0B — apply your minimal source edit immediately"
+        except Exception:
+            pass
     if not advice and elapsed < flush_s:
         return ""
     msg = f"\n[BUDGET: elapsed={elapsed:.0f}s | script_calls={calls}"
@@ -1098,8 +1105,6 @@ def localize(query: str, k: int, root: str) -> int:
             )
             if has_handler:
                 fused[q] *= 0.35
-        elif "_compat/v2.py" in sym_q.path:
-            fused[q] *= 1.15
     order = [q for q, _ in sorted(fused.items(), key=lambda x: (-x[1], x[0]))]
     top = [idx.by_qual[q] for q in order[:k]]
     if not top:
@@ -1133,7 +1138,7 @@ def localize(query: str, k: int, root: str) -> int:
     rt = related_tests(top, test_texts, query=query)
     if rt:
         footer_lines.append(
-            "RELATED TESTS (check one with: cd /workspace && timeout 60 python3 -m pytest -x -q FILE -k NAME 2>&1 | tail -25): "
+            "RELATED TESTS (check one with: cd /workspace && python3 /workspace/.git/swe/test_run.py FILE -x -q -k NAME): "
             + ", ".join(rt)
         )
     footer_text = "\n".join(footer_lines)
@@ -1198,11 +1203,14 @@ def _render_sym_source(
     anchors = _extract_anchor_lines(s.path, s.start, s.end, lit_found)
     if not anchors and query_idents and (hi - lo + 1) > max_lines:
         flines = src_texts.get(s.path, [])
+        best_score, best_ln = 0, 0
         for idx_ln in range(lo, min(hi, len(flines)) + 1):
             ln_txt = flines[idx_ln - 1]
-            if any(ident in ln_txt for ident in query_idents):
-                anchors = [idx_ln]
-                break
+            sc_ln = sum(len(ident) for ident in query_idents if ident in ln_txt)
+            if sc_ln > best_score:
+                best_score, best_ln = sc_ln, idx_ln
+        if best_ln:
+            anchors = [best_ln]
     if (hi - lo + 1) > max_lines:
         if anchors:
             center = anchors[0]
@@ -1255,7 +1263,7 @@ def source_block(top: list[Sym], mode: str, src_texts: dict[str, list[str]], lit
             overlaps = s2.path == top[0].path and not (s2.end < lo1 or s2.start > hi1)
             if not overlaps:
                 blk2, _, _ = _render_sym_source(
-                    s2, "2", src_texts, SOURCE2_MAX_LINES, lit_found=lit_found, max_chars=rem_chars
+                    s2, "2", src_texts, SOURCE2_MAX_LINES, lit_found=lit_found, max_chars=rem_chars, query_idents=q_idents
                 )
                 if blk2 and (len(blk1) + len(blk2)) <= SOURCE_MAX_CHARS:
                     return blk1 + blk2

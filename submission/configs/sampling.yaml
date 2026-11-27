@@ -1,10 +1,10 @@
-# S53 Gold Frontier Breakthrough Sampling:
-# Combines S49's proven stochastic exploration (temperature: 0.6) that broke through
-# the 0.10-0.12 plateau to score 0.18 on Kaggle with fast-cadence thinking_budget: 2048
-# (eliminating empty-patch timeouts on 4xL4 GPUs) and top_p: 0.95.
-temperature: 0.6
+# S56 v21 Track A Public LB Top-10 Precision Maximizer:
+# Official Gemma 4 top_k: 64 + top_p: 0.95 + T=0.55 with fast-cadence thinking_budget: 1536
+# (reclaiming ~20-30% of the 91% decode wall-clock while keeping include_thoughts: true).
+temperature: 0.55
 top_p: 0.95
+top_k: 64
 max_output_tokens: 8192
 thinking_config:
-  thinking_budget: 2048
+  thinking_budget: 1536
   include_thoughts: true
