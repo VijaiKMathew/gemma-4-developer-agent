@@ -42,10 +42,10 @@ def explorer_1_codebase_parity() -> dict[str, Any]:
     drifted: list[str] = []
     for v in VARIANTS:
         v_dir = ROOT / v
-        for script in ("localize.py", "edit.py", "finalize.py"):
-            if (sub / "skills" / "swe" / "scripts" / script).read_bytes() != (
-                v_dir / "skills" / "swe" / "scripts" / script
-            ).read_bytes():
+        for script in ("localize.py", "edit.py", "finalize.py", "test_run.py"):
+            src_s = sub / "skills" / "swe" / "scripts" / script
+            dst_s = v_dir / "skills" / "swe" / "scripts" / script
+            if not dst_s.is_file() or src_s.read_bytes() != dst_s.read_bytes():
                 drifted.append(f"{v}:{script}")
         if (v_dir / "prompts" / "system.md").read_text(encoding="utf-8") != sys_txt:
             drifted.append(f"{v}:system.md")
@@ -446,13 +446,91 @@ def run_v17_top10_swarm() -> dict[str, Any]:
     }
 
 
+def run_v21_top10_swarm() -> dict[str, Any]:
+    """Execute the 4-Agent v21 Dual-Track Top-10 Loop-Engineering Swarm over S56 (Track A) and S57 (Track B)."""
+    s56_dir = ROOT / "candidates" / "S56"
+    s57_dir = ROOT / "candidates" / "S57"
+    s56_bundle = s56_dir / "bundle"
+    s57_bundle = s57_dir / "bundle"
+
+    a1_ok = False
+    a1_details: dict[str, Any] = {}
+    if s56_bundle.is_dir() and s57_bundle.is_dir():
+        s56_man = json.loads((s56_dir / "MANIFEST.json").read_text(encoding="utf-8"))
+        s57_man = json.loads((s57_dir / "MANIFEST.json").read_text(encoding="utf-8"))
+        s56_audit = audit_config.audit(s56_bundle)
+        s57_audit = audit_config.audit(s57_bundle)
+        s56_gc = s56_man["official"]["generate_content_config"]
+        s57_gc = s57_man["official"]["generate_content_config"]
+        s56_tb = int((s56_gc.get("thinking_config") or {}).get("thinking_budget", 0))
+        s57_tb = int((s57_gc.get("thinking_config") or {}).get("thinking_budget", 0))
+        a1_ok = (
+            float(s56_man.get("worst_case_hours", 99)) <= 11.5
+            and s56_gc.get("top_k") == 64
+            and s57_gc.get("top_k") == 64
+            and s56_tb == 1536
+            and s57_tb == 3072
+            and not s56_audit.get("warnings")
+            and not s57_audit.get("warnings")
+        )
+        a1_details = {
+            "s56_worst_case_hours": s56_man.get("worst_case_hours"),
+            "s57_worst_case_hours": s57_man.get("worst_case_hours"),
+            "s56_sha256": s56_man.get("zip_sha256", "")[:12],
+            "s57_sha256": s57_man.get("zip_sha256", "")[:12],
+            "s56_thinking_budget": s56_tb,
+            "s57_thinking_budget": s57_tb,
+            "s56_top_k": s56_gc.get("top_k"),
+            "s57_top_k": s57_gc.get("top_k"),
+            "s56_audit_warnings": s56_audit.get("warnings", []),
+            "s57_audit_warnings": s57_audit.get("warnings", []),
+        }
+    agent_1 = {"agent": "Agent-1: Parity, Budget & Gemma-4 Sampling Auditor", **a1_details, "status": "PASS" if a1_ok else "FAIL"}
+
+    loops_s56 = loop_engineering.verify_inner_loops(s56_bundle) if s56_bundle.is_dir() else {"all_loops_verified": False}
+    loops_s57 = loop_engineering.verify_inner_loops(s57_bundle) if s57_bundle.is_dir() else {"all_loops_verified": False}
+    a2_ok = bool(
+        loops_s56.get("all_loops_verified")
+        and loops_s56.get("v21_test_run_delta_and_checkpoint")
+        and loops_s57.get("all_loops_verified")
+        and loops_s57.get("v21_test_run_delta_and_checkpoint")
+    )
+    agent_2 = {"agent": "Agent-2: Loop Engineering v21 (L1-L6) Verifier", "s56_loops": loops_s56, "s57_loops": loops_s57, "status": "PASS" if a2_ok else "FAIL"}
+
+    parity = explorer_1_codebase_parity()
+    agent_3 = {"agent": "Agent-3: Codebase & Variant Parity Gate (incl. test_run.py)", **parity}
+
+    portfolio = variance_audit.compute_portfolio_max_expectation(p1=0.2414, p2=0.2414, correlation=0.58, n_tasks=58)
+    agent_4 = {
+        "agent": "Agent-4: Dual-Track Submission-Level Best-of-2 Simulator",
+        "track_a": "S56 (T=0.55, top_k=64, think=1536, 5.0m/28c, 11.25h)",
+        "track_b": "S57 (T=0.30, top_k=64, think=3072, 6.0m/28c, panel-gated <= 10.5h)",
+        "best_of_2_private_58_tasks": portfolio,
+        "status": "PASS" if (s56_bundle.is_dir() and s57_bundle.is_dir()) else "FAIL",
+    }
+
+    all_pass = all(a["status"] == "PASS" for a in (agent_1, agent_2, agent_3, agent_4))
+    return {
+        "swarm_command_version": "v21.0-dual-track-top10-loop-swarm",
+        "all_agents_verified": all_pass,
+        "agents": {
+            "agent_1_sampling_budget": agent_1,
+            "agent_2_loops_v21": agent_2,
+            "agent_3_variant_parity": agent_3,
+            "agent_4_portfolio_best_of_2": agent_4,
+        },
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--json-out", type=Path, default=None)
-    ap.add_argument("--mode", choices=("v15", "v16", "v17"), default="v17")
+    ap.add_argument("--mode", choices=("v15", "v16", "v17", "v21"), default="v21")
     args = ap.parse_args(argv)
 
-    if args.mode == "v17":
+    if args.mode == "v21":
+        rep = run_v21_top10_swarm()
+    elif args.mode == "v17":
         rep = run_v17_top10_swarm()
     elif args.mode == "v16":
         rep = run_neon_swarm_v16()
@@ -462,7 +540,7 @@ def main(argv: list[str] | None = None) -> int:
         args.json_out.parent.mkdir(parents=True, exist_ok=True)
         args.json_out.write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(rep, indent=2))
-    ok = rep["all_agents_verified"] if args.mode in ("v16", "v17") else rep["all_explorers_verified"]
+    ok = rep["all_agents_verified"] if args.mode in ("v16", "v17", "v21") else rep["all_explorers_verified"]
     return 0 if ok else 1
 
 
