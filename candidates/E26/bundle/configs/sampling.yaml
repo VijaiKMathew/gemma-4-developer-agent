@@ -1,0 +1,10 @@
+# E26 E4B Small-Model Track (gemma-4-e4b-it-qat-w4a16-ct):
+# Calibrated to eliminate the 4096-token thinking penalty and deterministic T=0.2 loop collapse:
+# T=0.50, top_p=0.95, top_k=64, max_output_tokens=8192, thinking_budget=1024, include_thoughts=true.
+temperature: 0.50
+top_p: 0.95
+top_k: 64
+max_output_tokens: 8192
+thinking_config:
+  thinking_budget: 1024
+  include_thoughts: true

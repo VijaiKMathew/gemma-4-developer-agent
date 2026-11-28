@@ -1,0 +1,10 @@
+# S59 Track A Anchor (31B):
+# Pure fused-W4A16 gemma-4-31b-it-qat-w4a16-ct with S49-proven sampling:
+# T=0.60, top_p=0.95, top_k=64, max_output_tokens=8192, thinking_budget=2048, include_thoughts=true.
+temperature: 0.60
+top_p: 0.95
+top_k: 64
+max_output_tokens: 8192
+thinking_config:
+  thinking_budget: 2048
+  include_thoughts: true

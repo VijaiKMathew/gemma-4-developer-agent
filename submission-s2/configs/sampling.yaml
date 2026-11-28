@@ -1,7 +1,9 @@
-# S53 Gold Frontier Breakthrough Sampling:
-temperature: 0.6
+# S60 Track B Orthogonal Private-LB Generalizer (31B):
+# Decorrelated sampling (T=0.35, top_p=0.95, top_k=64, max_output_tokens=8192, thinking_budget=1536, include_thoughts=true).
+temperature: 0.35
 top_p: 0.95
+top_k: 64
 max_output_tokens: 8192
 thinking_config:
-  thinking_budget: 2048
+  thinking_budget: 1536
   include_thoughts: true

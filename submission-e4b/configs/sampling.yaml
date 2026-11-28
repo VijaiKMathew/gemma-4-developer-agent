@@ -1,9 +1,10 @@
-# Reference regime (AGENTS.md field evidence): temperature 0.2, top_p 1.0
-# (ssain18 376-run sweep: 3/4/6 of 10 at 0.5/0.8/1.0), 8,192 output tokens,
-# thinking budget 4,096, include_thoughts true (thought summaries off lost 16/129).
-temperature: 0.2
-top_p: 1.0
+# E26 E4B Small-Model Track (gemma-4-e4b-it-qat-w4a16-ct):
+# Calibrated to eliminate the 4096-token thinking penalty and deterministic T=0.2 loop collapse:
+# T=0.50, top_p=0.95, top_k=64, max_output_tokens=8192, thinking_budget=1024, include_thoughts=true.
+temperature: 0.50
+top_p: 0.95
+top_k: 64
 max_output_tokens: 8192
 thinking_config:
-  thinking_budget: 4096
+  thinking_budget: 1024
   include_thoughts: true

@@ -93,26 +93,40 @@ def _get_flush_threshold(root: str) -> float:
 
 
 def _prune_untracked_scratch(root: str) -> None:
-    """Silently prune untracked scratch/debug files so they never contaminate git diff or submit_patch."""
+    """Silently prune untracked scratch/debug files (including nested tmp/) so they never contaminate git diff."""
     try:
         r = subprocess.run(
-            ["git", "status", "--porcelain=v1"],
+            ["git", "status", "--porcelain", "-z", "--untracked-files=all"],
             cwd=root,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
             timeout=5,
         )
-        for line in r.stdout.splitlines():
-            if line.startswith("?? "):
-                path = line[3:].strip()
-                if SCRATCH.search(path):
+        parts = r.stdout.split("\0")
+        i = 0
+        while i < len(parts):
+            e = parts[i]
+            if len(e) >= 4:
+                code, path = e[:2], e[3:]
+                if code == "??" and SCRATCH.search(path):
                     p = os.path.join(root, path)
                     if os.path.isfile(p):
                         try:
                             os.remove(p)
                         except OSError:
                             pass
+                if code[0] in "RC":
+                    i += 1
+            i += 1
+        tmp_dir = os.path.join(root, "tmp")
+        if os.path.isdir(tmp_dir):
+            for dirpath, _, _ in os.walk(tmp_dir, topdown=False):
+                try:
+                    if not os.listdir(dirpath):
+                        os.rmdir(dirpath)
+                except OSError:
+                    pass
     except Exception:
         pass
 
@@ -187,17 +201,114 @@ def _read_recap(root: str) -> str:
     return ""
 
 
-def _save_clean_candidate(root: str) -> None:
-    """Loop L6: Snapshot clean AST/import-passing git diff to .git/swe/candidates/best.diff for rollback safety."""
-    try:
+def _build_clean_diff(root: str) -> str:
+    """Build a unified diff of all modified tracked + non-scratch untracked files using a temporary GIT_INDEX_FILE."""
+    st = subprocess.run(
+        ["git", "status", "--porcelain", "-z", "--untracked-files=all"],
+        cwd=root,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        timeout=5,
+    )
+    if st.returncode != 0:
         r = subprocess.run(["git", "diff", "HEAD"], cwd=root, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=5)
-        diff_txt = r.stdout or ""
-        if not diff_txt.strip():
+        return r.stdout or ""
+    allowed: list[str] = []
+    untracked_new: list[str] = []
+    parts = st.stdout.split("\0")
+    i = 0
+    while i < len(parts):
+        e = parts[i]
+        if len(e) >= 4:
+            code, path = e[:2], e[3:]
+            if not path.startswith(".git/") and not PROTECTED.search(path):
+                if code == "??":
+                    if not SCRATCH.search(path) and os.path.isfile(os.path.join(root, path)):
+                        untracked_new.append(path)
+                        allowed.append(path)
+                else:
+                    allowed.append(path)
+            if code[0] in "RC":
+                i += 1
+        i += 1
+    if not allowed:
+        return ""
+    if not untracked_new:
+        r = subprocess.run(
+            ["git", "diff", "HEAD", "--", *allowed],
+            cwd=root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=5,
+        )
+        return r.stdout or ""
+    cdir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "candidates")
+    os.makedirs(cdir, exist_ok=True)
+    tmp_idx = os.path.join(cdir, f".idx.{os.getpid()}")
+    try:
+        if os.path.exists(tmp_idx):
+            os.remove(tmp_idx)
+        env = {**os.environ, "GIT_INDEX_FILE": tmp_idx}
+        rt = subprocess.run(["git", "read-tree", "HEAD"], cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+        if rt.returncode == 0:
+            subprocess.run(["git", "add", "-N", "--", *untracked_new], cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+            r = subprocess.run(["git", "diff", "HEAD", "--", *allowed], cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=5)
+            return r.stdout or ""
+    finally:
+        try:
+            if os.path.exists(tmp_idx):
+                os.remove(tmp_idx)
+        except OSError:
+            pass
+    r = subprocess.run(["git", "diff", "HEAD"], cwd=root, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=5)
+    return r.stdout or ""
+
+
+def _save_clean_candidate(
+    root: str,
+    ast_ok: bool = True,
+    import_ok: bool = True,
+    undef_ok: bool = True,
+    smoke_output: str = "",
+) -> None:
+    """Loop L6: Snapshot clean AST/import/test-safe git diff (including untracked files) to best.diff + best_meta.json."""
+    try:
+        if not (ast_ok and import_ok and undef_ok):
+            return
+        smoke_passed = "AUTO-VERIFY: PASSED" in smoke_output
+        smoke_failed = "AUTO-VERIFY: FAILED" in smoke_output
+        if smoke_failed:
             return
         cdir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "candidates")
+        best_path = os.path.join(cdir, "best.diff")
+        meta_path = os.path.join(cdir, "best_meta.json")
+        prev_meta: dict = {}
+        if os.path.isfile(best_path) and os.path.isfile(meta_path):
+            try:
+                prev_meta = json.loads(open(meta_path, encoding="utf-8").read())
+            except Exception:
+                prev_meta = {}
+        if os.path.isfile(best_path) and prev_meta.get("test_verified") is True and not smoke_passed:
+            return
+        diff_txt = _build_clean_diff(root)
+        if not diff_txt.strip():
+            return
         os.makedirs(cdir, exist_ok=True)
-        with open(os.path.join(cdir, "best.diff"), "w", encoding="utf-8") as fh:
+        with open(best_path, "w", encoding="utf-8") as fh:
             fh.write(diff_txt)
+        meta = {
+            "ast_ok": bool(ast_ok),
+            "import_ok": bool(import_ok),
+            "undef_ok": bool(undef_ok),
+            "test_verified": bool(smoke_passed),
+            "test_rc": 0 if smoke_passed else None,
+            "failed_count": 0 if smoke_passed else None,
+            "new_regressions": 0,
+        }
+        with open(meta_path, "w", encoding="utf-8") as fh:
+            json.dump(meta, fh)
     except Exception:
         pass
 
@@ -1144,9 +1255,12 @@ def run(argv: list[str], payload: str, root: str) -> int:
         write_atomic(full, content, "\n", True)
         _prune_untracked_scratch(root)
         warn = import_warning(root, rel)
+        undef_warn = edit_undef_warning(content, rel)
         smoke = auto_smoke_test(root, rel) if (not warn and os.environ.get("SWE_ENABLE_AUTO_SMOKE") == "1") else ""
+        if not warn and not undef_warn:
+            _save_clean_candidate(root, ast_ok=True, import_ok=True, undef_ok=True, smoke_output=smoke)
         print(f"CREATED {rel} ({len(content)} lines). If it defines public names, export them where the package does "
-              f"(for example in __init__.py).{warn}{smoke}{_telemetry(root)}")
+              f"(for example in __init__.py).{undef_warn}{warn}{smoke}{_telemetry(root)}")
         return 0
     lines, eol, final_nl = read_text(full)
     before_ok = compile_error(lines, rel) is None
@@ -1184,9 +1298,9 @@ def run(argv: list[str], payload: str, root: str) -> int:
     msg = (f"APPLIED to {rel}: " + "; ".join(report) + "\n" + removed + shown
            + ("\nWARNING: the file did not compile before this edit either." if err else ""))
     warn = "" if err else import_warning(root, rel)
-    if not err and not warn and not undef_warn:
-        _save_clean_candidate(root)
     smoke = auto_smoke_test(root, rel) if (not err and not warn and os.environ.get("SWE_ENABLE_AUTO_SMOKE") == "1") else ""
+    if not err and not warn and not undef_warn:
+        _save_clean_candidate(root, ast_ok=True, import_ok=True, undef_ok=True, smoke_output=smoke)
     full_msg = (
         (msg if len(msg) <= MAX_OUT else msg[:MAX_OUT - 40] + "\n...[output shortened]")
         + osc_warn
@@ -1221,6 +1335,8 @@ def main(argv: list[str] | None = None) -> int:
         root = root or find_root()
         return run(argv, untranslate(read_payload(), root), root)
     except EditError as e:
+        if root:
+            _prune_untracked_scratch(root)
         tele = _telemetry(root) if root else ""
         print(f"EDIT NOT APPLIED: {e}{tele}")
         return 1

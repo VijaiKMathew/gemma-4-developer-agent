@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import ast
 import builtins
+import json
 import os
 import re
 import subprocess
@@ -519,6 +520,83 @@ def run_finalize_smoke_check(root: str, changed_py: list[str], dry_run: bool = F
         return ""
 
 
+def _build_clean_diff(root: str) -> str:
+    """Build unified diff including untracked non-scratch, non-protected files via temporary GIT_INDEX_FILE."""
+    allowed: list[str] = []
+    untracked_new: list[str] = []
+    for code, path in status(root):
+        if path.startswith(".git/") or PROTECTED.search(path):
+            continue
+        if code == "??":
+            if not SCRATCH.search(path) and os.path.isfile(os.path.join(root, path)):
+                untracked_new.append(path)
+                allowed.append(path)
+        else:
+            allowed.append(path)
+    if not allowed:
+        return ""
+    if not untracked_new:
+        return git(root, "diff", "HEAD", "--", *allowed)
+    cdir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "candidates")
+    os.makedirs(cdir, exist_ok=True)
+    tmp_idx = os.path.join(cdir, f".idx.{os.getpid()}")
+    try:
+        if os.path.exists(tmp_idx):
+            os.remove(tmp_idx)
+        env = {**os.environ, "GIT_INDEX_FILE": tmp_idx}
+        rt = subprocess.run(["git", "read-tree", "HEAD"], cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+        if rt.returncode == 0:
+            subprocess.run(["git", "add", "-N", "--", *untracked_new], cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+            r = subprocess.run(["git", "diff", "HEAD", "--", *allowed], cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=10)
+            return r.stdout or ""
+    finally:
+        try:
+            if os.path.exists(tmp_idx):
+                os.remove(tmp_idx)
+        except OSError:
+            pass
+    return git(root, "diff", "HEAD")
+
+
+def _save_clean_candidate(root: str, smoke_note: str = "", undef_ok: bool = True) -> None:
+    """Loop L6: Update best.diff from finalize only when non-regressing and never clobbering test_verified=True."""
+    try:
+        smoke_passed = "PASSED" in smoke_note
+        smoke_failed = "FAILED" in smoke_note
+        if smoke_failed or not undef_ok:
+            return
+        cdir = os.path.join(TOOLS_DIR or os.path.join(root, ".git", "swe"), "candidates")
+        best_path = os.path.join(cdir, "best.diff")
+        meta_path = os.path.join(cdir, "best_meta.json")
+        prev_meta: dict = {}
+        if os.path.isfile(best_path) and os.path.isfile(meta_path):
+            try:
+                prev_meta = json.loads(open(meta_path, encoding="utf-8").read())
+            except Exception:
+                prev_meta = {}
+        if os.path.isfile(best_path) and prev_meta.get("test_verified") is True and not smoke_passed:
+            return
+        diff_txt = _build_clean_diff(root)
+        if not diff_txt.strip():
+            return
+        os.makedirs(cdir, exist_ok=True)
+        with open(best_path, "w", encoding="utf-8") as fh:
+            fh.write(diff_txt)
+        meta = {
+            "ast_ok": True,
+            "import_ok": True,
+            "undef_ok": bool(undef_ok),
+            "test_verified": bool(smoke_passed),
+            "test_rc": 0 if smoke_passed else None,
+            "failed_count": 0 if smoke_passed else None,
+            "new_regressions": 0,
+        }
+        with open(meta_path, "w", encoding="utf-8") as fh:
+            json.dump(meta, fh)
+    except Exception:
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -602,6 +680,8 @@ def main(argv: list[str] | None = None) -> int:
             print("ROLLBACK AVAILABLE (Loop L6 clean candidate): git checkout -- . && git apply /workspace/.git/swe/candidates/best.diff")
     if not errors and (stat or kept_new):
         smoke_note = run_finalize_smoke_check(root, changed_py, dry_run=a.dry_run) if os.environ.get("SWE_ENABLE_AUTO_SMOKE") == "1" else ""
+        if not a.dry_run:
+            _save_clean_candidate(root, smoke_note=smoke_note, undef_ok=(not undef_warnings))
         print("OK: call submit_patch now." + smoke_note + telemetry_footer(root))
     return 1 if (errors or empty_patch) else 0
 

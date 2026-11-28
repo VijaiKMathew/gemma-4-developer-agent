@@ -164,6 +164,52 @@ def telemetry_footer(root: str, advice: str = "") -> str:
     return msg
 
 
+SCRATCH = re.compile(
+    r"(^|/)(repro\w*|reproduce\w*|debug\w*|scratch\w*|tmp\w*|temp\w*|check_\w+|verify\w*|try_\w+|"
+    r"poc\w*|issue_\d+\w*|\w+_repro\w*|\w+_scratch\w*|\w+_debug\w*|\w+_check\w*|\w+_verify\w*|\w+_poc\w*|\w+_bug\w*|nohup)\.(py|sh|txt|log|out|json)$|"
+    r"\.(orig|rej|bak|swp|patch|diff)$|^tmp/"
+)
+
+
+def _prune_untracked_scratch(root: str) -> None:
+    """Prune untracked scratch/debug files (including nested tmp/) without touching .git or tracked files."""
+    try:
+        r = subprocess.run(
+            ["git", "status", "--porcelain", "-z", "--untracked-files=all"],
+            cwd=root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=5,
+        )
+        parts = r.stdout.split("\0")
+        i = 0
+        while i < len(parts):
+            e = parts[i]
+            if len(e) >= 4:
+                code, path = e[:2], e[3:]
+                if code == "??" and SCRATCH.search(path):
+                    p = os.path.join(root, path)
+                    if os.path.isfile(p):
+                        try:
+                            os.remove(p)
+                        except OSError:
+                            pass
+                if code[0] in "RC":
+                    i += 1
+            i += 1
+        tmp_dir = os.path.join(root, "tmp")
+        if os.path.isdir(tmp_dir):
+            for dirpath, _, _ in os.walk(tmp_dir, topdown=False):
+                try:
+                    if not os.listdir(dirpath):
+                        os.rmdir(dirpath)
+                except OSError:
+                    pass
+    except Exception:
+        pass
+
+
 # ---- shared with locstudy.signals (includes typing boilerplate stop-words so __exit__ signatures don't pollute BM25) ----
 STOP = frozenset("""a an the and or of to in on for with is are be was were it this that as by at from not no can
 could should would will may might do does did has have had i we you they he she my our your if then else when
@@ -198,7 +244,9 @@ def clean_query(text: str) -> str:
 
     norm = _URL_RX.sub(_preserve_py, norm)
     cleaned = _PR_BOILERPLATE_RX.sub(" ", norm)
-    return cleaned.strip() or norm
+    cleaned = re.sub(r"[\[\]]", " ", cleaned)
+    fallback = re.sub(r"[\[\]]", " ", norm)
+    return cleaned.strip() or fallback.strip()
 
 
 def toks(s: str) -> list[str]:
@@ -1011,17 +1059,37 @@ def top_test_target(rt: list[str]) -> tuple[str, str] | None:
     return (path, fn) if path else None
 
 
+def _sanitize_argv(argv: list[str] | None) -> list[str]:
+    raw = list(sys.argv[1:] if argv is None else argv)
+    out: list[str] = []
+    for tok in raw:
+        if tok.lstrip("[").startswith("-"):
+            cleaned = tok.strip("[]").rstrip(",")
+            if cleaned:
+                out.append(cleaned)
+        else:
+            out.append(re.sub(r"[\[\]]", " ", tok).strip())
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--query", default="")
-    ap.add_argument("--k", type=int, default=16)
+    ap.add_argument("--k", default="16")
     ap.add_argument("--root", default=None)
-    a, rest = ap.parse_known_args(argv)
-    query = " ".join([a.query, *[r for r in rest if r != "--"]]).strip()
+    a, rest = ap.parse_known_args(_sanitize_argv(argv))
+    k_digits = re.sub(r"[^\d-]", "", str(a.k))
+    try:
+        k_val = int(k_digits) if k_digits else 16
+    except ValueError:
+        k_val = 16
+    query = re.sub(r"[\[\]\s]+", " ", " ".join([a.query, *[r for r in rest if r != "--"]])).strip()
     root = find_root(a.root)
+    _prune_untracked_scratch(root)
     try:  # every exit path installs the editor: the S9 panel lost 4 edits after a "No symbol matches" early return
-        return localize(query, max(5, min(a.k, 60)), root)
+        return localize(query, max(5, min(k_val, 60)), root)
     finally:
+        _prune_untracked_scratch(root)
         print(install_editor(root))
 
 

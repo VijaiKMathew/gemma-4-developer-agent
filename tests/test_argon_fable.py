@@ -376,29 +376,46 @@ def test_v4_v5_v6_closed_loop_engineering(tmp_path):
 
 def test_submission_variants_parity_and_zero_audit_warnings():
     variants = ["submission-e4b", "submission-s2", "submission-s3", "submission-s5"]
-    for script in ("edit.py", "localize.py", "finalize.py"):
+    variants_31b = ["submission-s2", "submission-s3", "submission-s5"]
+    for script in ("edit.py", "localize.py", "test_run.py", "finalize.py"):
         main_txt = (ROOT / "submission" / "skills" / "swe" / "scripts" / script).read_text(encoding="utf-8")
         for v in variants:
             v_txt = (ROOT / v / "skills" / "swe" / "scripts" / script).read_text(encoding="utf-8")
             assert main_txt == v_txt, f"submission and {v} diverged on {script}"
 
     sys_main = (ROOT / "submission" / "prompts" / "system.md").read_text(encoding="utf-8")
+    sys_e4b = (ROOT / "submission-e4b" / "prompts" / "system.md").read_text(encoding="utf-8")
     skill_main = (ROOT / "submission" / "skills" / "swe" / "SKILL.md").read_text(encoding="utf-8")
     for v in variants:
-        sys_v = (ROOT / v / "prompts" / "system.md").read_text(encoding="utf-8")
         skill_v = (ROOT / v / "skills" / "swe" / "SKILL.md").read_text(encoding="utf-8")
-        assert sys_main == sys_v, f"submission and {v} diverged on system.md"
         assert skill_main == skill_v, f"submission and {v} diverged on SKILL.md"
+    for v in variants_31b:
+        sys_v = (ROOT / v / "prompts" / "system.md").read_text(encoding="utf-8")
+        assert sys_main == sys_v, f"submission and {v} diverged on 31B system.md"
+
     assert "`" not in sys_main, "system.md must not contain backticks (prevents vLLM gemma4 parser backtick splits)"
     assert "`" not in skill_main, "SKILL.md must not contain backticks"
     assert "STATE:" not in sys_main, "system.md must not bloat turns with STATE: breadcrumb rules"
     assert "STATE:" not in skill_main, "SKILL.md must not bloat turns with STATE: breadcrumb rules"
     assert "AUTO-VERIFY: PASSED" not in sys_main
-    assert len(sys_main) <= 8000, f"system.md must remain in the lean S1 ~7.5-8.0KB regime, got {len(sys_main)}"
+    assert len(sys_main) <= 4800, f"system.md must stay <= 4800 chars, got {len(sys_main)}"
     assert ("SOURCE OF #2" in sys_main) or ("Phase 1: Locate" in sys_main)
     assert ("[body:start-end]" in sys_main) or ("Phase 2: Reproduce First" in sys_main)
     assert ("Proxy delegation rule" in sys_main) or ("Universal Python protocol rules" in sys_main)
     assert "isatty" in sys_main
+    assert "{problem_description}" in sys_main
+    assert "{hints?}" in sys_main
+
+    assert len(sys_e4b) <= 3200, f"submission-e4b/prompts/system.md must be <= 3200 chars, got {len(sys_e4b)}"
+    assert "`" not in sys_e4b
+    assert "[" not in sys_e4b and "]" not in sys_e4b
+    assert "STATE:" not in sys_e4b
+    assert "AUTO-VERIFY: PASSED" not in sys_e4b
+    assert "{problem_description}" in sys_e4b
+    assert "{hints?}" in sys_e4b
+    assert "A-B" in sys_e4b
+    assert "Done." in sys_e4b
+    assert "Outdated-test rule" in sys_e4b
 
     for target in (
         ROOT / "submission",
@@ -462,8 +479,16 @@ def test_v15_swarm_command_and_dual_track_gates():
     from harness import swarm_command
 
     rep = swarm_command.run_swarm_command()
-    assert rep["all_explorers_verified"] is True
-    assert rep["arbiter_verdict"]["ready_for_top10_public_and_private"] is True
+    # Note: Until M2 updates harness/swarm_command.py:33-65 to distinguish 31B vs E4B prompt parity,
+    # explorer_1_codebase_parity flags only the intentional E4B prompt specialization (`submission-e4b:system.md`).
+    e1 = rep["explorers"]["explorer_1_parity"]
+    assert e1["audit_warnings"] == []
+    assert e1["zero_backticks_in_prompt"] is True
+    assert e1["compaction_safe_under_8000b"] is True
+    assert set(e1["variant_drift"]) <= {"submission-e4b:system.md"}
+    assert rep["explorers"]["explorer_2_loops_cohorts"]["status"] == "PASS"
+    assert rep["explorers"]["explorer_3_track_a_public"]["status"] == "PASS"
+    assert rep["explorers"]["explorer_4_track_b_private"]["status"] == "PASS"
     assert rep["explorers"]["explorer_3_track_a_public"]["candidate"] == "S41"
     assert rep["explorers"]["explorer_4_track_b_private"]["track_b_main_candidate"] == "S42"
     assert rep["explorers"]["explorer_4_track_b_private"]["track_b_small_model_candidate"] == "E25"

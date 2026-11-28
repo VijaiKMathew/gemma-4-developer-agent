@@ -72,6 +72,21 @@ def audit(bundle: Path) -> dict:
             except Exception as e:
                 warnings.append(f"{cf.relative_to(bundle)}: unreadable adapter_config.json ({e})")
         if declared_adapters:
+            import struct
+            for ad_name in sorted(declared_adapters):
+                st_path = adapters_dir / ad_name / "adapter_model.safetensors"
+                if not st_path.is_file():
+                    warnings.append(f"declared adapter '{ad_name}' is missing adapter_model.safetensors")
+                else:
+                    try:
+                        raw = st_path.read_bytes()
+                        hlen = struct.unpack("<Q", raw[:8])[0]
+                        hdr = json.loads(raw[8 : 8 + hlen].decode("utf-8"))
+                        t_keys = [k for k in hdr if k != "__metadata__"]
+                        if len(t_keys) <= 4:
+                            warnings.append(f"declared adapter '{ad_name}' has only {len(t_keys)} tensors (stub adapter)")
+                    except Exception as e:
+                        warnings.append(f"declared adapter '{ad_name}' unreadable safetensors ({e})")
             infos.append(f"declared_adapters={sorted(declared_adapters)}")
     return {"bundle": str(bundle), "models": sorted(models), "eval": ev, "warnings": warnings, "infos": infos}
 
