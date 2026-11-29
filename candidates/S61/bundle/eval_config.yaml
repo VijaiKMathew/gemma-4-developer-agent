@@ -1,0 +1,9 @@
+# S61: S49 files with the per-task envelope raised to configs/budgets.json "proven".
+# - max_time_minutes: 8.0 has a 17.25 h worst case; ship only with a measured panel projecting <= 11.0 h.
+# - timeout_seconds: 240 prevents Phase-2 grading pytest SIGKILL on heavy suites.
+# - max_tool_calls: 28 and max_turns: 80 (S49 used 26 and 78).
+evaluation:
+  max_time_minutes: 8.0
+  timeout_seconds: 240
+  max_tool_calls: 28
+  max_turns: 80
