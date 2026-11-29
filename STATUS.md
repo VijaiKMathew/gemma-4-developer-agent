@@ -5,6 +5,7 @@
 > **Deadline:** `2026-12-02 23:59 UTC`  
 > **Plan for the remaining slots:** [`reports/goals/2026-11-29_top10_plan.md`](reports/goals/2026-11-29_top10_plan.md)  
 > **What else remains:** [`reports/goals/2026-11-29_remaining_actions.md`](reports/goals/2026-11-29_remaining_actions.md)  
+> **Submission queue:** [`docs/status/PROMOTION_QUEUE.md`](docs/status/PROMOTION_QUEUE.md)  
 > **Score review:** [`reports/goals/2026-11-29_score_plateau_code_review.md`](reports/goals/2026-11-29_score_plateau_code_review.md)  
 > **Public / private slots:** [`reports/goals/2026-11-29_loop_engineering_public_private_top10.md`](reports/goals/2026-11-29_loop_engineering_public_private_top10.md)  
 > **Master Roadmap:** [`ROADMAP.md`](ROADMAP.md) · **Operational Queue:** [`PENDING_TASKS.md`](PENDING_TASKS.md)

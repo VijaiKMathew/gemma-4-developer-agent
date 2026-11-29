@@ -34,3 +34,7 @@ def test_ledger_appends_header_once(tmp_path, monkeypatch):
     assert lines[0].startswith("date,experiment_id")
     assert len(lines) == 3
     assert ledger.tags() == {"S1", "S2"}
+    assert ledger.pending_tags() == {"S1", "S2"}
+    ledger.append("S3", "c" * 64, "COMPLETE", "scored")
+    assert "S3" in ledger.tags()
+    assert "S3" not in ledger.pending_tags()

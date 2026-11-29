@@ -52,20 +52,37 @@ def update(ledger: Path, submissions: list[dict]) -> int:
         return 0
     with ledger.open(encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
-    by_tag: dict[str, dict] = {}
+    by_tag: dict[str, list[dict]] = {}
     for sub in submissions:
         tag = tag_from_description(sub.get("description", ""))
         if not tag:
             continue
-        prev = by_tag.get(tag)
-        # The Kaggle list is newest-first, but never trust ordering over scores:
-        # keep the newest, yet prefer a row that actually carries a score so a
-        # resubmitted-but-unscored entry cannot wipe a known public score.
-        if prev is None or (not str(prev.get("publicScore") or "") and str(sub.get("publicScore") or "")):
-            by_tag[tag] = sub
+        # Kaggle returns newest first. Keep that order.
+        by_tag.setdefault(tag, []).append(sub)
+    scored = {
+        (row.get("experiment_id") or "")
+        for row in rows
+        if (row.get("status") or "").upper() == "COMPLETE" and (row.get("public_score") or "")
+    }
     changed = 0
     for row in rows:
-        hit = by_tag.get(row.get("experiment_id") or "")
+        tag = row.get("experiment_id") or ""
+        subs = by_tag.get(tag)
+        if not subs:
+            continue
+        # A scored draw stays as recorded. A later PENDING row for the same tag
+        # is a new submission and follows the newest Kaggle row.
+        if (row.get("status") or "").upper() == "COMPLETE" and (row.get("public_score") or ""):
+            continue
+        if tag in scored:
+            hit = subs[0]
+        else:
+            # One open row: prefer a submission that carries a score, so a newer
+            # unscored resubmit cannot wipe a known public score.
+            hit = None
+            for sub in subs:
+                if hit is None or (not str(hit.get("publicScore") or "") and str(sub.get("publicScore") or "")):
+                    hit = sub
         if not hit:
             continue
         status = str(hit.get("status", "")).replace("SubmissionStatus.", "")

@@ -1,58 +1,45 @@
-# Promotion Queue & Next Candidate Dispatch Order
+# Promotion queue
 
-**Competition:** `gemma-4-developer-agent` (Featured, $75,000, deadline 2026-12-02)  
-**Last Updated:** 2026-11-19 02:50:00 UTC  
+Last updated: 2026-11-29 11:15 UTC. This replaces the 2026-11-19 queue (`S43`, `S42`, `S44`, `E25`). Those candidates have been scored or superseded. The decision and the evidence are in [`reports/goals/2026-11-29_top10_plan.md`](../../reports/goals/2026-11-29_top10_plan.md) and [`reports/goals/2026-11-29_remaining_actions.md`](../../reports/goals/2026-11-29_remaining_actions.md).
 
----
+## Promoted
 
-## 1. Current Champion Standing
+| Role | Tag | Why |
+|---|---|---|
+| Champion, already scored | `S49` | Only measured result above the 5.0 minute band: 0.18 (11/58), ref `58762101`, zip `82b82a42bd6b`. Panel mean 217.2 s, projected 8.49 h. |
+| Next new bundle, not yet submittable | `S61` | The `S49` files at 8.0 min / 28 calls / 80 turns, zip `faabad3664a1`. Worst case 17.25 h. `harness.submit` rejects it until a measured panel for this tag and hash projects 11.0 h or less. |
 
-- **Active Champion:** **$S_{43}$**
-- **Kaggle Submission Ref:** `58532003`
-- **Config Hash:** `703d1d018ecbdc6438b75b1df5c6247c581b77545d92107b30209efdf23216e8`
-- **Status:** `SubmissionStatus.PENDING` (Dispatched 2026-11-19 00:24:34 UTC)
-- **Baseline Anchor:** $S_1$ (Public Score: 0.15)
-- **Promotion Gate:** If $S_{43}$ Public Score $> 0.1500$, promote to official Champion. If score $\le 0.1500$, retain $S_1$ as baseline anchor and analyze per-task regrade traces.
+`S59`, `S60`, and `E26` stay in `configs/submission_portfolio.json` because tests lock those keys. They are not in this queue. None of them has a public score, and `S60` changes the temperature that did not carry `S49`'s result.
 
----
+## Dispatch order
 
-## 2. Dispatch Order for Next Available Submission Slot
+One submission per UTC day. The slot for 2026-11-29 is open. Scoring has taken 20 to 24 hours, so the 2026-12-02 slot is scored after the deadline.
 
-The moment Kaggle finishes scoring $S_{43}$ (or reports terminal status), dispatch the next orthogonal candidate based on the dual-track priority:
+| Order | UTC day | What enters the Kaggle queue | Condition |
+|---|---|---|---|
+| 1 | 2026-11-29 | `S49` again, same zip | No panel result for `S61`. This is the bundle the budget gate accepts today. |
+| 2 | 2026-11-30 | `S61` | Its `public_sound` panel (24 tasks) projects 11.0 h or less. Otherwise build the 7.0 minute variant and panel that before submitting it. |
+| 3 | 2026-12-01 | Whichever of `S49` and `S61` has the higher public score, submitted again | A score of 9 or fewer on one draw is not enough to drop the bundle. |
+| 4 | Before 2026-12-02 23:59 UTC | Select the two strongest runs at 6.0 minutes or longer | Do this in the Kaggle UI. Equal public scores rank by earlier submission time. |
 
-### Priority 1: Track B Defensive Anchor ($S_{42}$)
-- **Candidate:** `candidates/S42/bundle`
-- **Config Hash:** `154738129d6c`
-- **Hypothesis:** Track B honest CV defensive anchor with orthogonal AST fallback and surgical blast radius.
-- **Dispatch Command:**
-  ```bash
-  uv run python -m harness.submit --tag S42 --hypothesis "Track B honest CV defensive anchor with orthogonal AST fallback"
-  ```
+Do not queue `S54`, `S56`, `S57`, `S58`, `S59`, or `S60`.
 
-### Priority 2: Stochastic Private Explorer ($S_{44}$)
-- **Candidate:** `candidates/S44/bundle`
-- **Config Hash:** `6696059e3883`
-- **Hypothesis:** High-entropy stochastic explorer at $T=0.85$, $\text{top\_p}=0.95$ for Private LB shakeup resistance.
-- **Dispatch Command:**
-  ```bash
-  uv run python -m harness.submit --tag S44 --hypothesis "Decorrelated stochastic explorer @ T=0.85, Top-p=0.95"
-  ```
+## Commands
 
-### Priority 3: Small-Model Bonus Track ($E_{25}$)
-- **Candidate:** `candidates/E25/bundle`
-- **Config Hash:** `f84137fcee4c`
-- **Hypothesis:** Gemma 4 E4B + PEFT/LoRA adapter bonus track for the $10,000 Small Model Prize.
-- **Dispatch Command:**
-  ```bash
-  uv run python -m harness.submit --tag E25 --hypothesis "Gemma 4 E4B + PEFT/LoRA adapter bonus track"
-  ```
+Second draw of the champion:
 
----
+```bash
+uv run python -m harness.submit --tag S49 \
+  --measured-summary results/kaggle_eval_S49/agent_eval/summary.json \
+  --hypothesis "S49 unchanged, second draw of the measured 6.0 min bundle"
+```
 
-## 3. Mandatory Pre-Submission Gates
+`S61`, only after the panel summary exists and the guard prints `ok: true`:
 
-Before any submission is pushed to Kaggle, all 4 repo gates MUST exit 0:
-1. `uv run python check_submission.py`
-2. `uv run python check_champion.py`
-3. `uv run python check_secrets.py`
-4. `uv run pytest -q` (524 tests)
+```bash
+uv run python -m harness.pipeline --current S61
+uv run python -m harness.guard --summary build/kernel_S61/agent_eval/summary.json
+uv run python -m harness.submit --tag S61 \
+  --measured-summary build/kernel_S61/agent_eval/summary.json \
+  --hypothesis "S49 files at 8.0 min / 28 calls; timing gated on public_sound n=24"
+```

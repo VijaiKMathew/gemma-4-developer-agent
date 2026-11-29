@@ -29,17 +29,30 @@ def append(tag: str, sha: str, status: str, notes: str, public_score: str = "") 
         )
 
 
-def tags() -> set[str]:
-    """Tags already recorded; tolerates ragged rows, refuses a header-less ledger."""
+def _read_rows() -> list[dict]:
     if not RUNS.exists():
-        return set()
+        return []
     with RUNS.open(encoding="utf-8", newline="") as fh:
         reader = csv.DictReader(fh)
         fields = reader.fieldnames or []
         if "experiment_id" not in fields:
             raise RuntimeError(f"{RUNS} has no experiment_id column; repair before submitting")
-        return {
-            str(t).strip()
-            for t in (r.get("experiment_id") for r in reader)
-            if t
-        }
+        return list(reader)
+
+
+def tags() -> set[str]:
+    """Tags already recorded; tolerates ragged rows, refuses a header-less ledger."""
+    return {
+        str(t).strip()
+        for t in (r.get("experiment_id") for r in _read_rows())
+        if t
+    }
+
+
+def pending_tags() -> set[str]:
+    """Tags with a row that has not been scored yet. A COMPLETE tag may be submitted again."""
+    return {
+        str(r.get("experiment_id") or "").strip()
+        for r in _read_rows()
+        if (r.get("status") or "").upper() == "PENDING" and (r.get("experiment_id") or "").strip()
+    }

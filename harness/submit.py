@@ -268,8 +268,8 @@ def submit(tag: str, hypothesis: str, dry_run: bool = False, measured_summary: P
         else:
             print(f"  {ui.badge(f'Budget Gate Advisory: {why}', 'diagnostic')}")
             raise SystemExit(f"{tag} fails the 12 h budget gate: {why}")
-        if tag in ledger.tags():
-            raise SystemExit(f"tag {tag} already appears in runs.csv")
+        if tag in ledger.pending_tags():
+            raise SystemExit(f"tag {tag} already has a PENDING row in runs.csv")
         acquire_lock()
         try:
             pend = pending()
