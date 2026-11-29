@@ -9,13 +9,7 @@ The earlier items in this file (`S54` still pending, then `S55` through `S57`) a
 
 ## In the Kaggle queue
 
-- [ ] **2026-11-29: second draw of `S49`.** Same frozen zip `82b82a42bd6b`. The 8.0 minute candidate `S61` is promoted but cannot be submitted until its timing panel projects 11.0 h or less, and that panel has not started (GPU session limit). Dispatch:
-
-```bash
-uv run python -m harness.submit --tag S49 \
-  --measured-summary results/kaggle_eval_S49/agent_eval/summary.json \
-  --hypothesis "S49 unchanged, second draw of the measured 6.0 min bundle"
-```
+- [x] **2026-11-29: second draw of `S49`.** Dispatched 11:14 UTC. Ref `59099847`, zip `82b82a42bd6b`, status `PENDING`. The scorer reported 0 submissions remaining today. `S61` stays next and cannot be submitted until its timing panel projects 11.0 h or less.
 
 ## Waiting on a measurement
 
