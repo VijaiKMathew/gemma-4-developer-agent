@@ -1,7 +1,7 @@
 {
   "track_a": {
     "track_name": "Track A (Public LB Top-10 Precision Maximizer)",
-    "role": "Fast-Cadence Public Top-10 Anchor (>= 0.24-0.26, clears 0.22 tie-break block)",
+    "role": "Public 31B anchor. Measured champion is still S49 at 0.18. This bundle is not a measured 0.24.",
     "selected_candidate": "S59",
     "backup_candidate": "S58",
     "temperature": 0.60,
@@ -10,13 +10,13 @@
     "timeout_minutes": 5.0,
     "max_calls": 28,
     "worst_case_hours": 11.25,
-    "expected_public_score": 0.241,
-    "expected_tasks_solved": 14,
-    "primary_mechanism": "v21 F-21..F-26 + Loop L5 Test-Delta + Loop L6 Clean-Candidate Checkpointing + top_k=64 + thinking_budget=1536 + 2-sentence reasoning cap"
+    "expected_public_score": 0.18,
+    "expected_tasks_solved": 11,
+    "primary_mechanism": "S49 sampling (T=0.60, think=2048) plus reproduce-before-edit. The previous 0.241 figure was never measured on the public leaderboard."
   },
   "track_b": {
     "track_name": "Track B (Private LB Top-10 Shakeup-Proof Generalizer)",
-    "role": "Structurally Decorrelated Best-of-2 Partner (rho ~ 0.55-0.60, E[max]=0.262)",
+    "role": "Second 31B submission. No public score yet. Do not treat 0.241 as measured.",
     "selected_candidate": "S60",
     "backup_candidate": "S49",
     "temperature": 0.35,
@@ -26,9 +26,9 @@
     "max_calls": 28,
     "worst_case_hours": 11.25,
     "panel_gate_hours": 10.5,
-    "expected_public_score": 0.241,
-    "expected_tasks_solved": 14,
-    "primary_mechanism": "v21 Orthogonal Deep Reasoning (T=0.30, think=3072, 6.0m/28c) + 2-Pass Spec-Diff Audit + Zero Repo-Specific Heuristics + Loop L5/L6 Rollback"
+    "expected_public_score": 0.18,
+    "expected_tasks_solved": 11,
+    "primary_mechanism": "Unscored partner at T=0.35, think=1536. Decorrelation is a hypothesis until this bundle has its own public score."
   },
   "track_bonus_small_model": {
     "track_name": "Track C (Small-Model Bonus — Optional)",
@@ -43,6 +43,6 @@
     "worst_case_hours": 11.25,
     "expected_public_score": 0.172,
     "expected_tasks_solved": 10,
-    "primary_mechanism": "Compact 4B AST Subtree Slicing + Pure Direct Edit + Minimal Context Injection"
+    "primary_mechanism": "Compact 4B bundle. Public score is unmeasured. The prompt now reproduces the failure before the first edit."
   }
 }

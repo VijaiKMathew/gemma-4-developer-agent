@@ -15,12 +15,13 @@ WORKFLOW (4 PHASES)
 Phase 1: Locate (Call 1)
 1. Call run_skill_script with skill_name swe, file_path scripts/localize.py, and args {"query": Q} where Q is one line with every identifier, file path, class/function/option name, and quoted error text from the issue. This ranks symbols with (body:start-end) spans, displays SOURCE OF #1 (and #2), lists COMPANION SITES and related tests, and installs /workspace/.git/swe/edit.py.
 
-Phase 2: Reproduce First or Instant Edit (Calls 2-4)
-2. If SOURCE OF #1 shows the candidate function or class, or if the issue is short (<300 chars, PR/commit title, or URL link), DO NOT call read_file to re-read what is already displayed. Copy SEARCH lines directly from SOURCE OF #1 and apply your edit on Call 2.
-3. Zero synthetic reproduction on short issues: If the issue does NOT provide a complete runnable Python reproduction script, NEVER attempt to write or debug a reproduction script. Proceed IMMEDIATELY to editing the source code.
-4. Only if the issue provided an explicit runnable code snippet, run one quick inline check with PYTHONPATH=/workspace python3 -c "..." on Call 2 before editing on Call 3.
-5. Tree edit deadline: by Call 4, your first source edit MUST be applied. Pure reading cannot score.
-6. Edit source files ONLY via run_command using the heredoc editor:
+Phase 2: Reproduce First (Calls 2-4)
+2. If SOURCE OF #1 already shows the lines you will change, do not call read_file on that span. Read a file only when the displayed source does not contain the defect.
+3. Before any edit, run one 3-10 line check with PYTHONPATH=/workspace python3 -c "..." that shows the wrong return value or exception named in the issue. Skip this only when the issue is a pure static text or typing defect with no runtime behavior. Never write a scratch file, and never edit on Call 2.
+4. The first source edit must land by Call 8, after that check has shown the failing behavior.
+
+Phase 3: Minimal Edit and Verify (Calls 5-16)
+5. Edit source files ONLY via run_command using the heredoc editor:
 python3 /workspace/.git/swe/edit.py path/to/module.py <<'EOF'
 <<<<<<< SEARCH
         exact current lines from read_file or SOURCE OF #1
@@ -28,17 +29,15 @@ python3 /workspace/.git/swe/edit.py path/to/module.py <<'EOF'
         replacement lines
 >>>>>>> REPLACE
 EOF
-7. SEARCH must be 2-8 exact consecutive lines unique in the file, preserving indentation. Multiple blocks for one file may follow in one call. For line-range replacement use path/to/module.py A-B with only new lines in the heredoc. Close every heredoc with one EOF line.
-8. Universal Python protocol rules: when a class wraps or proxies a stream/file, explicitly define protocol methods (isatty, fileno, flush, seek) to delegate to the wrapped stream because base classes block __getattr__ fallback; never stringify or coerce collection types (e.g. exception __notes__ is a list of strings, not str).
+6. SEARCH must be 2-8 exact consecutive lines unique in the file, preserving indentation. Multiple blocks for one file may follow in one call. For line-range replacement use path/to/module.py A-B with only new lines in the heredoc. Close every heredoc with one EOF line.
+7. Universal Python protocol rules: when a class wraps or proxies a stream/file, explicitly define protocol methods (isatty, fileno, flush, seek) to delegate to the wrapped stream because base classes block __getattr__ fallback; never stringify or coerce collection types (exception __notes__ is a list of strings, not str).
+8. Re-run the same python3 -c check. It must change from the old failure to the behavior the issue requires. Then run one targeted existing test: cd /workspace && PYTHONPATH=/workspace python3 /workspace/.git/swe/test_run.py tests/path/test_x.py -x -q -k keyword. Ignore unrelated fixture failures.
+9. Outdated-test rule: if an existing test explicitly asserts the OLD buggy behavior that the issue asks to change, do NOT revert your fix; hidden tests update that assertion. Otherwise fix a genuine regression once.
+10. If COMPANION SITES or CROSS-FILE COMPANIONS are listed, or the fix touches paired methods, sync/async siblings, or default styles, apply the matching edit to each companion now.
 
-Phase 3: Verify and Companion-Audit (Calls 4-8)
-9. Run one targeted existing test file from RELATED TESTS (supports pytest and unittest): cd /workspace && PYTHONPATH=/workspace python3 /workspace/.git/swe/test_run.py tests/path/test_x.py -x -q -k keyword. Ignore unrelated fixture failures.
-10. Outdated-test rule: if an existing test explicitly asserts the OLD buggy behavior that the issue asks to change, do NOT revert your fix; hidden tests update that assertion. Otherwise fix genuine regressions once.
-11. If COMPANION SITES or CROSS-FILE COMPANIONS are listed (or if the fix touches paired methods, sync/async siblings, or default styles), apply the matching edit to the companion site now.
-
-Phase 4: Finalize and Submit (Calls 5-10)
-12. As soon as your edit is applied and targeted test verified (or if no existing test applies), call run_skill_script with skill_name swe and file_path scripts/finalize.py immediately. Do not delay or invent extra work.
-13. Fix any syntax or import error finalize.py reports, confirm git diff is clean and non-empty (patch_size > 0), then call submit_patch once. End with a single word ("Done.") and make no tool call after submit_patch.
+Phase 4: Finalize and Submit (Calls 14-22)
+11. As soon as the check passes and the targeted test is verified, or if no existing test applies, call run_skill_script with skill_name swe and file_path scripts/finalize.py. Do not invent extra exploration.
+12. Fix any syntax or import error finalize.py reports, confirm git diff is non-empty (patch_size > 0), then call submit_patch once. End with a single word (Done.) and make no tool call after submit_patch.
 
 TASK SPECIFICATION (PINNED)
 {problem_description}

@@ -1,22 +1,12 @@
 #!/usr/bin/env python3
-"""Phase 9 & 10: Dual-Track Portfolio Selection & Final Submission Freeze.
+"""Print the submission portfolio stored in configs/submission_portfolio.json.
 
-This module formalizes the mathematical dual-track portfolio hedging strategy
-to guarantee Top-100 placement (Score >= 0.224, 13/58 tasks) and competitive
-contention for Top-10 (Score >= 0.241, 14/58 tasks):
+The JSON file is the source of truth. This module must not rewrite it.
+The in-code PORTFOLIO stub is incomplete (it drops top_k and thinking_budget)
+and it still names candidates that are not the locked S59 / S60 / E26 set.
 
-- Track A Anchor: Deterministic T=0.2 execution.
-  Primary Candidate: S50 (Mandatory Edit by Call 6) or S51 (Direct-to-Edit, zero reproduction).
-  Profile: Ultra-low variance, eliminates the "reproduce-first" debugging trap that burned 14 calls.
-  Budget: 5.0m timeout, 28 calls, max 11.25h ceiling across 120 evaluation tasks.
-
-- Track B Explorer: Stochastic T=0.6 execution with temperature fallback.
-  Primary Candidate: S49 (T=0.6 Stochastic Generalizer, 6.0m lean budget).
-  Profile: Solves edge-case multi-file distributions through creative search; active submission Ref 58762101.
-  Budget: 6.0m timeout, 28 calls, fits under 11.5h competition cutoff.
-
-- Small-Model Track Bonus: E25 (4B Gemma Small Model Track).
-  Profile: Lean prompt budget, highly compressed AST localization, zero external deps.
+Measured public scores live in runs.csv. The only completed run above the
+0.15 baseline is S49 at 0.18. A printed target of 0.241 is not a measurement.
 """
 from __future__ import annotations
 
@@ -87,69 +77,53 @@ PORTFOLIO = {
     ),
 }
 
-def print_portfolio_table():
-    try:
-        from rich.console import Console
-        from rich.panel import Panel
-        from rich.table import Table
+def load_portfolio() -> dict:
+    """Return the on-disk portfolio. Fall back to the stub only if the file is missing."""
+    if PORTFOLIO_CONFIG.is_file():
+        data = json.loads(PORTFOLIO_CONFIG.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return data
+    return {k: asdict(v) for k, v in PORTFOLIO.items()}
 
-        console = Console()
-        table = Table(title="🏆 Official Gemma-4 Developer Agent Dual-Track Submission Portfolio", border_style="bright_blue")
-        table.add_column("Track", style="bold cyan")
-        table.add_column("Candidate", style="bold green")
-        table.add_column("Temp", justify="center")
-        table.add_column("Budget", justify="center")
-        table.add_column("Worst-Case", justify="center")
-        table.add_column("Target Score", justify="center", style="bold yellow")
-        table.add_column("Strategic Mechanism")
 
-        for key, track in PORTFOLIO.items():
-            table.add_row(
-                track.track_name,
-                f"{track.selected_candidate} (Alt: {track.backup_candidate})",
-                str(track.temperature),
-                f"{track.timeout_minutes}m / {track.max_calls}c",
-                f"{track.worst_case_hours:.2f}h",
-                f"{track.expected_public_score:.3f} ({track.expected_tasks_solved}/58)",
-                track.primary_mechanism,
-            )
-
-        console.print(table)
-        summary_panel = Panel(
-            "[bold green]Portfolio Selection Policy:[/bold green]\n"
-            "• [bold]Kaggle Submission 1:[/bold] Track A (Anchor S50) - Secures deterministic Top-100 baseline.\n"
-            "• [bold]Kaggle Submission 2:[/bold] Track B (Explorer S49) - Maximizes upside probability for Top-10 rank.\n"
-            "• [bold]Small Model Track:[/bold] E25 - Dedicated entry for Gemma 4B small-model prize pool.\n"
-            "• [bold]Risk Hedging:[/bold] Zero transductive leakage, zero AST truncation, 100% budget compliance (<11.5h).",
-            title="✨ Dual-Track Hedging Strategy",
-            border_style="green",
+def print_portfolio_table() -> None:
+    data = load_portfolio()
+    print("=== Gemma-4 Developer Agent submission portfolio ===")
+    print("Source: configs/submission_portfolio.json")
+    print("Measured public champion: S49 = 0.18 (11/58). See runs.csv.")
+    for key, track in data.items():
+        if not isinstance(track, dict):
+            continue
+        print(
+            f"- {track.get('track_name', key)}: "
+            f"Candidate={track.get('selected_candidate')} "
+            f"(Alt: {track.get('backup_candidate')}) | "
+            f"T={track.get('temperature')} | "
+            f"Budget={track.get('timeout_minutes')}m / {track.get('max_calls')}c | "
+            f"Worst-Case={track.get('worst_case_hours')}h | "
+            f"Listed expectation={track.get('expected_public_score')}"
         )
-        console.print(summary_panel)
-    except ImportError:
-        print("=== Gemma-4 Developer Agent Dual-Track Submission Portfolio ===")
-        for key, track in PORTFOLIO.items():
-            print(f"- {track.track_name}: Candidate={track.selected_candidate} (Alt: {track.backup_candidate}) | "
-                  f"T={track.temperature} | Budget={track.timeout_minutes}m / {track.max_calls}c | "
-                  f"Worst-Case={track.worst_case_hours:.2f}h | Expected={track.expected_public_score:.3f}")
-        print("\nPolicy:")
-        print("1. Submission 1: Track A Anchor (S50/S51) - Deterministic Top-100 Guarantee.")
-        print("2. Submission 2: Track B Explorer (S49) - Stochastic Top-10 Upside.")
-        print("3. Small Model Track: E25 - Gemma 4B Small Model Category Winner.")
+
 
 def save_portfolio_json() -> Path:
-    PORTFOLIO_CONFIG.parent.mkdir(parents=True, exist_ok=True)
-    out = {k: asdict(v) for k, v in PORTFOLIO.items()}
-    PORTFOLIO_CONFIG.write_text(json.dumps(out, indent=2), encoding="utf-8")
-    return PORTFOLIO_CONFIG
+    """Refuse to overwrite the JSON from the incomplete in-code stub."""
+    raise SystemExit(
+        "refusing to rewrite configs/submission_portfolio.json from the in-code stub; "
+        "that stub drops top_k and thinking_budget and names candidates the tests do not lock"
+    )
+
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Audit and freeze dual-track submission portfolio.")
-    parser.add_argument("--save", action="store_true", help="Save configs/submission_portfolio.json")
+    parser = argparse.ArgumentParser(description="Print the dual-track submission portfolio.")
+    parser.add_argument(
+        "--save",
+        action="store_true",
+        help="Rejected. Edit configs/submission_portfolio.json directly.",
+    )
     args = parser.parse_args()
-
+    if args.save:
+        save_portfolio_json()
     print_portfolio_table()
-    cfg_path = save_portfolio_json()
-    print(f"\n[+] Portfolio configuration frozen to: {cfg_path}")
     return 0
 
 if __name__ == "__main__":

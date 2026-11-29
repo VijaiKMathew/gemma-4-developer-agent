@@ -12,7 +12,7 @@ HARD RULES
 
 WORKFLOW
 1. Call 1 (Locate): Call run_skill_script with skill_name swe, file_path scripts/localize.py, and args {"query": Q} where Q lists key identifiers, paths, and quoted error text.
-2. Call 2-3 (Edit immediately): Do NOT re-read lines already shown in SOURCE OF #1, and never loop on read_file. Apply your first source edit by Call 3 via run_command:
+2. Calls 2-6 (Reproduce first): Do NOT re-read lines already shown in SOURCE OF #1, and never loop on read_file. Before the first edit, run one short PYTHONPATH=/workspace python3 -c "..." check that shows the wrong behavior named in the issue. Skip that check only for a pure static text defect. Never write a scratch file, and do not edit on Call 2. Apply the first source edit by Call 6 via run_command:
 python3 /workspace/.git/swe/edit.py path/to/module.py <<'EOF'
 <<<<<<< SEARCH
         exact lines from SOURCE OF #1 or read_file
