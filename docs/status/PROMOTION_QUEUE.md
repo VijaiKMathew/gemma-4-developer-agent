@@ -17,9 +17,9 @@ One submission per UTC day. The slot for 2026-11-29 is open. Scoring has taken 2
 
 | Order | UTC day | What enters the Kaggle queue | Condition |
 |---|---|---|---|
-| 1 | 2026-11-29 | `S49` again, same zip | Dispatched. Ref `59099847`, status `PENDING`. |
-| 2 | 2026-11-30 | `S61` | Its `public_sound` panel (24 tasks) projects 11.0 h or less. Otherwise build the 7.0 minute variant and panel that before submitting it. |
-| 3 | 2026-12-01 | Whichever of `S49` and `S61` has the higher public score, submitted again | A score of 9 or fewer on one draw is not enough to drop the bundle. |
+| 1 | 2026-11-29 | `S49` again, same zip | Scored 0.15 (ref `59099847`). The first draw remains 0.18. |
+| 2 | 2026-11-30 | `S61` | Not submitted. The 24-task panel projects 11.18 h and fails the 11.0 h gate. |
+| 3 | 2026-12-01 | `S62`, the `S61` files at 6.5 min | Longest cap that still projects under 11.0 h (10.88 h, clipped from the `S61` panel). |
 | 4 | Before 2026-12-02 23:59 UTC | Select the two strongest runs at 6.0 minutes or longer | Do this in the Kaggle UI. Equal public scores rank by earlier submission time. |
 
 Do not queue `S54`, `S56`, `S57`, `S58`, `S59`, or `S60`.

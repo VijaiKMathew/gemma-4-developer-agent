@@ -1,0 +1,8 @@
+# S62: S61 files with the cap lowered to the longest value the S61 panel still fits.
+# S61 at 8.0 min projected 11.18 h (gate fails). Clipping those 24 durations at 390 s
+# projects 10.88 h. The three solved tasks finished at 175 s, 226 s, and 249 s.
+evaluation:
+  max_time_minutes: 6.5
+  timeout_seconds: 240
+  max_tool_calls: 28
+  max_turns: 80
