@@ -19,7 +19,7 @@ One submission per UTC day. The slot for 2026-11-29 is open. Scoring has taken 2
 |---|---|---|---|
 | 1 | 2026-11-29 | `S49` again, same zip | Scored 0.15 (ref `59099847`). The first draw remains 0.18. |
 | 2 | 2026-11-30 | `S61` | Not submitted. The 24-task panel projects 11.18 h and fails the 11.0 h gate. |
-| 3 | 2026-12-01 | `S62`, the `S61` files at 6.5 min | Longest cap that still projects under 11.0 h (10.88 h, clipped from the `S61` panel). |
+| 3 | 2026-12-01 | `S62`, the `S61` files at 6.5 min | Dispatched. Ref `59200357`. Projection 10.88 h from the `S61` panel clipped at 390 s. |
 | 4 | Before 2026-12-02 23:59 UTC | Select the two strongest runs at 6.0 minutes or longer | Do this in the Kaggle UI. Equal public scores rank by earlier submission time. |
 
 Do not queue `S54`, `S56`, `S57`, `S58`, `S59`, or `S60`.

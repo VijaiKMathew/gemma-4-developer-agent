@@ -14,4 +14,5 @@ date,experiment_id,config_hash,public_score,status,notes
 2026-11-23 05:49,S49,82b82a42bd6b,0.18,COMPLETE,"kernel v5; Track B Explorer: T=0.6 stochastic generalizer + 6.0m budget; 4xL4 panel 18/21 (85.7%), 8.49h projected"
 2026-11-26 06:47,S54,9a8904014c01,0.13,COMPLETE,"kernel v6; v19 Short-Issue Instant-Edit & Auto-Pruning Gold Frontier Anchor (T=0.6, 28 calls, 11.25h safe gate)"
 2026-11-27 16:36,S58,a3cf6dc8be38,0.15,COMPLETE,"kernel v7; S58 v21.1 Track A: T=0.60, think=2048, 5.0m/28c/240s, one-word fast exit, test_run.py + cross-file companions + scratch pruning"
-2026-11-29 11:14,S49,82b82a42bd6b,,PENDING,"kernel v8; S49 unchanged, second draw of the measured 6.0 min bundle"
+2026-11-29 11:14,S49,82b82a42bd6b,0.15,COMPLETE,"kernel v8; S49 unchanged, second draw of the measured 6.0 min bundle"
+2026-12-01 10:01,S62,a3eab8220d90,,PENDING,"kernel v9; S62: S61 files at 6.5 min; S61 panel 11.18h failed the gate, clipped mean 289s projects 10.88h"

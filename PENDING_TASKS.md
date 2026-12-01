@@ -10,7 +10,7 @@ The earlier items in this file (`S54` still pending, then `S55` through `S57`) a
 ## In the Kaggle queue
 
 - [x] **2026-11-29: second draw of `S49`.** Scored 0.15, ref `59099847`. First draw remains 0.18.
-- [ ] **2026-12-01: `S62`.** `S61` files at 6.5 minutes, zip `a3eab8220d90`. `S61` itself projects 11.18 h and does not ship. Dispatch with the clipped-panel summary.
+- [x] **2026-12-01: `S62`.** Dispatched 10:01 UTC. Ref `59200357`, zip `a3eab8220d90`, 6.5 minutes. `S61` projected 11.18 h and was not submitted.
 
 ## Waiting on a measurement
 

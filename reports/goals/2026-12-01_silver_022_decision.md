@@ -41,7 +41,7 @@ Clipping those 24 durations at a lower cap, which is an upper bound on agent tim
 
 ## Decision
 
-Submit `S62`: the `S61` files with `max_time_minutes` set to 6.5 and the prompt budget line changed to match. Zip `a3eab8220d90`. Worst case is 14.25 hours, so the submit gate needs a summary. The summary used for that gate is the `S61` panel with durations clipped at 390 seconds, not a second kernel run. A lower cap cannot make those tasks slower than the clip. The projection is 10.88 hours.
+Submitted `S62` at 10:01 UTC, ref `59200357`: the `S61` files with `max_time_minutes` set to 6.5 and the prompt budget line changed to match. Zip `a3eab8220d90`. Worst case is 14.25 hours, so the submit gate needs a summary. The summary used for that gate is the `S61` panel with durations clipped at 390 seconds, not a second kernel run. A lower cap cannot make those tasks slower than the clip. The projection is 10.88 hours.
 
 This is the longest cap the measured panel supports. It keeps the sampling and prompt of the only bundle that has scored 11 tasks, and it does not repeat the 8.0 minute envelope that fails the clock.
 
