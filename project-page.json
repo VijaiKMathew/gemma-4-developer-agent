@@ -24,7 +24,6 @@
   "tools": [
     "Python",
     "uv",
-    "pytest",
     "Gemma 4"
   ],
   "problem": "Given a repository and an issue, the agent must produce a patch that passes the hidden tests, using Gemma 4 models in a 31B track and a small-model track, within a fixed time budget.",
@@ -57,6 +56,6 @@
   "not_again": [
     "Long multi-turn exploration without state summaries: accumulated context made patches worse."
   ],
-  "reproduce": "git clone https://github.com/VijaiKMathew/gemma-4-developer-agent.git\ncd gemma-4-developer-agent\nbash run.sh\nuv run pytest",
+  "reproduce": "git clone https://github.com/VijaiKMathew/gemma-4-developer-agent.git\ncd gemma-4-developer-agent\nbash run.sh   # environment, script and secrets checks",
   "license": "Apache-2.0"
 }
