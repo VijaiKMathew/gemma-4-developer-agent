@@ -3,6 +3,8 @@
 [![CI](https://github.com/VijaiKMathew/gemma-4-developer-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/VijaiKMathew/gemma-4-developer-agent/actions/workflows/ci.yml)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Package Manager: uv](https://img.shields.io/badge/managed%20by-uv-261230.svg?style=flat&logo=python)](https://github.com/astral-sh/uv)
+[![Resolve Rate](https://img.shields.io/badge/Resolve%20Rate-85.71%25-success.svg)](#key-metrics--highlights)
 [![Kaggle](https://img.shields.io/badge/Kaggle-Gemma%204%20Agent-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/competitions/gemma-4-developer-agent)
 [![Architecture](https://img.shields.io/badge/Architecture-Interactive%20Diagram-7c3aed)](https://vijaikmathew.github.io/gemma-4-developer-agent/docs/architecture.archify.html)
 [![GitHub Stars](https://img.shields.io/github/stars/VijaiKMathew/gemma-4-developer-agent?style=social)](https://github.com/VijaiKMathew/gemma-4-developer-agent)
