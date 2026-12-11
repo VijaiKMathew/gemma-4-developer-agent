@@ -1,0 +1,62 @@
+{
+  "repo": "gemma-4-developer-agent",
+  "out": "index.html",
+  "title": "Gemma 4 developer agent: bounded edits with test feedback",
+  "eyebrow": "Kaggle competition · 2026",
+  "lead": "A declarative software-engineering agent harness for the Kaggle Gemma 4 Developer Agent competition. It finds the file to change, edits a bounded slice, and checks the result with tests.",
+  "metrics": [
+    {
+      "value": "0.18",
+      "label": "Best public LB score (baseline 0.15)",
+      "source": "https://github.com/VijaiKMathew/gemma-4-developer-agent/blob/main/README.md"
+    },
+    {
+      "value": "18 / 21",
+      "label": "Solvable tasks fixed, local panel",
+      "source": "https://github.com/VijaiKMathew/gemma-4-developer-agent/blob/main/README.md"
+    },
+    {
+      "value": "25 / 25",
+      "label": "Correct file found first, local",
+      "source": "https://github.com/VijaiKMathew/gemma-4-developer-agent/blob/main/README.md"
+    }
+  ],
+  "tools": [
+    "Python",
+    "uv",
+    "pytest",
+    "Gemma 4"
+  ],
+  "problem": "Given a repository and an issue, the agent must produce a patch that passes the hidden tests, using Gemma 4 models in a 31B track and a small-model track, within a fixed time budget.",
+  "figure": {
+    "src": "images/score_progression.svg",
+    "alt": "Chart of local panel and public leaderboard scores across candidates.",
+    "caption": "Scores across agent candidates."
+  },
+  "decisions": [
+    [
+      "Find the file before editing (two-stage lexical and AST search)",
+      "25 of 25 correct first files locally, instead of stuffing the whole repo into context."
+    ],
+    [
+      "Limit edits to targeted slices with immediate test and lint feedback",
+      "Fewer invented diffs, at the cost of more tool calls."
+    ],
+    [
+      "Write separate prompts for the small model",
+      "Better pass rates on small Gemma 4 variants; two prompt sets to maintain."
+    ]
+  ],
+  "result": "Best public LB 0.18 against a 0.15 baseline. Locally it fixes 18 of 21 solvable tasks. See the [writeup](https://github.com/VijaiKMathew/gemma-4-developer-agent/blob/main/WRITEUP.md).",
+  "links": {
+    "writeup": "https://github.com/VijaiKMathew/gemma-4-developer-agent/blob/main/WRITEUP.md",
+    "code": "https://github.com/VijaiKMathew/gemma-4-developer-agent",
+    "kaggle": "https://www.kaggle.com/competitions/gemma-4-developer-agent",
+    "diagram": "docs/architecture.archify.html"
+  },
+  "not_again": [
+    "Long multi-turn exploration without state summaries: accumulated context made patches worse."
+  ],
+  "reproduce": "git clone https://github.com/VijaiKMathew/gemma-4-developer-agent.git\ncd gemma-4-developer-agent\nbash run.sh\nuv run pytest",
+  "license": "Apache-2.0"
+}
