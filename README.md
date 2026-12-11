@@ -3,8 +3,8 @@
 Declarative SWE agent harness for the **Gemma 4 Developer Agent** competition (31B & Small-Model Track).
 
 - **Solution Writeup:** [`WRITEUP.md`](WRITEUP.md)
-- **Interactive Architecture Diagram:** [`docs/architecture.archify.html`](docs/architecture.archify.html)
-- **Interactive Showcase:** [`index.html`](index.html)
+- **Interactive Architecture Diagram:** [View Live Diagram](https://vijaikmathew.github.io/gemma-4-developer-agent/docs/architecture.archify.html)
+- **Interactive Showcase:** [View Live Showcase](https://vijaikmathew.github.io/gemma-4-developer-agent/)
 
 ## Repository Structure
 
