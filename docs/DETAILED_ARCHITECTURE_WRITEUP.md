@@ -4,7 +4,7 @@
 **Competition:** `gemma-4-developer-agent` (Featured Track, $75,000, deadline 2026-12-02)  
 **Last Updated:** 2026-11-19 02:55:00 UTC  
 **Repository Branch:** `main`  
-**Active Champion:** $S_{43}$ (`sha256: 703d1d018ecbdc6438b75b1df5c6247c581b77545d92107b30209efdf23216e8`, Kaggle Ref `58532003`, Status: `PENDING`)  
+**Active Best:** $S_{43}$ (`sha256: 703d1d018ecbdc6438b75b1df5c6247c581b77545d92107b30209efdf23216e8`, Kaggle Ref `58532003`, Status: `PENDING`)  
 **Baseline Anchor:** $S_1$ (Public Score: `0.1500`, Ref `57951601`)
 
 ---

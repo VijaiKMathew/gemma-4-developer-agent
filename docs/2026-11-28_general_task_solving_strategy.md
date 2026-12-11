@@ -2,7 +2,7 @@
 
 **Date:** `2026-11-28`  
 **Competition:** `gemma-4-developer-agent` (58 Public / 58 Private / ~120 sequential hidden tasks, 12.0h on 4x NVIDIA L4 GPUs)  
-**Certified Champion:** `S49` (`0.18` Public LB, `ref 58762101`, `18/21` panel, `8.49h` projected)  
+**Certified Best:** `S49` (`0.18` Public LB, `ref 58762101`, `18/21` panel, `8.49h` projected)  
 **In-Flight Submission:** `S58` (`ref 59011031`, `T=0.60, think=2048, 5.0m/28c/240s`, one-word fast exit)  
 
 ---

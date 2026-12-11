@@ -11,7 +11,7 @@
 
 > Complete, reproducible declarative SWE agent harness for the **[Kaggle Gemma 4 Developer Agent](https://www.kaggle.com/competitions/gemma-4-developer-agent)** competition (31B & Small-Model Track).
 >
-> 🌐 **[View Live GitHub Pages Showcase](https://vijaikmathew.github.io/gemma-4-developer-agent/)** | 📖 **[Read the Full Champion Writeup (WRITEUP.md)](WRITEUP.md)** | 🗺️ **[Interactive Architecture Diagram](https://vijaikmathew.github.io/gemma-4-developer-agent/docs/architecture.archify.html)**
+> 🌐 **[View Live GitHub Pages Showcase](https://vijaikmathew.github.io/gemma-4-developer-agent/)** | 📖 **[Read the Full Writeup (WRITEUP.md)](WRITEUP.md)** | 🗺️ **[Interactive Architecture Diagram](https://vijaikmathew.github.io/gemma-4-developer-agent/docs/architecture.archify.html)**
 
 ---
 
@@ -36,7 +36,7 @@
 |---|---|---:|---|
 | `S1` | Public LB Baseline | `0.15` | Initial harness baseline |
 | `S49` | Solvable Panel (`n=21`) | `85.71% (18/21)` | `1.0` regrade agreement |
-| **`S49`** | **Public LB Champion** | **`0.18`** | **100.0% File@1 Localization** |
+| **`S49`** | **Best public LB** | **`0.18`** | **100.0% File@1 Localization** |
 
 ---
 

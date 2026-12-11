@@ -127,7 +127,7 @@ All 6 bundle targets are synchronized.
 - **Unpacked files:** 8 files, 130,501 bytes
 - **Zip SHA-256:** `4b8b6dd16c3326daa1c62f1dcc2e71041ca4b3f8a6ae4201a9493383ebe3c002`
 - **Candidate Manifest:** `candidates/S28/MANIFEST.json` verified and updated.
-- **Champion ledger:** `CHAMPION.json` updated with the verified `S28` SHA-256.
+- **Best ledger:** `CHAMPION.json` updated with the verified `S28` SHA-256.
 
 ### 3.3 Test Suite Execution
 ```bash

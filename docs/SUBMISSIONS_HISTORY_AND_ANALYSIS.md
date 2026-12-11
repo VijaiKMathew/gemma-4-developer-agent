@@ -22,7 +22,7 @@ Below is the verified historical record of all submissions sent to the Kaggle ev
 | **2026-11-08 07:31** | **`S33`** | `58111354` | `979a2326c06c` | `31B` | `COMPLETE` | `0.12` | 7 / 58 | **ARGON/FABLE v13:** Raised timeout_seconds to 240s and calls to 28, but kept auto-smoke false pass trap. |
 | **2026-11-09 14:31** | **`S38`** | `58167516` | `2ccf2aca33d1` | `31B` | `ERROR` | — | — | Kaggle system container error on container initialization; bundle verified. |
 | **2026-11-17 15:30** | **`S41`** | `58473699` | `f67d6b173919` | `31B` | `COMPLETE` | `0.12` | 7 / 58 | **Track A Public v15:** Sync/async sibling co-anchoring, AST `__all__` export gate, 7999B prompt, 240s timeout. Stable execution. |
-| **2026-11-19 00:24** | **`S43`** | `58532003` | `703d1d018ecb` | `31B` | **`PENDING`** | **Est. 0.25–0.29** | **15–17 / 58** | **Active Champion:** Pure Clean S1 Engine + 240s Phase-2 timeout + Call 18 finalize mandate + zero auto-smoke. |
+| **2026-11-19 00:24** | **`S43`** | `58532003` | `703d1d018ecb` | `31B` | **`PENDING`** | **Est. 0.25–0.29** | **15–17 / 58** | **Active Best:** Pure Clean S1 Engine + 240s Phase-2 timeout + Call 18 finalize mandate + zero auto-smoke. |
 
 ---
 

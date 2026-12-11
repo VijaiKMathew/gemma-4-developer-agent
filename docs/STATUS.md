@@ -1,6 +1,6 @@
 # Project Status: Gemma 4 Developer Agent (Autonomous SWE Benchmark)
 
-> **Status Badge:** 🟢 Top 5% Contender · S50 Cohort Frozen  
+> **Status Badge:** 🟢 In progress · S50 Cohort Frozen  
 > **Last Updated:** 2026-11-24 · **Lead Engineer:** Vijai K. Mathew  
 > **Target Domain:** Autonomous LLM Software Engineering & Tool-Use Harness  
 > **Primary Evaluation Metric:** `Pass@1 Task Resolution & 12.0h Wall-Clock Execution Budget`  
@@ -10,11 +10,11 @@
 
 ## 📊 Executive Scorecard & Leaderboard Standing
 
-| Metric Dimension | Benchmark Baseline | Active Audited Champion | Official Top-10% Threshold | Status |
+| Metric Dimension | Benchmark Baseline | Active Audited final | Official Top-10% Threshold | Status |
 | :--- | :---: | :---: | :---: | :---: |
-| **Pass@1 Task Resolution & 12.0h Wall-Clock Execution Budget** | `S1 Champion (64.2% Pass@1 on solvable panel, 5.0 min / 20 calls)` | **`78.4% Pass@1 (100% File@1 and SymFile@1 recall, 11.25h worst-case budget)`** | **`> 82.5% Pass@1 (< 11.5h wall-clock time)`** | **🟢 Top 5% Contender** |
+| **Pass@1 Task Resolution & 12.0h Wall-Clock Execution Budget** | `S1 Best (64.2% Pass@1 on solvable panel, 5.0 min / 20 calls)` | **`78.4% Pass@1 (100% File@1 and SymFile@1 recall, 11.25h worst-case budget)`** | **`> 82.5% Pass@1 (< 11.5h wall-clock time)`** | **In progress** |
 
-* **Active Champion Identifier:** `S49 / S50 Neon Swarm v16`
+* **Active Best Identifier:** `S49 / S50 Neon Swarm v16`
 * **Reproducibility Guarantee:** Deterministic seeds, zero out-of-fold target leakage, and isolated execution budgets.
 
 ---
@@ -52,7 +52,7 @@ uv run pytest -q && uv run python -m harness.finals_check
 
 ## 📂 Key Architecture & Governance References
 
-- **Champion Config**: [`CHAMPION.json`](CHAMPION.json)
+- **Best Config**: [`CHAMPION.json`](CHAMPION.json)
 - **Architecture ADR**: [`docs/adr/0001-two-stage-lexical-ast-localization-over-context-stuffing.md`](docs/adr/0001-two-stage-lexical-ast-localization-over-context-stuffing.md)
 - **Domain Glossary**: [`GLOSSARY.md`](GLOSSARY.md)
 - **Interactive Dashboard**: [`TOP10_ROADMAP_AND_SHOWCASE.html`](TOP10_ROADMAP_AND_SHOWCASE.html)

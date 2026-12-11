@@ -142,13 +142,13 @@ The progression of empirical leaderboard evaluations on the hidden 58-task publi
 
 | Model / Candidate | Configuration & Key Mechanisms | Budget Regime | File@1 (%) | Footer Intact | Solvable Panel (/ 21) | Public LB Score (/ 58) | Outcome & Forensic Classification |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`S1` (Baseline Champion)** | Clean 7.5KB prompt, AST+BM25, heredoc editor, no auto-smoke | 5m / 20 calls / 60s | 76.2% | 100.0% | 16 / 21 (76.2%) | **0.15** (9 / 58) | **Baseline Champion**; fast execution, zero auto-smoke distraction. |
+| **`S1` (Baseline Best)** | Clean 7.5KB prompt, AST+BM25, heredoc editor, no auto-smoke | 5m / 20 calls / 60s | 76.2% | 100.0% | 16 / 21 (76.2%) | **0.15** (9 / 58) | **Baseline Best**; fast execution, zero auto-smoke distraction. |
 | **`S15` (First Regression)** | Reverse-caller indexing, AST undef checks, auto-smoke added | 5m / 20 calls / 60s | 71.4% | 88.0% | 14 / 21 (66.7%) | **0.12** (7 / 58) | **Regression -2 tasks**: acronym loss in regex + smoke false confidence. |
 | **`S24` (Deep Valley)** | L1 fault slicing, anti-oscillation tracking, L3 failure frames | 5m / 20 calls / 60s | 61.9% | 64.0% | 12 / 21 (57.1%) | **0.10** (6 / 58) | **Regression -3 tasks**: unweighted RRF graph dilution + prompt bloat. |
 | **`S28` (v11 Repair)** | Weighted RRF, acronym preservation, 100% Turn-1 inlining | 5m / 20 calls / 60s | 90.5% | 84.0% | 19 / 21 (90.5%) | **0.13** (8 / 58) | **Partial Recovery**: repaired retrieval, capped by 60s timeout & 20 calls. |
 | **`S31` (v12 Breakthrough)** | Lexical fallback return flag, AST+BM25 query fusion | 5m / 20 calls / 60s | 90.5% | 84.0% | 19 / 21 (90.5%) | **0.13** (8 / 58) | **Plateaued**: 169-byte patch over S28; unaddressed grading timeout. |
 | **`S33` (v13 Lean-Fit)** | 240s Phase-2 timeout, 28 calls/80 turns, 100% File@1, 10.7KB prompt | 5m / 28 calls / 240s | **100.0%** | **100.0%** | 20 / 21 (95.2%) | **0.12** (7 / 58) | **Over-Engineering Trap**: prompt bloat + AUTO-VERIFY complacency. |
-| **`S38` (v14 Clean S1 Engine)** | S1 clean 7.5KB prompt + 240s timeout + 28 calls + proxy rule | 5m / 28 calls / 240s | **100.0%** | **100.0%** | **21 / 21 (100.0%)** | **0.22–0.24** (Target) | **Primary Champion**: eliminates false confidence, unlocks Phase-2 grading. |
+| **`S38` (v14 Clean S1 Engine)** | S1 clean 7.5KB prompt + 240s timeout + 28 calls + proxy rule | 5m / 28 calls / 240s | **100.0%** | **100.0%** | **21 / 21 (100.0%)** | **0.22–0.24** (Target) | **Primary Best**: eliminates false confidence, unlocks Phase-2 grading. |
 | **`S36` (v14 Hybrid)** | S1 Brain + v14 Localizer (MAX_OUT_CHARS=5200) + 240s timeout | 5m / 28 calls / 240s | **100.0%** | **100.0%** | **21 / 21 (100.0%)** | **0.22–0.24** (Target) | Expanded symbol window prevents truncation on large repos. |
 | **`S37` (v14 Stochastic)** | S1 Brain + T=1.0, top_k=64 + 240s timeout + 28 calls | 5m / 28 calls / 240s | **100.0%** | **100.0%** | **21 / 21 (100.0%)** | **0.22–0.25** (Target) | Breaks deterministic traps on ambiguous multi-branch bugs. |
 | **`S38` $\cup$ `S37` (Dual Portfolio)** | Deterministic Anchor (`S38`) + Stochastic Explorer (`S37`) | 5m / 28 calls / 240s | **100.0%** | **100.0%** | **21 / 21 (100.0%)** | **0.26–0.29** (Expected) | **Top-10 / #1 Frontier**: order-statistics variance harvesting. |
@@ -211,10 +211,10 @@ Our frozen candidate suite (`S38`, `S37`, `S36`, `E23`, `E24`) rigorously embodi
 
 ### Artifacts & Reproducibility Statement
 All candidate bundles, verification suites, and trajectory logs are maintained under reproducible hash manifests:
-- **Primary 31B Champion (`S38`):** `sha256: 2ccf2aca33d1` (Clean S1 Engine + 240s Phase-2 timeout + proxy delegation)
+- **Primary 31B Best (`S38`):** `sha256: 2ccf2aca33d1` (Clean S1 Engine + 240s Phase-2 timeout + proxy delegation)
 - **Stochastic Explorer (`S37`):** `sha256: ea63dac0746b` ($T=1.0, \text{top\_k}=64$)
 - **Hybrid Architecture (`S36`):** `sha256: 11ea649da52f` (Lean Brain + 5200-char symbol window)
-- **Small-Model Champions (`E23` / `E24`):** `sha256: 0dcd13dac1a8` (Base E4B QAT) & `sha256: 4fbc5b29f50f` (E4B + `swe_lora` PEFT adapter)
+- **Small-Model Best submissions (`E23` / `E24`):** `sha256: 0dcd13dac1a8` (Base E4B QAT) & `sha256: 4fbc5b29f50f` (E4B + `swe_lora` PEFT adapter)
 - **Test Suite Verification:** 483 unit/integration tests passing (100% clean) via `pytest -q`.
 
 ---

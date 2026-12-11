@@ -1,6 +1,6 @@
 # Submissions, Panel Audit & Public Kernel Consolidation (`2026-11-27`)
 
-**Baseline Champion:** `S49` (`0.18` Public LB, `ref 58762101`, `18/21` panel)  
+**Baseline Best:** `S49` (`0.18` Public LB, `ref 58762101`, `18/21` panel)  
 **Latest Scored Submission:** `S54` (`0.13` Public LB, `ref 58932233`)  
 **Latest 4xL4 Panel Eval:** `S57` (`17/21` panel, `agent_phase_s_mean: 175.6s`)  
 

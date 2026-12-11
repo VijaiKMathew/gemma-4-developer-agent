@@ -2,7 +2,7 @@
 
 **Purpose:** Navigate the repository without re-scanning it.  
 **Last Updated:** 2026-11-19 03:25:00 UTC  
-**Active Champion:** `S43` (`sha256: 703d1d018ecb...`, Kaggle Ref `58532003`, Status: `PENDING`)  
+**Active Best:** `S43` (`sha256: 703d1d018ecb...`, Kaggle Ref `58532003`, Status: `PENDING`)  
 **Baseline Anchor:** `S1` (Public Score `0.1500`, 9/58 solved)  
 
 ---
@@ -25,9 +25,7 @@
 
 ### `docs/` (Architecture & Engineering Specifications)
 - `DETAILED_ARCHITECTURE_WRITEUP.md`: Publication-grade master HLD and LLD engineering specification.
-- `architecture.html`: Interactive master architecture dashboard with SVG flows, live KPIs, and 12h budget simulator.
 - `architecture/CHAMPION_ARCHITECTURE.md`: Technical specification of the promoted $S_{43}$ champion bundle.
-- `architecture/index.html`: Standalone synchronized copy of `architecture.html`.
 - `README.md`: Documentation navigation index and reading order.
 - `runbook.md`: Developer guide with step-by-step verification and submission commands.
 - `decisions.md`: Architecture Decision Records (D1 through D9).

@@ -1,7 +1,7 @@
 # Gemma 4 Developer Agent — v18 Dual-Track Top-10 Public & Private Leaderboard Strategy (Loop Engineering & Swarm Command)
 
 **Date:** 2026-11-25  
-**Repository Baseline:** `main` @ `1890732` (`S49` Champion scored **0.18 Public LB** / `ref 58762101`; `S53` staged)  
+**Repository Baseline:** `main` @ `1890732` (`S49` Best scored **0.18 Public LB** / `ref 58762101`; `S53` staged)  
 **Competition:** [Google — The Gemma 4 Developer Agent Competition](https://www.kaggle.com/competitions/gemma-4-developer-agent) (`58` Public / `58` Private / `120` sequential tasks, `4x NVIDIA L4`, `12.0h` wall-clock cap)  
 **Final Deadline:** `2026-12-02 23:59 UTC` (**7 days remaining**; ~20–24h scorer turnaround per [Kaggle Discussion #760471](https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/760471) → **6–7 remaining submission slots**)  
 **External Benchmarks:** Public LB leader at `0.29`, Bronze line at `0.20`, identical-file noise floor `±0.05` (`0.12` vs `0.17` on identical resubmission) per [ResearchForge](https://www.researchforgehq.com/kaggle/gemma-4-developer-agent); Top-10 target `≥ 0.24` (`14+/58` tasks).

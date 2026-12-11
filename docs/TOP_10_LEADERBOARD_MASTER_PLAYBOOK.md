@@ -5,7 +5,7 @@
 **Key Deadlines:** Entry & Team Merge `2026-11-25` | Final Submission `2026-12-02`  
 **Current Baseline:** `S1` (`0.1500` = 9 / 58 public tasks; `16 / 21` = 76.2% on local solvable panel)  
 **Target Top-10 Cutoff:** **`&ge; 0.2414`** (**14 to 17 / 58 public tasks**; **29 to 35 / 120 private tasks**)  
-**Active Champion:** `S43` (Ref `58532003`, Status: `PENDING`)
+**Active Best:** `S43` (Ref `58532003`, Status: `PENDING`)
 
 ---
 

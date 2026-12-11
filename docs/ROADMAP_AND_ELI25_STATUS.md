@@ -5,7 +5,7 @@
 **Evaluator Environment:** 4× Nvidia L4 GPUs, vLLM `max_model_len=32768`, TP=4, Google ADK 1.36 runtime  
 **Test Set:** ~120 sequential hidden tasks (58 Public Split / 62 Private Split) under a strict 12.0h total ceiling  
 **Last Updated:** 2026-11-19 03:10:00 UTC  
-**Active Champion:** `S43` (Ref `58532003`, Status: `PENDING`)  
+**Active Best:** `S43` (Ref `58532003`, Status: `PENDING`)  
 **Baseline Anchor:** `S1` (Public Score `0.1500`, 9 / 58 tasks)
 
 ---

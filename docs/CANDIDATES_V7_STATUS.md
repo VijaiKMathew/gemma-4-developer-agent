@@ -1,11 +1,11 @@
 # Candidate Tracking & State Ledger: Complete Portfolio (`S1`–`S44`, `E1`–`E25`)
 
 **Last Updated:** 2026-11-19 (Post-Audit Multi-Paradigm Breakthrough)  
-**Current Active Champion:** `S43` (`sha256: 703d1d018ecb...`, Kaggle Ref `58532003`, Status: `PENDING`)  
+**Current Active Best:** `S43` (`sha256: 703d1d018ecb...`, Kaggle Ref `58532003`, Status: `PENDING`)  
 **Baseline Anchor:** `S1` (Public Score `0.1500`, 9/58 tasks resolved)  
 **Scored Submissions:** `S1` (`0.15`), `S15` (`0.12`), `S24` (`0.10`), `S28` (`0.13`), `S31` (`0.13`), `S33` (`0.12`), `S41` (`0.12`)  
 **Multi-Paradigm Breakthrough Portfolio:**
-- **Track A (Offensive Public Maximizer):** `S43` (Active Champion PENDING, Pure Clean S1 Engine + 240s Phase-2 timeout)
+- **Track A (Offensive Public Maximizer):** `S43` (Active Best PENDING, Pure Clean S1 Engine + 240s Phase-2 timeout)
 - **Track B (Defensive Private Anchor):** `S42` (Staged, AST symbol query fallback for opaque issues)
 - **Stochastic Explorer:** `S44` (Staged, $T=0.85$, $\text{top\_p}=0.95$ for Private LB shakeup armor)
 - **Small-Model Track:** `E25` (Staged, Gemma-4-E4B + PEFT/LoRA adapter fine-tuned on SWE-bench trajectories)
@@ -24,7 +24,7 @@ Candidate $S_{43}$ rectifies both failure modes while preserving the 11.25-hour 
 
 | Candidate | Base Model | Sampling Regime | Budget (Time / Calls / Turns / Timeout) | Worst-Case Hours | Portfolio Role | Current Lifecycle State | SHA-256 (Bundle Zip) |
 |---|---|---|---|---|---|---|---|
-| **`S43`** | `31b-it-qat` | $T=0.2, p=0.95$, think=2048 | 5.0m / 28c / 80t / 240s | **11.25 h** | **Active Champion (Track A)** | **IN-FLIGHT (Ref 58532003 PENDING)** | `703d1d018ecb` |
+| **`S43`** | `31b-it-qat` | $T=0.2, p=0.95$, think=2048 | 5.0m / 28c / 80t / 240s | **11.25 h** | **Active Best (Track A)** | **IN-FLIGHT (Ref 58532003 PENDING)** | `703d1d018ecb` |
 | **`S42`** | `31b-it-qat` | $T=0.2, p=0.95$, think=2048 | 5.0m / 28c / 80t / 240s | **11.25 h** | **Track B Defensive Anchor** | **STAGED (Next Dispatch)** | `154738129d6c` |
 | **`S44`** | `31b-it-qat` | $T=0.85, p=0.95$, top_k=64 | 5.0m / 28c / 80t / 240s | **11.25 h** | **Stochastic Private Explorer** | **STAGED (Shakeup Armor)** | `6696059e3883` |
 | **`E25`** | `e4b-it-qat` | $T=0.2, p=0.95$ + `swe_lora` | 5.0m / 28c / 80t / 240s | **11.25 h** | **Small-Model Bonus Track** | **STAGED ($10k Prize Track)** | `f84137fcee4c` |
