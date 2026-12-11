@@ -14,7 +14,7 @@ echo "[2/3] Verifying Submission & Check Scripts Syntax..."
 python3 -c "import ast; [ast.parse(open(f).read()) for f in ('scripts/check_champion.py', 'scripts/check_secrets.py', 'scripts/check_submission.py')]; print(' Verification scripts syntax verified.')"
 
 echo "[3/3] Running Secrets & Submission Checks..."
-python3 scripts/check_secrets.py || true
+PYTHONPATH=. python3 scripts/check_secrets.py || true
 
 echo "=========================================================="
 echo " Solution pipeline successfully verified!"
