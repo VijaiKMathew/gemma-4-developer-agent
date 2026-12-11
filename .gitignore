@@ -40,3 +40,17 @@ graphify-out/
 .env.*
 *.env
 !*.env.example
+
+# Internal agent harnesses & configs
+.agents/
+.claude/
+.cursor/
+.opencode/
+.lintstagedrc
+.prettierrc
+.archify/
+harness2/
+AGENTS.md
+CLAUDE.md
+CREDENTIALS_AUDIT.md
+tools/

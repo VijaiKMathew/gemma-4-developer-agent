@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "16a3df99-558f-4433-b279-40c58d806c83",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/vijaikm/Documents/Other-AI-stuff/3-kaggle/archive/gemma-4-developer-agent/.archify/architecture-gemma4/candidate.json",
+  "output": "/Users/vijaikm/Documents/Other-AI-stuff/3-kaggle/archive/gemma-4-developer-agent/docs/architecture.archify.html",
+  "specification": {
+    "sha256": "a47430c702c179be56aed07437619b1c33aa05b0d9f9c89a459ff529e5d627fa",
+    "bytes": 1461
+  },
+  "artifact": {
+    "sha256": "1653b3db872b40c92183e45052bbe94129678e6b35fe0fee0e3af5e09be5b43d",
+    "bytes": 931206
+  }
+}
