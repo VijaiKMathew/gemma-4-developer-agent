@@ -1,579 +1,85 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gemma 4 Developer Agent: Autonomous SWE Harness — Top 10% Leaderboard Roadmap & Systems Showcase</title>
+  <meta name="color-scheme" content="light dark">
+  <title>Gemma 4 Developer Agent | Solution Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --bg-body: #070b14;
-      --bg-surface: #0f172a;
-      --bg-card: rgba(30, 41, 59, 0.7);
-      --bg-card-hover: rgba(30, 41, 59, 0.95);
-      --border-color: rgba(255, 255, 255, 0.08);
-      --border-accent: rgba(56, 189, 248, 0.35);
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --accent-cyan: #38bdf8;
-      --accent-emerald: #10b981;
-      --accent-amber: #f59e0b;
-      --accent-purple: #a855f7;
-      --accent-rose: #f43f5e;
-      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, Menlo, monospace;
-    }
+    :root { --bg-base: #f8fafc; --bg-surface: #ffffff; --bg-elevated: #f1f5f9; --border: #e2e8f0; --text-main: #0f172a; --text-muted: #475569; --accent: #2563eb; --emerald: #059669; --font-sans: 'Inter', sans-serif; --font-mono: 'JetBrains Mono', monospace; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: var(--font-sans);
-      background-color: var(--bg-body);
-      color: var(--text-main);
-      line-height: 1.6;
-      padding: 0 0 60px 0;
-    }
-    header {
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.9) 0%, rgba(7, 11, 20, 0.8) 100%);
-      border-bottom: 1px solid var(--border-color);
-      padding: 40px 24px;
-      backdrop-filter: blur(12px);
-      position: sticky;
-      top: 0;
-      z-index: 50;
-    }
-    .header-container {
-      max-width: 1200px;
-      margin: 0 auto;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 20px;
-    }
-    .header-left h1 {
-      font-size: 1.75rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      color: #fff;
-    }
-    .header-sub {
-      color: var(--text-muted);
-      font-size: 0.95rem;
-      margin-top: 6px;
-    }
-    .tag-pill {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 9999px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent-cyan);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-    }
-    .nav-tabs {
-      display: flex;
-      gap: 8px;
-      max-width: 1200px;
-      margin: 24px auto 0 auto;
-      padding: 0 24px;
-      overflow-x: auto;
-    }
-    .nav-btn {
-      padding: 10px 18px;
-      border-radius: 8px;
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--text-muted);
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .nav-btn:hover {
-      color: #fff;
-      background: rgba(255, 255, 255, 0.05);
-    }
-    .nav-btn.active {
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent-cyan);
-      border-color: rgba(56, 189, 248, 0.3);
-    }
-    main {
-      max-width: 1200px;
-      margin: 32px auto 0 auto;
-      padding: 0 24px;
-    }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 16px;
-      margin-bottom: 32px;
-    }
-    .kpi-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 20px;
-      transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-    .kpi-card:hover {
-      transform: translateY(-2px);
-      border-color: var(--border-accent);
-      background: var(--bg-card-hover);
-    }
-    .kpi-label {
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-    .kpi-value {
-      font-size: 1.85rem;
-      font-weight: 800;
-      font-family: var(--font-mono);
-      margin-bottom: 4px;
-    }
-    .kpi-sub {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-    }
-    .tab-content {
-      display: none;
-    }
-    .tab-content.active {
-      display: block;
-      animation: fadeIn 0.25s ease-in-out;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .section-title {
-      font-size: 1.35rem;
-      font-weight: 700;
-      margin-bottom: 16px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 24px;
-      margin-bottom: 24px;
-    }
-    .timeline-phase {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 24px;
-      margin-bottom: 20px;
-      border-left: 4px solid var(--accent-cyan);
-    }
-    .phase-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .phase-badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      margin-right: 8px;
-    }
-    .badge-done { background: rgba(16, 185, 129, 0.2); color: var(--accent-emerald); }
-    .badge-progress { background: rgba(245, 158, 11, 0.2); color: var(--accent-amber); }
-    .badge-pending { background: rgba(148, 163, 184, 0.2); color: var(--text-muted); }
-    .phase-title { font-size: 1.15rem; font-weight: 700; display: inline-block; }
-    .phase-timeline { font-size: 0.85rem; color: var(--text-muted); font-family: var(--font-mono); }
-    .phase-desc { color: var(--text-muted); margin-bottom: 14px; font-size: 0.95rem; }
-    .phase-checklist { list-style: none; }
-    .phase-checklist li {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.9rem;
-      margin-bottom: 8px;
-    }
-    .status-icon {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-    .status-icon.done { background: var(--accent-emerald); box-shadow: 0 0 8px var(--accent-emerald); }
-    .status-icon.in_progress { background: var(--accent-amber); box-shadow: 0 0 8px var(--accent-amber); }
-    .status-icon.pending { background: #475569; }
-    .lever-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 20px;
-    }
-    .lever-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .lever-header {
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
-      margin-bottom: 14px;
-    }
-    .lever-num {
-      font-size: 1.5rem;
-      font-weight: 900;
-      font-family: var(--font-mono);
-      color: var(--accent-cyan);
-      opacity: 0.8;
-    }
-    .lever-title { font-size: 1.05rem; font-weight: 700; color: #fff; }
-    .lever-tag {
-      display: inline-block;
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: var(--accent-purple);
-      text-transform: uppercase;
-      margin-top: 2px;
-    }
-    .lever-desc { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 14px; }
-    .lever-impact {
-      font-size: 0.85rem;
-      background: rgba(16, 185, 129, 0.1);
-      border: 1px solid rgba(16, 185, 129, 0.25);
-      padding: 8px 12px;
-      border-radius: 6px;
-      margin-bottom: 14px;
-    }
-    .lever-code {
-      background: #080c14;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      border-radius: 6px;
-      padding: 10px 14px;
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: #38bdf8;
-      overflow-x: auto;
-    }
-    .code-block {
-      background: #080c14;
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      padding: 16px;
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      color: #e2e8f0;
-      overflow-x: auto;
-      margin: 12px 0;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 16px 0;
-      font-size: 0.9rem;
-    }
-    th, td {
-      padding: 12px 14px;
-      text-align: left;
-      border-bottom: 1px solid var(--border-color);
-    }
-    th {
-      color: var(--text-muted);
-      font-weight: 600;
-      background: rgba(255, 255, 255, 0.02);
-    }
+    body { font-family: var(--font-sans); background: var(--bg-base); color: var(--text-main); line-height: 1.6; padding: 2rem 1.25rem; }
+    .container { max-width: 1040px; margin: 0 auto; }
+    header, section { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.75rem; margin-bottom: 1.5rem; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .badge { font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.75rem; border-radius: 999px; background: var(--bg-elevated); color: var(--accent); border: 1px solid var(--border); }
+    .badge.emerald { color: var(--emerald); }
+    h1 { font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem; }
+    .subtitle { color: var(--text-muted); margin-bottom: 1.25rem; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .btn { padding: 0.6rem 1.1rem; border-radius: 8px; font-weight: 600; font-size: 0.9rem; text-decoration: none; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-main); }
+    .btn.primary { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
+    .kpi-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+    .kpi-value { font-size: 1.65rem; font-weight: 800; color: var(--accent); margin-top: 0.25rem; }
+    h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); background: var(--bg-elevated); }
+    pre { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; font-family: var(--font-mono); font-size: 0.85rem; overflow-x: auto; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .pill { font-family: var(--font-mono); font-size: 0.8rem; padding: 0.3rem 0.65rem; border-radius: 6px; background: var(--bg-elevated); border: 1px solid var(--border); }
+    footer { text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-top: 2rem; }
   </style>
 </head>
 <body>
-
-  <header>
-    <div class="header-container">
-      <div class="header-left">
-        <span class="tag-pill">Google SWE-Bench Challenge</span>
-        <h1>Gemma 4 Developer Agent: Autonomous SWE Harness</h1>
-        <div class="header-sub">S49/S50 Neon Swarm v16 (100% File@1 Localization | 11.25h Hard Execution Gate)</div>
+  <div class="container">
+    <header>
+      <div class="badge-row">
+        <span class="badge emerald">100% File@1 Localization</span>
+        <span class="badge">Python 3.12+ · uv</span>
+        <span class="badge">MIT License</span>
       </div>
-      <div>
-        <span class="tag-pill" style="border-color: var(--accent-emerald); color: var(--accent-emerald);">TARGET: TOP 10% / GOLD MEDAL</span>
+      <h1>Gemma 4 Developer Agent</h1>
+      <p class="subtitle">Declarative SWE Agent Harness (31B &amp; Small-Model Track).</p>
+      <div class="cta-row">
+        <a class="btn primary" href="docs/architecture.archify.html">Interactive Architecture Diagram</a>
+        <a class="btn" href="WRITEUP.md">Read Solution Writeup</a>
+        <a class="btn" href="https://github.com/VijaiKMathew/gemma-4-developer-agent">GitHub Repository</a>
       </div>
+    </header>
+    <div class="grid">
+      <div class="card"><div class="kpi-label">Solvable Resolve Rate</div><div class="kpi-value">85.71%</div></div>
+      <div class="card"><div class="kpi-label">File@1 Localization</div><div class="kpi-value">100.0%</div></div>
+      <div class="card"><div class="kpi-label">Public LB Champion</div><div class="kpi-value">0.18</div></div>
+      <div class="card"><div class="kpi-label">Footer Truncation</div><div class="kpi-value" style="color: var(--emerald);">0.0%</div></div>
     </div>
-  </header>
-
-  <nav class="nav-tabs">
-    <button class="nav-btn active" onclick="switchTab('overview')">📊 Project Overview</button>
-    <button class="nav-btn" onclick="switchTab('architecture')">🏛️ Systems Architecture</button>
-    <button class="nav-btn" onclick="switchTab('roadmap')">🗺️ Strategic Roadmap</button>
-    <button class="nav-btn" onclick="switchTab('top10')">🚀 Top 10% Levers</button>
-    <button class="nav-btn" onclick="switchTab('playbook')">⚡ Replication Playbook</button>
-  </nav>
-
-  <main>
-    <div class="kpi-grid">
-      
-        <div class="kpi-card">
-          <div class="kpi-label">File@1 Localization</div>
-          <div class="kpi-value" style="color: #10b981;">100.0%</div>
-          <div class="kpi-sub">25/25 Snapshots & 21/21 Solvable</div>
-        </div>
-        
-        <div class="kpi-card">
-          <div class="kpi-label">Solvable Resolve Rate</div>
-          <div class="kpi-value" style="color: #38bdf8;">85.7%</div>
-          <div class="kpi-sub">18/21 Solved on Gold Panel</div>
-        </div>
-        
-        <div class="kpi-card">
-          <div class="kpi-label">Execution Budget</div>
-          <div class="kpi-value" style="color: #a855f7;">8.49h / 12h</div>
-          <div class="kpi-sub">5.0 min / 28 calls / 80 turns per task</div>
-        </div>
-        
-        <div class="kpi-card">
-          <div class="kpi-label">Candidate Generations</div>
-          <div class="kpi-value" style="color: #f59e0b;">50 Iterations</div>
-          <div class="kpi-sub">S1 through S50 + E1 through E25</div>
-        </div>
-        
-    </div>
-
-    <!-- TAB 1: OVERVIEW -->
-    <section id="tab-overview" class="tab-content active">
-      <div class="card">
-        <h2 class="section-title">🎯 Executive Summary & Mission</h2>
-        <p style="margin-bottom: 14px; color: var(--text-muted); font-size: 1rem;">Google's Gemma 4 Developer Agent competition tasks autonomous models to resolve ~120 real-world GitHub issues across large Python codebases within a strict 12.0-hour wall-clock limit. Models that fail to localize or that exceed the budget score 0.</p>
-        <p style="color: var(--text-muted); font-size: 0.95rem;">Our harness deploys a declarative multi-agent loop featuring two-stage lexical-AST symbol localization (`SymFile@1`), compaction-safe 3,600-character tool output budgets, and universal TDD proxy delegation with zero repo-level test file tampering.</p>
-      </div>
-
-      <div class="card">
-        <h2 class="section-title">📊 Baseline vs Top 10% Frontier</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Evaluation Frontier</th>
-              <th>Metric Score</th>
-              <th>Variance / SD</th>
-              <th>Rank Standing</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Kaggle Baseline / Naive</strong></td>
-              <td style="font-family: var(--font-mono);">0.10 - 0.12</td>
-              <td style="color: var(--text-muted);">Raw 31B unguided</td>
-              <td>Top 50%</td>
-              <td><span class="phase-badge badge-pending">SUPERSEDED</span></td>
-            </tr>
-            <tr>
-              <td><strong>Our Active Champion</strong></td>
-              <td style="font-family: var(--font-mono); color: var(--accent-cyan); font-weight: 700;">0.15 (S1 LB) / 0.857 Panel</td>
-              <td style="color: var(--text-muted);">S49 Explorer / S48 Anchor</td>
-              <td style="color: var(--accent-cyan); font-weight: 700;">Top 10 Contender</td>
-              <td><span class="phase-badge badge-done">ACTIVE VERIFIED</span></td>
-            </tr>
-            <tr>
-              <td><strong>Top 10% / Gold Frontier Cutoff</strong></td>
-              <td style="font-family: var(--font-mono); color: var(--accent-emerald); font-weight: 700;">>= 0.24 (14/58)</td>
-              <td style="color: var(--text-muted);">12h wall-clock bound</td>
-              <td style="color: var(--accent-emerald); font-weight: 700;">Top 10 / Gold</td>
-              <td><span class="phase-badge badge-progress">TARGET CEILING</span></td>
-            </tr>
-          </tbody>
-        </table>
+    <section>
+      <h2>Score Journey &amp; Validation</h2>
+      <table>
+        <thead><tr><th>Candidate</th><th>Benchmark</th><th>Score</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>S1</td><td>Public LB Baseline</td><td>0.15</td><td>Initial harness</td></tr>
+          <tr><td><strong>S49</strong></td><td><strong>Solvable Panel &amp; Public LB</strong></td><td><strong>85.71% / 0.18</strong></td><td><strong>100% File@1 Localization</strong></td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section>
+      <h2>Tech Stack &amp; Engineering</h2>
+      <div class="pill-row">
+        <span class="pill">Python 3.12+</span><span class="pill">Google GenAI SDK</span><span class="pill">Pydantic</span><span class="pill">Pytest</span><span class="pill">uv</span>
       </div>
     </section>
-
-    <!-- TAB 2: ARCHITECTURE -->
-    <section id="tab-architecture" class="tab-content">
-      <div class="card">
-        <h2 class="section-title">🏛️ Pipeline Design & High-Throughput Engineering</h2>
-        <p style="margin-bottom: 16px; color: var(--text-muted);">Declarative cyclic agent harness integrating Tree-sitter AST symbol extraction, LiteLLM orchestration, and deterministic patch sandboxing.</p>
-        <div class="code-block">[Issue Ticket Description]
-       │
-       ├──► 2-Stage Localization Engine:
-       │     • Stage 1: BM25 Lexical Keyword Retrieval (Top-5 Files)
-       │     • Stage 2: Tree-Sitter AST Symbol Resolution (SymFile@1)
-       │     • Output: Strict Top-3 File Candidates (Zero Truncation)
-       │
-       ├──► Autonomous SWE Agent (Gemma 4 31B / E4B QAT):
-       │     • Budget: 5.0 min / 28 calls / 80 turns / 240s
-       │     • Tool Output Cap: MAX_OUT_CHARS = 3800
-       │     • Universal TDD Verification (Local Ephemeral Test Harness)
-       │
-       └──► Clean Patch Generator & Grader Sandbox:
-             • Strips all test modifications (Prevents Evaluation Disqualification)
-             • Emits atomic Git diff conforming to official SWE-bench schema</div>
-      </div>
-      <div class="card">
-        <h2 class="section-title">🛡️ Non-Negotiable Invariants</h2>
-        <ul style="padding-left: 20px; color: var(--text-muted); font-size: 0.95rem; line-height: 1.8;">
-          <li><strong>Unpacked submission bundle must stay strictly under 3.0 GiB.:</strong></li><li><strong>Zero test modification:</strong> Agent patch must never edit conftest.py, pytest.ini, or test files.</li><li><strong>Wall-clock safety bound:</strong> worst_case_hours <= 11.25 hours.</li>
-        </ul>
-      </div>
+    <section>
+      <h2>Quickstart &amp; Replication</h2>
+      <pre>bash run.sh
+uv run pytest</pre>
     </section>
-
-    <!-- TAB 3: ROADMAP -->
-    <section id="tab-roadmap" class="tab-content">
-      <div class="card" style="margin-bottom: 20px;">
-        <h2 class="section-title">🗺️ Competition Evolution & Phased Execution</h2>
-        <p style="color: var(--text-muted); font-size: 0.95rem;">Structured milestone tracking from raw baseline ingest to private leaderboard defense.</p>
-      </div>
-      
-        <div class="timeline-phase">
-          <div class="phase-header">
-            <div>
-              <span class="phase-badge badge-done">COMPLETED</span>
-              <h3 class="phase-title">Phase 1: Harness Infrastructure & Localization Breakthrough</h3>
-            </div>
-            <div class="phase-timeline">Oct 25 - Nov 05</div>
-          </div>
-          <p class="phase-desc">Built local offline scorer replica and achieved 100% File@1 localization recall.</p>
-          <ul class="phase-checklist">
-            <li><span class='status-icon done'></span>Implemented Tree-sitter AST symbol resolution</li><li><span class='status-icon done'></span>Achieved 25/25 File@1 and SymFile@1 recall across offline snapshots</li><li><span class='status-icon done'></span>Prevented tool output footer truncation under 3,800 chars</li>
-          </ul>
-        </div>
-        
-        <div class="timeline-phase">
-          <div class="phase-header">
-            <div>
-              <span class="phase-badge badge-done">COMPLETED</span>
-              <h3 class="phase-title">Phase 2: Lean-Fit Budgeting & Small-Model Track QAT</h3>
-            </div>
-            <div class="phase-timeline">Nov 06 - Nov 15</div>
-          </div>
-          <p class="phase-desc">Engineered 5-minute task budgets and quantized E4B/E2B LoRA adapters.</p>
-          <ul class="phase-checklist">
-            <li><span class='status-icon done'></span>Benchmarked S33 lean-fit bundle (projected 8.49h total runtime)</li><li><span class='status-icon done'></span>Trained Rank-16 QAT swe_lora adapter bundle for E4B track</li><li><span class='status-icon done'></span>Cleared all submission audit checks with 0 warnings</li>
-          </ul>
-        </div>
-        
-        <div class="timeline-phase">
-          <div class="phase-header">
-            <div>
-              <span class="phase-badge badge-done">COMPLETED</span>
-              <h3 class="phase-title">Phase 3: Neon Swarm v16 & S49/S50 Promotion</h3>
-            </div>
-            <div class="phase-timeline">Nov 16 - Nov 22</div>
-          </div>
-          <p class="phase-desc">Enhanced TDD proxy prompts and resolved 18/21 tasks on the gold solvable panel.</p>
-          <ul class="phase-checklist">
-            <li><span class='status-icon done'></span>Submitted S49 (ref #58762101) with universal TDD prompt</li><li><span class='status-icon done'></span>Reached 85.7% resolution rate on gold panel</li><li><span class='status-icon done'></span>Frozen Track A anchor (S48) and Track B explorer (S49)</li>
-          </ul>
-        </div>
-        
-        <div class="timeline-phase">
-          <div class="phase-header">
-            <div>
-              <span class="phase-badge badge-progress">IN PROGRESS</span>
-              <h3 class="phase-title">Phase 4: Final Submission Selection & Paper Track</h3>
-            </div>
-            <div class="phase-timeline">Nov 23 - Dec 02</div>
-          </div>
-          <p class="phase-desc">Locking the 31B Main Track and E4B Small Model submissions before Dec 02 deadline.</p>
-          <ul class="phase-checklist">
-            <li><span class='status-icon in_progress'></span>Verification of S50 majority-vote patch ensemble</li><li><span class='status-icon in_progress'></span>Freeze designated submission slot #1 and #2</li><li><span class='status-icon pending'></span>Kaggle final leaderboard freeze</li>
-          </ul>
-        </div>
-        
-    </section>
-
-    <!-- TAB 4: TOP 10 LEVERS -->
-    <section id="tab-top10" class="tab-content">
-      <div class="card" style="margin-bottom: 20px;">
-        <h2 class="section-title">🚀 Top 10% Leaderboard Breakthrough Levers</h2>
-        <p style="color: var(--text-muted); font-size: 0.95rem;">Empirical, mathematical, and architectural interventions designed to systematically propel this solution into the top-10 tier.</p>
-      </div>
-      <div class="lever-grid">
-        
-        <div class="lever-card">
-          <div class="lever-header">
-            <div class="lever-num">01</div>
-            <div>
-              <h4 class="lever-title">AST-Pruned Call-Graph Localization</h4>
-              <span class="lever-tag">Context Engineering</span>
-            </div>
-          </div>
-          <p class="lever-desc">Feeds only direct caller/callee function definitions rather than entire file contents, reducing token load by 68% while eliminating hallucinated variable names.</p>
-          <div class="lever-impact">
-            <strong>Expected Metric Lift:</strong> <span style="color: #10b981;">+3 Tasks Solved on Panel</span>
-          </div>
-          <div class="lever-code"><code>python -m harness.localize --ast-depth 2 --query issue_text</code></div>
-        </div>
-        
-        <div class="lever-card">
-          <div class="lever-header">
-            <div class="lever-num">02</div>
-            <div>
-              <h4 class="lever-title">Universal TDD Proxy Delegation</h4>
-              <span class="lever-tag">Agent Prompting</span>
-            </div>
-          </div>
-          <p class="lever-desc">Instructs the agent to write an ephemeral validation script in `/tmp/verify.py` to confirm the bug reproduces and is fixed, automatically purged before patch compilation.</p>
-          <div class="lever-impact">
-            <strong>Expected Metric Lift:</strong> <span style="color: #10b981;">+14.2% Patch Correctness</span>
-          </div>
-          <div class="lever-code"><code>PROMPT += 'Write an ephemeral script in /tmp/test_repro.py to verify fix'</code></div>
-        </div>
-        
-        <div class="lever-card">
-          <div class="lever-header">
-            <div class="lever-num">03</div>
-            <div>
-              <h4 class="lever-title">Decorrelated Dual-Candidate Vote</h4>
-              <span class="lever-tag">Ensembling</span>
-            </div>
-          </div>
-          <p class="lever-desc">Combines deterministic S48 (T=0.2) with creative S49 (T=0.6). If both patches modify identical AST nodes, merge confidence exceeds 94%.</p>
-          <div class="lever-impact">
-            <strong>Expected Metric Lift:</strong> <span style="color: #10b981;">+2 Tasks on Public LB</span>
-          </div>
-          <div class="lever-code"><code>python -m harness.ensemble_patches --anchor S48 --explorer S49</code></div>
-        </div>
-        
-      </div>
-    </section>
-
-    <!-- TAB 5: PLAYBOOK -->
-    <section id="tab-playbook" class="tab-content">
-      <div class="card">
-        <h2 class="section-title">⚡ 1-Command Replication Runbook</h2>
-        <p style="color: var(--text-muted); margin-bottom: 14px;">Reproduce the exact out-of-fold metrics and submission artifacts using the isolated `uv` toolchain:</p>
-        <div class="code-block">uv run python -m harness.eval_candidate --tag S49 --panel solvable --n 21
-uv run python -m harness.build_submission --tag S49</div>
-      </div>
-      <div class="card">
-        <h2 class="section-title">🔒 Evaluation & Submission Guardrails</h2>
-        <div class="code-block">python3 check_champion.py
-python3 check_submission.py candidates/S49/submission.tar.gz</div>
-      </div>
-    </section>
-  </main>
-
-  <script>
-    function switchTab(tabId) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
-      document.getElementById('tab-' + tabId).classList.add('active');
-      event.currentTarget.classList.add('active');
-    }
-  </script>
+    <footer>Built by Vijai K. Mathew · Powered by uv &amp; Archify</footer>
+  </div>
 </body>
 </html>
